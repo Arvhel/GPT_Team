@@ -1,0 +1,45 @@
+CREATE OR REPLACE FUNCTION public.get_product_price_as_of(
+    p_product_id UUID,
+    p_as_of_date TIMESTAMPTZ DEFAULT timezone('utc'::text, now())
+)
+RETURNS TABLE (
+    product_id UUID,
+    sku TEXT,
+    product_name TEXT,
+    applicable_price NUMERIC(12, 2),
+    cost_price NUMERIC(12, 2),
+    effective_at TIMESTAMPTZ,
+    price_source TEXT
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+AS $$
+    SELECT
+        pr.id AS product_id,
+        pr.sku,
+        pr.name AS product_name,
+        COALESCE(ph.unit_price, pr.unit_price) AS applicable_price,
+        COALESCE(ph.cost_price, pr.cost_price) AS cost_price,
+        COALESCE(ph.effective_at, pr.created_at) AS effective_at,
+        CASE
+            WHEN ph.id IS NOT NULL THEN 'price_history'
+            ELSE 'current_product_price'
+        END AS price_source
+    FROM public.products pr
+    LEFT JOIN LATERAL (
+        SELECT
+            h.id,
+            h.unit_price,
+            h.cost_price,
+            h.effective_at
+        FROM public.product_price_history h
+        WHERE h.product_id = pr.id
+          AND h.effective_at <= p_as_of_date
+        ORDER BY h.effective_at DESC, h.created_at DESC
+        LIMIT 1
+    ) ph ON true
+    WHERE pr.id = p_product_id;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_product_price_as_of(UUID, TIMESTAMPTZ) TO authenticated;
