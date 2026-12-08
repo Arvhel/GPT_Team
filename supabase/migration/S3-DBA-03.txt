@@ -1,0 +1,105 @@
+-- =========================================================================
+-- SPRINT 3 — S3-DBA-03: LINK app_user.empno TO EMPLOYEE RECORDS
+-- Issue: Arvhel/GPT_Team#102
+-- =========================================================================
+
+BEGIN;
+
+-- 1. Inspect existing user & employee tables/columns (for reference)
+SELECT
+    table_name,
+    string_agg(column_name, ', ' ORDER BY ordinal_position) AS columns
+FROM information_schema.columns
+WHERE table_schema = 'public'
+  AND (
+      table_name ILIKE '%user%'
+      OR table_name ILIKE '%profile%'
+      OR table_name ILIKE '%emp%'
+  )
+GROUP BY table_name
+ORDER BY table_name;
+
+-- 2. Ensure app_user exists (or add empno if app_user already exists)
+CREATE TABLE IF NOT EXISTS public.app_user (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    profile_id UUID REFERENCES public.profiles(id) ON DELETE SET NULL,
+    email TEXT,
+    empno TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.app_user
+    ADD COLUMN IF NOT EXISTS empno TEXT;
+
+-- Normalize empty strings to NULL so unlinked users don't store ''
+UPDATE public.app_user
+SET empno = NULL
+WHERE empno IS NOT NULL AND btrim(empno) = '';
+
+-- 3. Check for any orphaned empno values on existing app_user rows before adding FK
+SELECT
+    u.id AS app_user_id,
+    u.empno
+FROM public.app_user u
+LEFT JOIN public.employees e
+    ON e.employee_code = u.empno
+WHERE u.empno IS NOT NULL
+  AND e.id IS NULL;
+
+-- 4. Ensure public.employees.employee_code is unique so it can be referenced by FK
+--    (First verify no duplicate non-null employee_code values exist in employees)
+DO $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM public.employees
+        WHERE employee_code IS NOT NULL
+        GROUP BY employee_code
+        HAVING count(*) > 1
+    ) THEN
+        RAISE EXCEPTION 'Duplicate employee_code values found in public.employees; resolve before creating unique constraint.';
+    END IF;
+END $$;
+
+DO $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM pg_constraint c
+        JOIN pg_class t ON t.oid = c.conrelid
+        JOIN pg_namespace n ON n.oid = t.relnamespace
+        WHERE n.nspname = 'public'
+          AND t.relname = 'employees'
+          AND c.contype IN ('u', 'p')
+          AND pg_get_constraintdef(c.oid) ILIKE '%employee_code%'
+    ) THEN
+        ALTER TABLE public.employees
+            ADD CONSTRAINT uq_employees_employee_code UNIQUE (employee_code);
+    END IF;
+END $$;
+
+-- 5. Add Foreign Key from app_user.empno -> employees.employee_code
+--    - Allows NULL so user accounts without an employee record remain valid
+--    - ON UPDATE CASCADE keeps empno/employee_code aligned if an employee code changes
+--    - ON DELETE SET NULL avoids unintended deletion of user accounts if an employee is removed
+ALTER TABLE public.app_user
+    DROP CONSTRAINT IF EXISTS fk_app_user_empno_employee_code;
+
+ALTER TABLE public.app_user
+    ADD CONSTRAINT fk_app_user_empno_employee_code
+    FOREIGN KEY (empno)
+    REFERENCES public.employees (employee_code)
+    ON UPDATE CASCADE
+    ON DELETE SET NULL;
+
+-- 6. Prevent duplicate employee associations on app_user when empno is provided
+--    (Partial unique index allows multiple rows with empno IS NULL)
+CREATE UNIQUE INDEX IF NOT EXISTS uq_app_user_empno_not_null
+    ON public.app_user (empno)
+    WHERE empno IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_app_user_empno
+    ON public.app_user (empno);
+
+COMMIT;
