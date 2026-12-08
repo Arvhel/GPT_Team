@@ -1,0 +1,1471 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Static Sprint 2 wireframes for product management and product price history."
+    >
+    <title>Product and Price History Wireframes | Hope, Inc.</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #292a29;
+        --muted: #85877f;
+        --line: #e9e7de;
+        --paper: #f7f6f1;
+        --panel: #fbfaf6;
+        --accent: #607650;
+        --accent-dark: #4f6442;
+        --accent-soft: #edf1e8;
+        --clay: #edb396;
+        --danger: #8e3f36;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        background: var(--paper);
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 14px;
+      }
+
+      button,
+      input,
+      select,
+      textarea {
+        font: inherit;
+      }
+
+      button,
+      a {
+        -webkit-tap-highlight-color: transparent;
+      }
+
+      a {
+        color: inherit;
+        text-decoration: none;
+      }
+
+      .app-shell {
+        min-height: 100vh;
+        display: grid;
+        grid-template-columns: 238px minmax(0, 1fr);
+      }
+
+      .sidebar {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        padding: 27px 19px 17px;
+        background: #292b2a;
+        color: #eeeee9;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        padding: 0 5px;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 23px;
+        letter-spacing: -0.8px;
+      }
+
+      .brand-mark {
+        width: 27px;
+        height: 27px;
+        display: grid;
+        place-items: center;
+        border: 1px solid #a47763;
+        border-radius: 50%;
+        color: #efc1a8;
+        font-size: 14px;
+      }
+
+      .brand em {
+        color: #e6b29a;
+      }
+
+      .workspace {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin: 37px 0 35px;
+        padding: 11px 9px;
+        border: 1px solid rgb(236 238 232 / 12%);
+        border-radius: 5px;
+        background: rgb(255 255 255 / 3.5%);
+      }
+
+      .workspace-avatar,
+      .account-avatar {
+        width: 30px;
+        height: 30px;
+        display: grid;
+        flex: 0 0 auto;
+        place-items: center;
+        border-radius: 4px;
+        background: #ead9cc;
+        color: #563d32;
+        font-family: Georgia, serif;
+      }
+
+      .workspace-copy,
+      .account-copy {
+        display: grid;
+        gap: 4px;
+      }
+
+      .workspace-copy strong,
+      .account-copy strong {
+        font-size: 10px;
+        font-weight: 500;
+      }
+
+      .workspace-copy small,
+      .account-copy small {
+        color: #aaa9a1;
+        font-size: 8px;
+      }
+
+      .sidebar-label {
+        padding: 0 10px;
+        color: #a4a19a;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 1.45px;
+      }
+
+      .navigation {
+        display: grid;
+        gap: 5px;
+        margin-top: 12px;
+      }
+
+      .navigation a {
+        min-height: 41px;
+        display: flex;
+        align-items: center;
+        gap: 11px;
+        padding: 0 10px;
+        border-radius: 4px;
+        color: #c1bdb5;
+        font-size: 10px;
+      }
+
+      .navigation a.active {
+        background: #484039;
+        color: #fff0e6;
+      }
+
+      .nav-icon {
+        width: 16px;
+        color: #c3b9ae;
+        text-align: center;
+      }
+
+      .sidebar-note {
+        margin-top: auto;
+        padding: 16px 14px 14px;
+        border: 1px solid rgb(236 190 166 / 14%);
+        border-radius: 5px;
+        background: #37312d;
+      }
+
+      .sidebar-note strong {
+        color: #f0e9e2;
+        font-family: Georgia, serif;
+        font-size: 14px;
+        font-weight: 400;
+      }
+
+      .sidebar-note p {
+        margin: 7px 0 0;
+        color: #bcb3a9;
+        font-size: 9px;
+        line-height: 1.6;
+      }
+
+      .account {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        margin-top: 17px;
+        padding: 15px 3px 0;
+        border-top: 1px solid rgb(236 238 232 / 12%);
+      }
+
+      .account-avatar {
+        width: 29px;
+        height: 29px;
+        border: 2px solid #fff;
+        border-radius: 50%;
+        background: #edc7b1;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 9px;
+        font-weight: 700;
+      }
+
+      .topbar {
+        height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 0 clamp(22px, 5vw, 70px);
+        border-bottom: 1px solid var(--line);
+        background: rgb(250 249 244 / 82%);
+      }
+
+      .breadcrumb,
+      .topbar-meta {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        color: #929388;
+        font-size: 9px;
+      }
+
+      .breadcrumb strong {
+        color: #4a4b44;
+        font-weight: 500;
+      }
+
+      .topbar-meta {
+        gap: 16px;
+        color: #8e7669;
+        font-size: 8px;
+        letter-spacing: 1px;
+      }
+
+      .topbar-meta .account-avatar {
+        width: 28px;
+        height: 28px;
+      }
+
+      main {
+        width: min(1190px, 100%);
+        margin: 0 auto;
+        padding: 36px clamp(22px, 5vw, 70px) 34px;
+      }
+
+      .intro {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 24px;
+        margin-bottom: 22px;
+      }
+
+      .eyebrow,
+      .screen-label {
+        color: #8e7669;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 1.35px;
+        text-transform: uppercase;
+      }
+
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+
+      h1,
+      .screen-title,
+      .panel-title {
+        font-family: Georgia, "Times New Roman", serif;
+        font-weight: 400;
+      }
+
+      h1 {
+        margin-bottom: 7px;
+        font-size: clamp(32px, 4vw, 44px);
+        letter-spacing: -1.5px;
+      }
+
+      .intro p,
+      .screen-description {
+        margin-bottom: 0;
+        color: var(--muted);
+        font-size: 11px;
+        line-height: 1.6;
+      }
+
+      .screen-jump {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 22px 0 34px;
+        padding: 11px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: var(--panel);
+      }
+
+      .screen-jump a {
+        padding: 9px 12px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        color: #68705f;
+        font-size: 10px;
+      }
+
+      .screen-jump a:hover,
+      .screen-jump a:focus-visible {
+        border-color: #d7ddcd;
+        background: var(--accent-soft);
+        color: var(--accent-dark);
+      }
+
+      .wireframe-section {
+        scroll-margin-top: 18px;
+        margin: 0 0 38px;
+        padding: 22px;
+        border: 1px solid #e1dfd5;
+        border-radius: 7px;
+        background: #f0efe8;
+      }
+
+      .section-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 16px;
+      }
+
+      .section-heading h2 {
+        margin: 6px 0 5px;
+        font-size: 25px;
+        letter-spacing: -0.5px;
+      }
+
+      .section-heading p {
+        max-width: 660px;
+        margin-bottom: 0;
+        color: #777a70;
+        font-size: 10px;
+        line-height: 1.6;
+      }
+
+      .screen-number {
+        padding: 6px 9px;
+        border: 1px solid #e2d5cb;
+        border-radius: 999px;
+        background: #f7eee7;
+        color: #8a604d;
+        font-size: 8px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        white-space: nowrap;
+      }
+
+      .screen {
+        overflow: hidden;
+        border: 1px solid #e5e3d9;
+        border-radius: 5px;
+        background: var(--panel);
+        box-shadow: 0 8px 26px rgb(40 47 37 / 3%);
+      }
+
+      .screen-topline {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 15px;
+        padding: 13px 18px;
+        border-bottom: 1px solid #eeede5;
+        color: #85877f;
+        font-size: 9px;
+      }
+
+      .screen-topline strong {
+        color: #4a4b44;
+        font-weight: 500;
+      }
+
+      .screen-content {
+        padding: 22px;
+      }
+
+      .page-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 22px;
+      }
+
+      .page-heading h3 {
+        margin: 8px 0 5px;
+        color: #2c2d2b;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: clamp(25px, 3vw, 34px);
+        font-weight: 400;
+        letter-spacing: -1px;
+      }
+
+      .page-heading p {
+        margin-bottom: 0;
+        color: #85857c;
+        font-size: 10px;
+      }
+
+      .button {
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 12px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-size: 9px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+
+      .button-primary {
+        background: var(--accent);
+        color: #fff;
+      }
+
+      .button-secondary {
+        border-color: #e2e1d7;
+        background: #fffefa;
+        color: #5b6154;
+      }
+
+      .button-danger {
+        border-color: #e6c6bf;
+        background: #fbf0ed;
+        color: var(--danger);
+      }
+
+      .overview {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 21px;
+      }
+
+      .stat-card {
+        min-height: 90px;
+        padding: 13px;
+        border: 1px solid var(--line);
+        border-radius: 5px;
+        background: #fffefa;
+      }
+
+      .stat-card.accent {
+        border-color: #eadbd2;
+        background: #f3e8df;
+      }
+
+      .stat-card.dark {
+        border-color: #313e30;
+        background: #313e30;
+        color: #f0e9df;
+      }
+
+      .stat-card span {
+        display: block;
+        color: #83847b;
+        font-size: 7px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+      }
+
+      .stat-card.dark span {
+        color: #aab5a1;
+      }
+
+      .stat-card strong {
+        display: block;
+        margin-top: 11px;
+        color: #373833;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 24px;
+        font-weight: 400;
+      }
+
+      .stat-card.accent strong {
+        color: #81533f;
+      }
+
+      .stat-card.dark strong {
+        color: #f0e9df;
+      }
+
+      .panel {
+        overflow: hidden;
+        border: 1px solid #e7e6dc;
+        border-radius: 5px;
+        background: #fffefa;
+      }
+
+      .panel-heading {
+        display: flex;
+        align-items: end;
+        justify-content: space-between;
+        gap: 16px;
+        padding: 17px 18px 14px;
+      }
+
+      .panel-heading h3 {
+        margin: 6px 0 0;
+        color: #3a3b36;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 19px;
+        font-weight: 400;
+      }
+
+      .count {
+        margin-left: 5px;
+        padding: 3px 6px;
+        border-radius: 10px;
+        background: #f0e9e2;
+        color: #947764;
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 8px;
+      }
+
+      .toolbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 15px;
+        border-block: 1px solid #eeede5;
+      }
+
+      .toolbar-main,
+      .toolbar-filters,
+      .search-box {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+
+      .search-box {
+        width: min(320px, 100%);
+        min-height: 34px;
+        padding: 0 9px;
+        border: 1px solid #e8e8df;
+        border-radius: 3px;
+        background: #fffefa;
+        color: #8c9285;
+      }
+
+      .search-box input {
+        width: 100%;
+        min-width: 0;
+        border: 0;
+        outline: 0;
+        background: transparent;
+        color: #384033;
+        font-size: 9px;
+      }
+
+      .control,
+      .field input,
+      .field select,
+      .field textarea {
+        min-height: 35px;
+        padding: 0 9px;
+        border: 1px solid #e5e3d9;
+        border-radius: 3px;
+        background: #fffefa;
+        color: #62685d;
+        font-size: 9px;
+      }
+
+      .table-wrap {
+        overflow-x: auto;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: left;
+        white-space: nowrap;
+      }
+
+      th {
+        height: 37px;
+        padding: 0 12px;
+        color: #989b8f;
+        font-size: 7px;
+        font-weight: 600;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+      }
+
+      td {
+        height: 58px;
+        padding: 8px 12px;
+        border-top: 1px solid #eeede5;
+        color: #62685d;
+        font-size: 9px;
+      }
+
+      .product-cell {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+      }
+
+      .product-mark {
+        width: 32px;
+        height: 32px;
+        display: grid;
+        place-items: center;
+        border-radius: 5px;
+        background: #e1e9d8;
+        color: #657b59;
+        font-size: 13px;
+      }
+
+      .product-cell span:last-child {
+        display: grid;
+        gap: 4px;
+      }
+
+      .product-cell strong {
+        color: #42483e;
+        font-size: 9px;
+        font-weight: 600;
+      }
+
+      .product-cell small,
+      .muted {
+        color: #96988e;
+        font-size: 8px;
+      }
+
+      .status {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 5px 7px;
+        border-radius: 12px;
+        background: #edf1e8;
+        color: #637a58;
+        font-size: 7px;
+      }
+
+      .status::before {
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: #7f9a6d;
+        content: "";
+      }
+
+      .row-actions {
+        display: flex;
+        gap: 10px;
+        color: var(--accent);
+        font-size: 8px;
+      }
+
+      .row-actions .delete {
+        color: var(--danger);
+      }
+
+      .form-layout {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      .form-card {
+        padding: 18px;
+        border: 1px solid #e7e6dc;
+        border-radius: 5px;
+        background: #fffefa;
+      }
+
+      .form-card-heading {
+        display: flex;
+        align-items: start;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+
+      .form-card-heading h3 {
+        margin: 6px 0 4px;
+        color: #343730;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 20px;
+        font-weight: 400;
+      }
+
+      .form-card-heading p {
+        margin-bottom: 0;
+        color: #85877f;
+        font-size: 9px;
+        line-height: 1.5;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px;
+      }
+
+      .field {
+        display: grid;
+        align-content: start;
+        gap: 6px;
+        color: #666b60;
+        font-size: 8px;
+        font-weight: 600;
+      }
+
+      .field.full {
+        grid-column: 1 / -1;
+      }
+
+      .field input,
+      .field select,
+      .field textarea {
+        width: 100%;
+      }
+
+      .field textarea {
+        min-height: 62px;
+        padding: 9px;
+        resize: vertical;
+      }
+
+      .field input::placeholder,
+      .field textarea::placeholder {
+        color: #a1a397;
+      }
+
+      .form-actions {
+        display: flex;
+        justify-content: end;
+        gap: 8px;
+        margin-top: 15px;
+        padding-top: 13px;
+        border-top: 1px solid #eeede5;
+      }
+
+      .product-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 16px;
+        padding: 16px;
+        border: 1px solid #eadbd2;
+        border-radius: 5px;
+        background: #f7eee7;
+      }
+
+      .product-summary-copy {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .product-summary .product-mark {
+        width: 42px;
+        height: 42px;
+        background: #ead9cc;
+        color: #81533f;
+      }
+
+      .product-summary h3 {
+        margin: 0 0 4px;
+        color: #3a3b36;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 18px;
+        font-weight: 400;
+      }
+
+      .current-price {
+        text-align: right;
+      }
+
+      .current-price span {
+        display: block;
+        color: #8e7669;
+        font-size: 7px;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        text-transform: uppercase;
+      }
+
+      .current-price strong {
+        display: block;
+        margin-top: 4px;
+        color: #81533f;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 25px;
+        font-weight: 400;
+      }
+
+      .history-layout {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        align-items: start;
+      }
+
+      .history-side {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
+
+      .history-form,
+      .confirm-card {
+        padding: 17px;
+        border: 1px solid #e7e6dc;
+        border-radius: 5px;
+        background: #fffefa;
+      }
+
+      .history-form h3,
+      .confirm-card h3 {
+        margin: 0 0 6px;
+        color: #343730;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 18px;
+        font-weight: 400;
+      }
+
+      .history-form > p,
+      .confirm-card > p {
+        margin-bottom: 14px;
+        color: #85877f;
+        font-size: 9px;
+        line-height: 1.5;
+      }
+
+      .history-form .field + .field {
+        margin-top: 11px;
+      }
+
+      .confirm-card {
+        border-color: #e6c6bf;
+        background: #fbf0ed;
+      }
+
+      .confirm-card h3 {
+        color: var(--danger);
+      }
+
+      .wireframe-footer {
+        display: flex;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 16px 2px 0;
+        color: #96988e;
+        font-size: 8px;
+      }
+
+      @media (max-width: 1050px) {
+        .overview {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+      }
+
+      @media (max-width: 760px) {
+        .app-shell {
+          grid-template-columns: 1fr;
+        }
+
+        .sidebar {
+          min-height: auto;
+          padding: 13px 18px 10px;
+        }
+
+        .workspace,
+        .sidebar-label,
+        .sidebar-note,
+        .account {
+          display: none;
+        }
+
+        .navigation {
+          grid-template-columns: repeat(5, minmax(0, 1fr));
+          gap: 2px;
+          margin-top: 12px;
+        }
+
+        .navigation a {
+          min-height: 36px;
+          justify-content: center;
+          padding: 0 4px;
+          font-size: 8px;
+        }
+
+        .nav-icon {
+          display: none;
+        }
+
+        .topbar {
+          height: 54px;
+          padding-inline: 18px;
+        }
+
+        .topbar-meta {
+          font-size: 7px;
+        }
+
+        main {
+          padding: 27px 16px;
+        }
+
+        .intro,
+        .page-heading,
+        .section-heading {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .wireframe-section {
+          padding: 12px;
+        }
+
+        .screen-content {
+          padding: 15px;
+        }
+
+        .toolbar,
+        .toolbar-main,
+        .toolbar-filters {
+          align-items: stretch;
+          flex-direction: column;
+        }
+
+        .search-box {
+          width: 100%;
+        }
+
+        .form-layout,
+        .history-side {
+          grid-template-columns: 1fr;
+        }
+
+        .product-summary {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .current-price {
+          text-align: left;
+        }
+
+        .wireframe-footer {
+          flex-direction: column;
+        }
+      }
+
+      @media (max-width: 460px) {
+        .overview {
+          grid-template-columns: 1fr 1fr;
+        }
+
+        .form-grid {
+          grid-template-columns: 1fr;
+        }
+
+        .field.full {
+          grid-column: auto;
+        }
+
+        .screen-topline {
+          align-items: start;
+          flex-direction: column;
+        }
+
+        .topbar-meta > span:first-child {
+          display: none;
+        }
+      }
+
+      @media print {
+        .screen-jump {
+          display: none;
+        }
+
+        .wireframe-section {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="app-shell">
+      <aside class="sidebar" aria-label="Workspace navigation">
+        <a class="brand" href="#top">
+          <span class="brand-mark" aria-hidden="true">H</span>
+          <span>HOPE, <em>INC.</em></span>
+        </a>
+        <div class="workspace">
+          <span class="workspace-avatar" aria-hidden="true">H</span>
+          <span class="workspace-copy">
+            <strong>Hope Workspace</strong>
+            <small>Enterprise workspace</small>
+          </span>
+        </div>
+        <span class="sidebar-label">WORKSPACE</span>
+        <nav class="navigation" aria-label="Main">
+          <a href="#top"><span class="nav-icon" aria-hidden="true">▦</span>Overview</a>
+          <a href="#top"><span class="nav-icon" aria-hidden="true">✳</span>People &amp; HR</a>
+          <a href="#top"><span class="nav-icon" aria-hidden="true">◎</span>Customers</a>
+          <a href="#top"><span class="nav-icon" aria-hidden="true">↗</span>Sales</a>
+          <a class="active" href="#product-list" aria-current="page">
+            <span class="nav-icon" aria-hidden="true">◇</span>Products
+          </a>
+        </nav>
+        <div class="sidebar-note">
+          <strong>A little more in sync.</strong>
+          <p>Product details and price changes, in one clear place.</p>
+        </div>
+        <div class="account">
+          <span class="account-avatar" aria-hidden="true">H</span>
+          <span class="account-copy">
+            <strong>Workspace member</strong>
+            <small>Product manager</small>
+          </span>
+        </div>
+      </aside>
+
+      <div>
+        <header class="topbar" id="top">
+          <div class="breadcrumb">
+            <span>Workspace</span>
+            <span aria-hidden="true">/</span>
+            <strong>Product management</strong>
+          </div>
+          <div class="topbar-meta">
+            <span>SPRINT 2 · S2-UIX-02</span>
+            <span class="account-avatar" aria-label="Hope workspace">H</span>
+          </div>
+        </header>
+
+        <main>
+          <div class="intro">
+            <div>
+              <span class="eyebrow">PRODUCT MANAGEMENT · WIREFRAME PREVIEW</span>
+              <h1>Products &amp; price history</h1>
+              <p>
+                Static screens for catalog management, product forms, and historical pricing.
+              </p>
+            </div>
+            <span class="screen-number">DESIGN REVIEW · NOT LIVE DATA</span>
+          </div>
+
+          <nav class="screen-jump" aria-label="Wireframe screens">
+            <a href="#product-list">01 · Product list</a>
+            <a href="#product-forms">02 · Create and edit</a>
+            <a href="#price-history">03 · Price history</a>
+          </nav>
+
+          <section class="wireframe-section" id="product-list" aria-labelledby="product-list-title">
+            <div class="section-heading">
+              <div>
+                <span class="screen-label">Screen 01</span>
+                <h2 class="screen-title" id="product-list-title">Product list</h2>
+                <p class="screen-description">
+                  Search the catalog, narrow products by status, category, or unit, and open
+                  product details or price history from each row.
+                </p>
+              </div>
+              <span class="screen-number">CATALOG OVERVIEW</span>
+            </div>
+
+            <div class="screen">
+              <div class="screen-topline">
+                <span>Workspace <span aria-hidden="true">/</span> <strong>Product management</strong></span>
+                <span>CATALOG AND INVENTORY <span class="account-avatar" aria-hidden="true">H</span></span>
+              </div>
+              <div class="screen-content">
+                <div class="page-heading">
+                  <div>
+                    <span class="eyebrow">THE DETAILS BEHIND EVERY GOOD DELIVERY</span>
+                    <h3>Product management<span style="color: var(--accent)">.</span></h3>
+                    <p>Search and organize the products your team works with.</p>
+                  </div>
+                  <a class="button button-primary" href="#product-forms">＋ Add product</a>
+                </div>
+
+                <div class="overview" aria-label="Product summary">
+                  <article class="stat-card accent">
+                    <span>Registered products</span>
+                    <strong>48</strong>
+                  </article>
+                  <article class="stat-card">
+                    <span>Active catalog</span>
+                    <strong>38</strong>
+                  </article>
+                  <article class="stat-card">
+                    <span>Price updates this month</span>
+                    <strong>06</strong>
+                  </article>
+                  <article class="stat-card dark">
+                    <span>Inventory attention</span>
+                    <strong>02</strong>
+                  </article>
+                </div>
+
+                <section class="panel" aria-labelledby="catalog-heading">
+                  <div class="panel-heading">
+                    <div>
+                      <span class="eyebrow">YOUR CATALOG, CLEAR AT A GLANCE</span>
+                      <h3 id="catalog-heading">Product list <span class="count">48</span></h3>
+                    </div>
+                    <span class="muted">Last updated: Today</span>
+                  </div>
+                  <div class="toolbar">
+                    <label class="search-box">
+                      <span aria-hidden="true">⌕</span>
+                      <input type="search" aria-label="Search products" placeholder="Search name, SKU, or description">
+                    </label>
+                    <div class="toolbar-filters">
+                      <label>
+                        <span class="muted">Status</span>
+                        <select class="control" aria-label="Filter by status">
+                          <option>Active</option>
+                          <option>All statuses</option>
+                          <option>Draft</option>
+                          <option>Out of stock</option>
+                          <option>Archived</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span class="muted">Category</span>
+                        <select class="control" aria-label="Filter by category">
+                          <option>All categories</option>
+                          <option>Furniture</option>
+                          <option>Office supplies</option>
+                        </select>
+                      </label>
+                      <label>
+                        <span class="muted">Unit</span>
+                        <select class="control" aria-label="Filter by unit">
+                          <option>All units</option>
+                          <option>pcs</option>
+                          <option>box</option>
+                          <option>kg</option>
+                        </select>
+                      </label>
+                    </div>
+                  </div>
+                  <div class="table-wrap">
+                    <table>
+                      <thead>
+                        <tr>
+                          <th scope="col">Product / SKU</th>
+                          <th scope="col">Category</th>
+                          <th scope="col">Unit</th>
+                          <th scope="col">Current price</th>
+                          <th scope="col">Stock</th>
+                          <th scope="col">Status</th>
+                          <th scope="col">Updated</th>
+                          <th scope="col">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>
+                            <span class="product-cell">
+                              <span class="product-mark" aria-hidden="true">◇</span>
+                              <span><strong>Modular storage rack</strong><small>HWF-204</small></span>
+                            </span>
+                          </td>
+                          <td>Furniture</td>
+                          <td>pcs</td>
+                          <td><strong>$128.00</strong></td>
+                          <td>24 pcs</td>
+                          <td><span class="status">Active</span></td>
+                          <td>Dec 08, 2026</td>
+                          <td><span class="row-actions"><a href="#price-history">View</a><a href="#product-forms">Edit</a></span></td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="product-cell">
+                              <span class="product-mark" aria-hidden="true">◇</span>
+                              <span><strong>Recycled shipping carton</strong><small>PKG-018</small></span>
+                            </span>
+                          </td>
+                          <td>Packaging</td>
+                          <td>box</td>
+                          <td><strong>$18.50</strong></td>
+                          <td>62 boxes</td>
+                          <td><span class="status">Active</span></td>
+                          <td>Dec 04, 2026</td>
+                          <td><span class="row-actions"><a href="#price-history">View</a><a href="#product-forms">Edit</a></span></td>
+                        </tr>
+                        <tr>
+                          <td>
+                            <span class="product-cell">
+                              <span class="product-mark" aria-hidden="true">◇</span>
+                              <span><strong>Organic cotton cord</strong><small>MAT-071</small></span>
+                            </span>
+                          </td>
+                          <td>Materials</td>
+                          <td>roll</td>
+                          <td><strong>$32.00</strong></td>
+                          <td>8 rolls</td>
+                          <td><span class="status">Active</span></td>
+                          <td>Nov 30, 2026</td>
+                          <td><span class="row-actions"><a href="#price-history">View</a><a href="#product-forms">Edit</a></span></td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <div class="screen-topline">
+                    <span>Showing <strong>3</strong> of <strong>48</strong> products</span>
+                    <span>Pagination: Previous · 1 · 2 · 3 · Next</span>
+                  </div>
+                </section>
+              </div>
+            </div>
+          </section>
+
+          <section class="wireframe-section" id="product-forms" aria-labelledby="product-forms-title">
+            <div class="section-heading">
+              <div>
+                <span class="screen-label">Screen 02</span>
+                <h2 class="screen-title" id="product-forms-title">Create and edit product</h2>
+                <p class="screen-description">
+                  Both form states use the same field order and clear save/cancel actions.
+                  Product units follow the available catalog units.
+                </p>
+              </div>
+              <span class="screen-number">FORM STATES</span>
+            </div>
+
+            <div class="form-layout">
+              <section class="form-card" aria-labelledby="create-product-heading">
+                <div class="form-card-heading">
+                  <div>
+                    <span class="eyebrow">PRODUCT CATALOG</span>
+                    <h3 id="create-product-heading">Add a product</h3>
+                    <p>Enter product details and starting stock.</p>
+                  </div>
+                  <span class="screen-number">CREATE</span>
+                </div>
+                <form>
+                  <div class="form-grid">
+                    <label class="field">Product name<input placeholder="e.g. Modular storage rack"></label>
+                    <label class="field">SKU<input placeholder="e.g. HWF-204"></label>
+                    <label class="field">Unit<select><option>Select unit</option><option>pcs</option><option>box</option><option>pack</option><option>set</option><option>kg</option><option>g</option><option>l</option><option>ml</option><option>m</option><option>roll</option></select></label>
+                    <label class="field">Category<select><option>Select category</option><option>Furniture</option><option>Packaging</option></select></label>
+                    <label class="field">Current unit price<input inputmode="decimal" placeholder="$ 0.00"></label>
+                    <label class="field">Cost price <span class="muted">(optional)</span><input inputmode="decimal" placeholder="$ 0.00"></label>
+                    <label class="field">Starting stock<input inputmode="numeric" placeholder="0"></label>
+                    <label class="field">Status<select><option>Active</option><option>Draft</option><option>Out of stock</option></select></label>
+                    <label class="field full">Description <span class="muted">(optional)</span><textarea placeholder="Add a short product description"></textarea></label>
+                  </div>
+                  <div class="form-actions">
+                    <a class="button button-secondary" href="#product-list">Cancel</a>
+                    <button class="button button-primary" type="button">Create product</button>
+                  </div>
+                </form>
+              </section>
+
+              <section class="form-card" aria-labelledby="edit-product-heading">
+                <div class="form-card-heading">
+                  <div>
+                    <span class="eyebrow">PRODUCT CATALOG · HWF-204</span>
+                    <h3 id="edit-product-heading">Edit product</h3>
+                    <p>Update product details and current inventory.</p>
+                  </div>
+                  <span class="screen-number">EDIT</span>
+                </div>
+                <form>
+                  <div class="form-grid">
+                    <label class="field">Product name<input value="Modular storage rack"></label>
+                    <label class="field">SKU<input value="HWF-204"></label>
+                    <label class="field">Unit<select><option selected>pcs</option><option>box</option><option>pack</option><option>set</option><option>kg</option><option>g</option><option>l</option><option>ml</option><option>m</option><option>roll</option></select></label>
+                    <label class="field">Category<select><option selected>Furniture</option><option>Packaging</option></select></label>
+                    <label class="field">Current unit price<input value="$ 128.00"></label>
+                    <label class="field">Cost price<input value="$ 82.00"></label>
+                    <label class="field">Stock quantity<input value="24"></label>
+                    <label class="field">Status<select><option selected>Active</option><option>Draft</option><option>Out of stock</option><option>Archived</option></select></label>
+                    <label class="field full">Description<textarea>Adjustable steel storage rack for the Hope office and warehouse.</textarea></label>
+                  </div>
+                  <div class="form-actions">
+                    <a class="button button-secondary" href="#product-list">Cancel</a>
+                    <button class="button button-primary" type="button">Save changes</button>
+                  </div>
+                </form>
+              </section>
+            </div>
+          </section>
+
+          <section class="wireframe-section" id="price-history" aria-labelledby="price-history-title">
+            <div class="section-heading">
+              <div>
+                <span class="screen-label">Screen 03</span>
+                <h2 class="screen-title" id="price-history-title">Product price history</h2>
+                <p class="screen-description">
+                  Review effective-dated unit and cost price records. Add or edit a record,
+                  or request confirmation before deleting one.
+                </p>
+              </div>
+              <span class="screen-number">PRODUCT DETAIL · PRICE HISTORY</span>
+            </div>
+
+            <div class="screen">
+              <div class="screen-topline">
+                <span>Products <span aria-hidden="true">/</span> HWF-204 <span aria-hidden="true">/</span> <strong>Price history</strong></span>
+                <a class="button button-secondary" href="#product-list">← Back to products</a>
+              </div>
+              <div class="screen-content">
+                <div class="page-heading">
+                  <div>
+                    <span class="eyebrow">PRICE RECORDS</span>
+                    <h3>Price history</h3>
+                    <p>See how this product's pricing has changed over time.</p>
+                  </div>
+                  <a class="button button-primary" href="#price-record-form">＋ Add price record</a>
+                </div>
+
+                <div class="product-summary">
+                  <div class="product-summary-copy">
+                    <span class="product-mark" aria-hidden="true">◇</span>
+                    <div>
+                      <h3>Modular storage rack</h3>
+                      <span class="muted">SKU HWF-204 · Furniture · Unit: pcs</span>
+                    </div>
+                  </div>
+                  <div class="current-price">
+                    <span>Current unit price</span>
+                    <strong>$128.00 / pcs</strong>
+                  </div>
+                </div>
+
+                <div class="history-layout">
+                  <section class="panel" aria-labelledby="history-table-heading">
+                    <div class="panel-heading">
+                      <div>
+                        <span class="eyebrow">PRICE TIMELINE</span>
+                        <h3 id="history-table-heading">Recorded prices <span class="count">4</span></h3>
+                      </div>
+                      <span class="muted">Newest effective date first</span>
+                    </div>
+                    <div class="toolbar">
+                      <label class="search-box">
+                        <span aria-hidden="true">⌕</span>
+                        <input type="search" aria-label="Search price record notes" placeholder="Search notes or editor">
+                      </label>
+                      <div class="toolbar-filters">
+                        <label class="field">From<input class="control" type="date" value="2026-01-01"></label>
+                        <label class="field">To<input class="control" type="date" value="2026-12-31"></label>
+                      </div>
+                    </div>
+                    <div class="table-wrap">
+                      <table>
+                        <thead>
+                          <tr>
+                            <th scope="col">Effective date</th>
+                            <th scope="col">Unit price</th>
+                            <th scope="col">Cost price</th>
+                            <th scope="col">Notes</th>
+                            <th scope="col">Recorded by</th>
+                            <th scope="col">Actions</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          <tr>
+                            <td>Dec 01, 2026</td>
+                            <td><strong>$128.00</strong></td>
+                            <td>$82.00</td>
+                            <td>Supplier adjustment</td>
+                            <td>J. Martin</td>
+                            <td><span class="row-actions"><a href="#price-record-form">Edit</a><a class="delete" href="#delete-confirmation">Delete</a></span></td>
+                          </tr>
+                          <tr>
+                            <td>Sep 15, 2026</td>
+                            <td><strong>$120.00</strong></td>
+                            <td>$78.00</td>
+                            <td>Quarterly review</td>
+                            <td>A. Rivera</td>
+                            <td><span class="row-actions"><a href="#price-record-form">Edit</a><a class="delete" href="#delete-confirmation">Delete</a></span></td>
+                          </tr>
+                          <tr>
+                            <td>Jun 01, 2026</td>
+                            <td><strong>$115.00</strong></td>
+                            <td>$74.00</td>
+                            <td>Promotional pricing</td>
+                            <td>J. Martin</td>
+                            <td><span class="row-actions"><a href="#price-record-form">Edit</a><a class="delete" href="#delete-confirmation">Delete</a></span></td>
+                          </tr>
+                          <tr>
+                            <td>Jan 10, 2026</td>
+                            <td><strong>$118.00</strong></td>
+                            <td>$76.00</td>
+                            <td>Starting price</td>
+                            <td>A. Rivera</td>
+                            <td><span class="row-actions"><a href="#price-record-form">Edit</a><a class="delete" href="#delete-confirmation">Delete</a></span></td>
+                          </tr>
+                        </tbody>
+                      </table>
+                    </div>
+                    <div class="screen-topline">
+                      <span>Showing <strong>4</strong> price records</span>
+                      <span>Pagination: Previous · 1 · Next</span>
+                    </div>
+                  </section>
+
+                  <aside class="history-side" aria-label="Price record actions">
+                    <section class="history-form" id="price-record-form">
+                      <span class="eyebrow">ADD OR EDIT</span>
+                      <h3>Price record</h3>
+                      <p>Record the price and date it becomes effective.</p>
+                      <form>
+                        <label class="field">Unit price<input value="$ 128.00" inputmode="decimal"></label>
+                        <label class="field">Cost price <span class="muted">(optional)</span><input value="$ 82.00" inputmode="decimal"></label>
+                        <label class="field">Effective date and time<input type="datetime-local" value="2026-12-01T09:00"></label>
+                        <label class="field">Notes<textarea placeholder="Reason for this price change">Supplier adjustment</textarea></label>
+                        <div class="form-actions">
+                          <a class="button button-secondary" href="#price-history">Cancel</a>
+                          <button class="button button-primary" type="button">Save record</button>
+                        </div>
+                      </form>
+                    </section>
+
+                    <section class="confirm-card" id="delete-confirmation" aria-labelledby="delete-title">
+                      <span class="eyebrow">CONFIRM ACTION</span>
+                      <h3 id="delete-title">Delete price record?</h3>
+                      <p>This removes the selected historical entry. The current catalog price is not changed by this action.</p>
+                      <div class="form-actions">
+                        <a class="button button-secondary" href="#price-history">Keep record</a>
+                        <button class="button button-danger" type="button">Delete record</button>
+                      </div>
+                    </section>
+                  </aside>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <footer class="wireframe-footer">
+            <span>HOPE, INC. · SPRINT 2 · S2-UIX-02</span>
+            <span>Static wireframe with illustrative sample content; no data is saved.</span>
+          </footer>
+        </main>
+      </div>
+    </div>
+  </body>
+</html>
