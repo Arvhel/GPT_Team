@@ -5,9 +5,19 @@ import {
   getCustomerById,
 } from "@/app/actions/customers";
 import { getCustomerAccess } from "@/utils/supabase/customer-access";
+import "../customers.css";
 
 type CustomerDetailsPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    message?: string | string[];
+  }>;
+};
+
+const detailMessages: Record<string, string> = {
+  created: "Customer created successfully.",
+  updated: "Customer details updated successfully.",
 };
 
 function formatDate(value: string) {
@@ -16,12 +26,17 @@ function formatDate(value: string) {
 
 export default async function CustomerDetailsPage({
   params,
+  searchParams,
 }: CustomerDetailsPageProps) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const [customer, access] = await Promise.all([
     getCustomerById(id),
     getCustomerAccess(),
   ]);
+  const message = Array.isArray(query.message)
+    ? query.message[0]
+    : query.message;
+  const error = Array.isArray(query.error) ? query.error[0] : query.error;
 
   if (!customer) {
     notFound();
@@ -29,6 +44,16 @@ export default async function CustomerDetailsPage({
 
   return (
     <main className="hrm-page">
+      {message && detailMessages[message] && (
+        <p className="customer-notice customer-notice-success" role="status">
+          {detailMessages[message]}
+        </p>
+      )}
+      {error === "forbidden" && (
+        <p className="customer-notice customer-notice-error" role="alert">
+          You do not have permission to manage customer records.
+        </p>
+      )}
       <Link className="hrm-back-link back-link" href="/customers">
         ← All customers
       </Link>

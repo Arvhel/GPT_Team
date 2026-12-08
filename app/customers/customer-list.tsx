@@ -10,6 +10,8 @@ import "../dashboard/dashboard-theme.css";
 type CustomerListProps = {
   customers: Customer[];
   canManageCustomers: boolean;
+  error?: string;
+  message?: string;
 };
 
 type StatusFilter = "all" | CustomerStatus;
@@ -112,9 +114,22 @@ function formatDate(value: string) {
   }).format(new Date(value));
 }
 
+const listMessages: Record<string, string> = {
+  created: "Customer created successfully.",
+  updated: "Customer updated successfully.",
+  archived: "Customer archived successfully.",
+};
+
+const listErrors: Record<string, string> = {
+  forbidden: "You do not have permission to manage customer records.",
+  "not-found": "That customer could not be found.",
+};
+
 export default function CustomerList({
   customers,
   canManageCustomers,
+  error,
+  message,
 }: CustomerListProps) {
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -236,6 +251,16 @@ export default function CustomerList({
         </header>
 
         <div className="customers-content">
+          {message && listMessages[message] && (
+            <p className="customer-notice customer-notice-success" role="status">
+              {listMessages[message]}
+            </p>
+          )}
+          {error && listErrors[error] && (
+            <p className="customer-notice customer-notice-error" role="alert">
+              {listErrors[error]}
+            </p>
+          )}
           <div className="customers-heading">
             <div>
               <span className="customers-eyebrow">
