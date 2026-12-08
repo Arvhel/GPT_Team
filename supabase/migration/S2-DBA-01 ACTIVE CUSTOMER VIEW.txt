@@ -1,0 +1,76 @@
+-- =========================================================================
+-- ACTIVE CUSTOMER VIEW
+-- Excludes soft-deleted customers (deleted_at IS NOT NULL) and attaches
+-- primary contact details + sales rep info where available.
+-- =========================================================================
+CREATE OR REPLACE VIEW public.active_customers
+WITH (security_invoker = true) AS
+SELECT
+    c.id,
+    c.company_name,
+    c.industry,
+    c.customer_type,
+    c.website,
+    c.annual_revenue,
+    c.account_owner_id,
+    p.full_name AS account_owner_name,
+    pc.id AS primary_contact_id,
+    (pc.first_name || ' ' || pc.last_name) AS primary_contact_name,
+    pc.email AS primary_contact_email,
+    pc.phone AS primary_contact_phone,
+    c.created_at,
+    c.updated_at
+FROM public.crm_customers c
+LEFT JOIN public.employees e
+    ON c.account_owner_id = e.id
+LEFT JOIN public.profiles p
+    ON e.profile_id = p.id
+LEFT JOIN LATERAL (
+    SELECT
+        ct.id,
+        ct.first_name,
+        ct.last_name,
+        ct.email,
+        ct.phone
+    FROM public.crm_contacts ct
+    WHERE ct.customer_id = c.id
+    ORDER BY ct.is_primary DESC, ct.created_at ASC
+    LIMIT 1
+) pc ON true
+WHERE c.deleted_at IS NULL;
+
+-- =========================================================================
+-- ACTIVE PRODUCT VIEW
+-- Excludes soft-deleted products (deleted_at IS NOT NULL) and includes
+-- category info and current stock levels.
+-- =========================================================================
+CREATE OR REPLACE VIEW public.active_products
+WITH (security_invoker = true) AS
+SELECT
+    pr.id,
+    pr.sku,
+    pr.name,
+    pr.description,
+    pr.unit_price,
+    pr.cost_price,
+    pr.status,
+    pr.category_id,
+    cat.name AS category_name,
+    cat.slug AS category_slug,
+    COALESCE(inv.stock_quantity, 0) AS stock_quantity,
+    COALESCE(inv.low_stock_threshold, 10) AS low_stock_threshold,
+    COALESCE(inv.stock_quantity, 0) <= COALESCE(inv.low_stock_threshold, 10) AS is_low_stock,
+    inv.warehouse_location,
+    pr.created_at,
+    pr.updated_at
+FROM public.products pr
+LEFT JOIN public.product_categories cat
+    ON pr.category_id = cat.id
+LEFT JOIN public.product_inventory inv
+    ON inv.product_id = pr.id
+WHERE pr.deleted_at IS NULL
+  AND pr.status <> 'archived';
+
+-- Grant read access on views to authenticated users (still governed by table RLS)
+GRANT SELECT ON public.active_customers TO authenticated;
+GRANT SELECT ON public.active_products TO authenticated;
