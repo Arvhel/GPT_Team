@@ -53,6 +53,11 @@
 .breadcrumb b { color: #4a5046; font-weight: 500; }
 .topbar-right { display: flex; align-items: center; gap: 17px; }
 .topbar-date { color: #878b80; font-size: 8px; letter-spacing: 1px; }
+.topbar-profile { display: flex; align-items: center; gap: 9px; }
+.topbar-profile-copy { max-width: 180px; display: grid; gap: 3px; text-align: right; }
+.topbar-profile-copy strong, .topbar-profile-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar-profile-copy strong { color: #4a5046; font-size: 9px; font-weight: 600; }
+.topbar-profile-copy small { color: #878b80; font-size: 8px; }
 .topbar-avatar { width: 28px; height: 28px; border: 2px solid #fff; background: #b9c9ae; color: #43523d; }
 .products-content { width: min(1190px, 100%); margin: 0 auto; padding: 42px clamp(25px, 5vw, 70px) 25px; }
 .products-heading { display: flex; align-items: end; justify-content: space-between; gap: 20px; }
@@ -210,6 +215,8 @@
   .products-content { padding: 31px 20px 22px; }
 }
 @media (max-width: 560px) {
+  .topbar-profile-copy { max-width: 145px; }
+  .topbar-profile-copy small { display: none; }
   .products-nav a { padding-inline: 7px; }
   .products-nav a:not(.active) { gap: 5px; }
   .products-heading { align-items: start; }
