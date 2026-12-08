@@ -203,59 +203,6 @@ export default function ProductList({
 
   return (
     <main className="products-app">
-      <aside className="products-sidebar">
-        <Link className="products-brand" href="/" aria-label="Hope home">
-          <span className="products-mark">
-            <Icon name="leaf" />
-          </span>
-          <span>
-            hope<span>, inc.</span>
-          </span>
-        </Link>
-        <div className="sidebar-workspace">
-          <span className="workspace-avatar">H</span>
-          <span>
-            <b>Hope Studio</b>
-            <small>Workspace</small>
-          </span>
-          <Icon name="down" />
-        </div>
-        <span className="sidebar-label">YOUR WORKSPACE</span>
-        <nav className="products-nav" aria-label="Workspace navigation">
-          <Link href="/dashboard">
-            <Icon name="grid" />
-            Overview
-          </Link>
-          <Link className="active" href="/products" aria-current="page">
-            <Icon name="box" />
-            Products
-            <span className="nav-count">{products.length}</span>
-          </Link>
-          <Link href="/people">
-            <Icon name="people" />
-            People
-          </Link>
-          <Link href="/sales">
-            <Icon name="chart" />
-            Sales
-          </Link>
-          <Link href="/customers">
-            <Icon name="sparkle" />
-            Customers
-          </Link>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <span>✳</span>
-            <b>A thoughtful catalog makes every handoff easier.</b>
-            <p>Keep product details and inventory in sync with your team.</p>
-          </div>
-          <Link href="/" className="sidebar-back">
-            ← Back to Hope home
-          </Link>
-        </div>
-      </aside>
-
       <section className="products-main">
         <header className="products-topbar">
           <div className="breadcrumb">

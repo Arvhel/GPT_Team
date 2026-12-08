@@ -42,9 +42,12 @@ export default async function SaleDetailsPage({
     ],
   };
   const availableStatusActions = statusActions[sale.status] ?? [];
+  const transactionNumber = `SALE-${sale.id.slice(0, 12).toUpperCase()}`;
+  const salesperson =
+    sale.user_id === access.user.id ? access.user.email ?? "You" : "Team member";
 
   return (
-    <main className="hrm-page">
+    <main className="hrm-page sales-page">
       <Link className="hrm-back-link back-link" href="/sales">
         ← All sales
       </Link>
@@ -53,13 +56,33 @@ export default async function SaleDetailsPage({
           <p className="eyebrow">Sales transaction</p>
           <h1>Sale details</h1>
           <p className="intro">
-            Created {formatDate(sale.created_at)}
+            Review transaction details and line items.
           </p>
         </div>
-        <span className={`hrm-status sales-status-${sale.status}`}>
-          {sale.status}
-        </span>
       </header>
+
+      <dl className="sales-transaction-details" aria-label="Transaction information">
+        <div>
+          <dt>Transaction number</dt>
+          <dd className="sales-reference" title={sale.id}>{transactionNumber}</dd>
+        </div>
+        <div>
+          <dt>Salesperson</dt>
+          <dd>{salesperson}</dd>
+        </div>
+        <div>
+          <dt>Transaction date</dt>
+          <dd><time dateTime={sale.created_at}>{formatDate(sale.created_at)}</time></dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd>
+            <span className={`hrm-status sales-status-${sale.status}`}>
+              {sale.status}
+            </span>
+          </dd>
+        </div>
+      </dl>
 
       <section aria-labelledby="sale-customer-heading">
         <h2 id="sale-customer-heading">Customer</h2>
@@ -105,7 +128,7 @@ export default async function SaleDetailsPage({
                 <th scope="col">SKU</th>
                 <th scope="col">Unit price</th>
                 <th scope="col">Quantity</th>
-                <th scope="col">Subtotal</th>
+                <th scope="col">Line amount</th>
               </tr>
             </thead>
             <tbody>
@@ -117,7 +140,7 @@ export default async function SaleDetailsPage({
                     {currency.format(item.unit_price)}
                   </td>
                   <td data-label="Quantity">{item.quantity}</td>
-                  <td data-label="Subtotal">
+                  <td data-label="Line amount">
                     {currency.format(item.subtotal)}
                   </td>
                 </tr>

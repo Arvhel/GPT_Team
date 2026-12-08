@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import type { Customer } from "@/app/actions/customers";
 import type { CustomerStatus } from "@/utils/supabase/database.types";
+import WorkspaceSidebar from "@/app/components/workspace-sidebar";
 import CustomerStatusAction from "@/app/customers/customer-status-action";
 import "./customers.css";
 import "../dashboard/dashboard-theme.css";
@@ -176,70 +177,7 @@ export default function CustomerList({
 
   return (
     <main className="customers-app">
-      <aside className="customers-sidebar">
-        <Link className="customers-brand" href="/" aria-label="Hope home">
-          <span className="customers-mark">
-            <Icon name="leaf" />
-          </span>
-          <span>
-            hope<span>, inc.</span>
-          </span>
-        </Link>
-        <div className="customers-workspace">
-          <span className="customers-workspace-avatar">H</span>
-          <span>
-            <b>Hope Studio</b>
-            <small>Workspace</small>
-          </span>
-          <Icon name="down" />
-        </div>
-        <span className="customers-sidebar-label">YOUR WORKSPACE</span>
-        <nav className="customers-nav" aria-label="Workspace navigation">
-          <Link href="/dashboard">
-            <Icon name="grid" />
-            Overview
-          </Link>
-          <Link href="/products">
-            <Icon name="box" />
-            Products
-          </Link>
-          <Link href="/people">
-            <Icon name="people" />
-            People
-          </Link>
-          <Link href="/sales">
-            <Icon name="chart" />
-            Sales
-          </Link>
-          <Link
-            className="customer-nav-child active-child"
-            href="/customers"
-            aria-current="page"
-          >
-            <Icon name="sparkle" />
-            Customer management
-            <span>{customers.length}</span>
-          </Link>
-        </nav>
-        <div className="customers-sidebar-bottom">
-          <div className="customers-side-note">
-            <span>✳</span>
-            <b>Every good thing starts with a connection.</b>
-            <p>Keep the details close. Make the follow-through feel personal.</p>
-          </div>
-          <Link href="/" className="customers-home-link">
-            ← <span>Back to Hope home</span>
-          </Link>
-          <div className="customers-sidebar-profile">
-            <span className="customer-avatar avatar-blue">AM</span>
-            <span>
-              <b>Alex Morgan</b>
-              <small>Workspace owner</small>
-            </span>
-            <span className="customers-profile-dots">···</span>
-          </div>
-        </div>
-      </aside>
+      <WorkspaceSidebar active="customers" />
 
       <section className="customers-main">
         <header className="customers-topbar">
