@@ -49,6 +49,8 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
 
 const messages: Record<string, string> = {
   saved: "Product saved. Sales options now reflect the current catalog and stock.",
+  created: "Product created successfully.",
+  updated: "Product updated successfully.",
   archived: "Product archived.",
 };
 
