@@ -181,7 +181,7 @@ export async function restoreCustomer(id: string) {
 export async function getCustomers(
   searchQuery?: string,
   status?: string,
-): Promise<Customer[]> {
+): Promise<{ customers: Customer[]; setupPending: boolean }> {
   const { supabase } = await getCustomerAccess();
   const query = supabase
     .from("customers")
@@ -212,6 +212,13 @@ export async function getCustomers(
   const { data, error } = await query;
 
   if (error) {
+    if (process.env.NODE_ENV === "development" && error.code === "PGRST205") {
+      console.warn(
+        "[customers.list] Customer table is not configured in development. Showing the empty workspace.",
+      );
+      return { customers: [], setupPending: true };
+    }
+
     throwSupabaseError(
       "customers.list",
       error,
@@ -219,7 +226,7 @@ export async function getCustomers(
     );
   }
 
-  return data;
+  return { customers: data, setupPending: false };
 }
 
 export async function getCustomerById(id: string): Promise<Customer | null> {

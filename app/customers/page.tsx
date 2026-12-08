@@ -23,15 +23,16 @@ export default async function CustomersPage({
     return <CustomerList customers={[]} canManageCustomers />;
   }
 
-  const [customers, access] = await Promise.all([
+  const [customerData, access] = await Promise.all([
     getCustomers(),
     getCustomerAccess(),
   ]);
 
   return (
     <CustomerList
-      customers={customers}
+      customers={customerData.customers}
       canManageCustomers={access.canManageCustomers}
+      setupPending={customerData.setupPending}
       error={firstValue(query.error)}
       message={firstValue(query.message)}
     />

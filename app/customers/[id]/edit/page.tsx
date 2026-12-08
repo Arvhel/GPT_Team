@@ -1,10 +1,10 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getCustomerById,
   updateCustomer,
 } from "@/app/actions/customers";
 import CustomerRecordForm from "@/app/customers/customer-record-form";
+import CustomerRecordPage from "@/app/customers/customer-record-page";
 import { requireCustomerManager } from "@/utils/supabase/customer-access";
 
 type EditCustomerPageProps = {
@@ -26,21 +26,17 @@ export default async function EditCustomerPage({
   }
 
   return (
-    <main className="hrm-page">
-      <Link
-        className="hrm-back-link back-link"
-        href={`/customers/${customer.id}`}
-      >
-        ← Customer profile
-      </Link>
-      <p className="eyebrow">Customer directory</p>
-      <h1>Edit customer</h1>
-      <p className="intro">Update {customer.name}’s profile and contact details.</p>
+    <CustomerRecordPage
+      backHref={`/customers/${customer.id}`}
+      backLabel="Customer profile"
+      title="Edit customer"
+      description={`Update ${customer.name}’s profile and contact details.`}
+    >
       <CustomerRecordForm
         customer={customer}
         action={updateCustomer.bind(null, customer.id)}
         error={error}
       />
-    </main>
+    </CustomerRecordPage>
   );
 }

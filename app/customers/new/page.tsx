@@ -1,6 +1,6 @@
-import Link from "next/link";
 import { createCustomer } from "@/app/actions/customers";
 import CustomerRecordForm from "@/app/customers/customer-record-form";
+import CustomerRecordPage from "@/app/customers/customer-record-page";
 import { requireCustomerManager } from "@/utils/supabase/customer-access";
 
 type NewCustomerPageProps = {
@@ -15,14 +15,13 @@ export default async function NewCustomerPage({
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
 
   return (
-    <main className="hrm-page">
-      <Link className="hrm-back-link back-link" href="/customers">
-        ← All customers
-      </Link>
-      <p className="eyebrow">Customer directory</p>
-      <h1>Add a customer</h1>
-      <p className="intro">Enter the customer’s profile and contact details.</p>
+    <CustomerRecordPage
+      backHref="/customers"
+      backLabel="All customers"
+      title="Add a customer"
+      description="Enter the customer’s profile and contact details."
+    >
       <CustomerRecordForm action={createCustomer} error={error} />
-    </main>
+    </CustomerRecordPage>
   );
 }
