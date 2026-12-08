@@ -1,0 +1,210 @@
+-- =========================================================================
+-- SPRINT 2 — S2-DBA-05: DEMO DATA (CUSTOMERS, PRODUCTS & PRICE HISTORY)
+-- Valid customer_type enum labels: lead, prospect, active_client, churned, partner
+-- =========================================================================
+
+BEGIN;
+
+-- 1. Ensure pay_terms exists on crm_customers and unit exists on products
+ALTER TABLE public.crm_customers
+    ADD COLUMN IF NOT EXISTS pay_terms TEXT NOT NULL DEFAULT 'net_30';
+
+ALTER TABLE public.crm_customers
+    DROP CONSTRAINT IF EXISTS chk_crm_customers_pay_terms;
+
+ALTER TABLE public.crm_customers
+    ADD CONSTRAINT chk_crm_customers_pay_terms
+    CHECK (pay_terms IN ('cod', 'net_15', 'net_30', 'net_45', 'net_60', 'prepaid'));
+
+ALTER TABLE public.products
+    ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'pcs';
+
+ALTER TABLE public.products
+    DROP CONSTRAINT IF EXISTS chk_products_unit_valid;
+
+ALTER TABLE public.products
+    ADD CONSTRAINT chk_products_unit_valid
+    CHECK (unit IN ('pcs', 'box', 'pack', 'set', 'kg', 'g', 'l', 'ml', 'm', 'roll'));
+
+-- 2. Sample Customer Records
+INSERT INTO public.crm_customers (
+    id,
+    company_name,
+    industry,
+    customer_type,
+    website,
+    annual_revenue,
+    pay_terms,
+    deleted_at
+)
+VALUES
+    (
+        'c1111111-1111-4111-8111-111111111101',
+        'Hope Demo Enterprises',
+        'Retail & Distribution',
+        'active_client'::public.customer_type,
+        'https://hopedemo.example.com',
+        1250000.00,
+        'net_30',
+        NULL
+    ),
+    (
+        'c1111111-1111-4111-8111-111111111102',
+        'Northstar Logistics Demo',
+        'Logistics & Supply Chain',
+        'partner'::public.customer_type,
+        'https://northstardemo.example.com',
+        840000.00,
+        'net_15',
+        NULL
+    ),
+    (
+        'c1111111-1111-4111-8111-111111111103',
+        'Summit Retail Group Demo',
+        'Consumer Goods',
+        'prospect'::public.customer_type,
+        'https://summitdemo.example.com',
+        450000.00,
+        'cod',
+        NULL
+    ),
+    (
+        'c1111111-1111-4111-8111-111111111104',
+        'Churned Demo Corp',
+        'Manufacturing',
+        'churned'::public.customer_type,
+        'https://churneddemo.example.com',
+        200000.00,
+        'prepaid',
+        '2026-11-01T00:00:00Z'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- 3. Sample Product Records
+INSERT INTO public.products (
+    id,
+    sku,
+    name,
+    description,
+    unit_price,
+    cost_price,
+    unit,
+    status,
+    deleted_at
+)
+VALUES
+    (
+        'e2222222-2222-4222-8222-222222222211',
+        'DEMO-SKU-101',
+        'Demo Ergonomic Task Chair',
+        'Sample office seating record for testing pricing and active product views.',
+        149.00,
+        85.00,
+        'pcs',
+        'active',
+        NULL
+    ),
+    (
+        'e2222222-2222-4222-8222-222222222212',
+        'DEMO-SKU-102',
+        'Demo Heavy-Duty Shipping Box (24pk)',
+        'Sample packaging supply record for testing unit constraints and price history.',
+        34.50,
+        19.00,
+        'box',
+        'active',
+        NULL
+    ),
+    (
+        'e2222222-2222-4222-8222-222222222213',
+        'DEMO-SKU-103',
+        'Demo Thermal Label Roll',
+        'Sample label stock record with multi-date pricing history.',
+        18.75,
+        9.50,
+        'roll',
+        'active',
+        NULL
+    ),
+    (
+        'e2222222-2222-4222-8222-222222222214',
+        'DEMO-SKU-104',
+        'Demo Legacy Cable Pack',
+        'Sample soft-deleted product record to verify exclusion from active views.',
+        12.00,
+        6.00,
+        'pack',
+        'active',
+        '2026-11-10T00:00:00Z'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+-- 4. Sample Product Price History Records
+INSERT INTO public.product_price_history (
+    id,
+    product_id,
+    unit_price,
+    cost_price,
+    effective_at,
+    notes
+)
+VALUES
+    (
+        'd4444444-4444-4444-8444-444444444401',
+        'e2222222-2222-4222-8222-222222222211',
+        129.00,
+        75.00,
+        '2026-01-15T00:00:00Z',
+        'Demo Q1 introductory price'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444402',
+        'e2222222-2222-4222-8222-222222222211',
+        139.00,
+        80.00,
+        '2026-06-01T00:00:00Z',
+        'Demo mid-year price adjustment'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444403',
+        'e2222222-2222-4222-8222-222222222211',
+        149.00,
+        85.00,
+        '2026-12-01T00:00:00Z',
+        'Demo December 2026 active price'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444404',
+        'e2222222-2222-4222-8222-222222222211',
+        165.00,
+        92.00,
+        '2027-02-01T00:00:00Z',
+        'Demo future 2027 scheduled price (excluded for 2026 lookups)'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444405',
+        'e2222222-2222-4222-8222-222222222212',
+        29.99,
+        16.50,
+        '2026-03-01T00:00:00Z',
+        'Demo spring box pricing'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444406',
+        'e2222222-2222-4222-8222-222222222212',
+        34.50,
+        19.00,
+        '2026-09-01T00:00:00Z',
+        'Demo fall box pricing'
+    ),
+    (
+        'd4444444-4444-4444-8444-444444444407',
+        'e2222222-2222-4222-8222-222222222213',
+        18.75,
+        9.50,
+        '2026-05-10T00:00:00Z',
+        'Demo label roll effective price'
+    )
+ON CONFLICT (id) DO NOTHING;
+
+COMMIT;
