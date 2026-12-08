@@ -1,0 +1,117 @@
+-- =========================================================================
+-- SPRINT 3 — S3-DBA-01: EMPLOYEE CURRENT JOB & DEPARTMENT VIEW + QUERY
+-- =========================================================================
+
+-- 1. View: public.employee_current_assignment
+--    Retrieves each employee's current job position and department based on
+--    the latest valid job history record on or before the current date.
+--    Includes employees without job history records (returns NULLs for
+--    assignment fields rather than dropping the employee row).
+DROP VIEW IF EXISTS public.employee_current_assignment;
+
+CREATE VIEW public.employee_current_assignment
+WITH (security_invoker = true) AS
+SELECT
+    e.id AS employee_id,
+    e.empno,
+    e.profile_id,
+    p.full_name,
+    p.email,
+    e.status AS employee_status,
+    e.hire_date,
+    jh.id AS job_history_id,
+    jh.job_id,
+    j.title AS job_title,
+    j.code AS job_code,
+    jh.department_id,
+    d.name AS department_name,
+    d.code AS department_code,
+    jh.effective_date,
+    jh.end_date,
+    (jh.id IS NOT NULL) AS has_job_history,
+    e.created_at,
+    e.updated_at
+FROM public.employees e
+LEFT JOIN public.profiles p
+    ON p.id = e.profile_id
+LEFT JOIN LATERAL (
+    SELECT
+        h.id,
+        h.job_id,
+        h.department_id,
+        h.effective_date,
+        h.end_date
+    FROM public.employee_job_history h
+    WHERE h.employee_id = e.id
+      AND h.effective_date <= CURRENT_DATE
+      AND (h.end_date IS NULL OR h.end_date >= CURRENT_DATE)
+    ORDER BY h.effective_date DESC, h.created_at DESC, h.id DESC
+    LIMIT 1
+) jh ON true
+LEFT JOIN public.jobs j
+    ON j.id = jh.job_id
+LEFT JOIN public.departments d
+    ON d.id = jh.department_id;
+
+GRANT SELECT ON public.employee_current_assignment TO authenticated;
+
+-- 2. Reusable Function: public.get_employee_current_assignment_as_of
+--    Optional reusable query helper for retrieving job & department as of any date
+--    (defaults to CURRENT_DATE).
+CREATE OR REPLACE FUNCTION public.get_employee_current_assignment_as_of(
+    p_as_of_date DATE DEFAULT CURRENT_DATE
+)
+RETURNS TABLE (
+    employee_id UUID,
+    empno TEXT,
+    full_name TEXT,
+    email TEXT,
+    employee_status TEXT,
+    job_history_id UUID,
+    job_id UUID,
+    job_title TEXT,
+    department_id UUID,
+    department_name TEXT,
+    effective_date DATE,
+    has_job_history BOOLEAN
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+AS $$
+    SELECT
+        e.id AS employee_id,
+        e.empno,
+        p.full_name,
+        p.email,
+        e.status::text AS employee_status,
+        jh.id AS job_history_id,
+        jh.job_id,
+        j.title AS job_title,
+        jh.department_id,
+        d.name AS department_name,
+        jh.effective_date,
+        (jh.id IS NOT NULL) AS has_job_history
+    FROM public.employees e
+    LEFT JOIN public.profiles p
+        ON p.id = e.profile_id
+    LEFT JOIN LATERAL (
+        SELECT
+            h.id,
+            h.job_id,
+            h.department_id,
+            h.effective_date
+        FROM public.employee_job_history h
+        WHERE h.employee_id = e.id
+          AND h.effective_date <= p_as_of_date
+        ORDER BY h.effective_date DESC, h.created_at DESC, h.id DESC
+        LIMIT 1
+    ) jh ON true
+    LEFT JOIN public.jobs j
+        ON j.id = jh.job_id
+    LEFT JOIN public.departments d
+        ON d.id = jh.department_id
+    ORDER BY e.empno NULLS LAST, p.full_name NULLS LAST;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_employee_current_assignment_as_of(DATE) TO authenticated;
