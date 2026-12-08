@@ -135,7 +135,12 @@ export async function updateCustomer(id: string, formData: FormData) {
   redirect(`/customers/${id}?message=updated`);
 }
 
-export async function archiveCustomer(id: string) {
+async function setCustomerStatus(
+  id: string,
+  status: CustomerStatus,
+  expectedStatus: CustomerStatus,
+  operation: "archive" | "restore",
+) {
   const { supabase } = await requireCustomerManager();
 
   if (!uuidPattern.test(id)) {
@@ -144,17 +149,15 @@ export async function archiveCustomer(id: string) {
 
   const { data, error } = await supabase
     .from("customers")
-    .update({ status: "archived" })
+    .update({ status })
     .eq("id", id)
+    .eq("status", expectedStatus)
     .select("id")
     .maybeSingle();
 
   if (error) {
-    throwSupabaseError(
-      "customers.archive",
-      error,
-      "The customer could not be archived. Please try again.",
-    );
+    console.error(`[customers.${operation}] Supabase request failed.`, error);
+    redirect(`/customers?error=${operation}-failed`);
   }
 
   if (!data) {
@@ -163,7 +166,16 @@ export async function archiveCustomer(id: string) {
 
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
-  redirect("/customers?message=archived");
+  const message = operation === "archive" ? "archived" : "restored";
+  redirect(`/customers?message=${message}`);
+}
+
+export async function archiveCustomer(id: string) {
+  await setCustomerStatus(id, "archived", "active", "archive");
+}
+
+export async function restoreCustomer(id: string) {
+  await setCustomerStatus(id, "active", "archived", "restore");
 }
 
 export async function getCustomers(

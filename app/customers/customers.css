@@ -129,6 +129,10 @@
 .customer-inline-action { padding: 5px 0; border: 0; background: none; color: #8f5946 !important; cursor: pointer; font-size: 8px; }
 .customer-inline-action:hover { text-decoration: underline; }
 .customer-archive-action { color: #9b5b4b !important; }
+.customer-restore-action { color: #607753 !important; }
+.customer-status-action-button { min-height: 38px; padding: 8px 12px; border: 1px solid transparent; border-radius: 4px; cursor: pointer; font-size: 10px; font-weight: 600; }
+.customer-status-action-button.archive { border-color: #d9b7ac; background: #fbf0ed; color: #8e3f36; }
+.customer-status-action-button.restore { border-color: #c8d8c8; background: #f0f6ef; color: #355a3b; }
 .customer-clear-filters { min-height: 33px; white-space: nowrap; }
 .customer-value { color: #41483d !important; font-weight: 600; }
 .customer-last-contact { color: #93978c !important; font-size: 8px !important; }

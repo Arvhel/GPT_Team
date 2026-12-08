@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
-import { archiveCustomer, type Customer } from "@/app/actions/customers";
+import type { Customer } from "@/app/actions/customers";
 import type { CustomerStatus } from "@/utils/supabase/database.types";
+import CustomerStatusAction from "@/app/customers/customer-status-action";
 import "./customers.css";
 import "../dashboard/dashboard-theme.css";
 
@@ -118,11 +119,14 @@ const listMessages: Record<string, string> = {
   created: "Customer created successfully.",
   updated: "Customer updated successfully.",
   archived: "Customer archived successfully.",
+  restored: "Customer restored successfully.",
 };
 
 const listErrors: Record<string, string> = {
   forbidden: "You do not have permission to manage customer records.",
-  "not-found": "That customer could not be found.",
+  "not-found": "That customer could not be found or its status has changed.",
+  "archive-failed": "The customer could not be archived. Please try again.",
+  "restore-failed": "The customer could not be restored. Please try again.",
 };
 
 export default function CustomerList({
@@ -475,21 +479,11 @@ export default function CustomerList({
                             >
                               Edit
                             </Link>
-                            {customer.status === "active" && (
-                              <form
-                                action={archiveCustomer.bind(
-                                  null,
-                                  customer.id,
-                                )}
-                              >
-                                <button
-                                  className="customer-inline-action customer-archive-action"
-                                  type="submit"
-                                >
-                                  Archive
-                                </button>
-                              </form>
-                            )}
+                            <CustomerStatusAction
+                              customerId={customer.id}
+                              customerName={customer.name}
+                              status={customer.status}
+                            />
                           </td>
                         )}
                       </tr>
