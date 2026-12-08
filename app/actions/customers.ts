@@ -68,6 +68,14 @@ function invalidCustomerForm(path: string): never {
   redirect(`${path}?error=invalid-input`);
 }
 
+function customerStatusError(
+  operation: "archive" | "restore",
+  error: unknown,
+): never {
+  console.error(`[customers.${operation}] Supabase request failed.`, error);
+  redirect(`/customers?error=${operation}-failed`);
+}
+
 export async function createCustomer(formData: FormData) {
   const { supabase } = await requireCustomerManager();
   const customer = parseCustomerForm(formData);
@@ -144,15 +152,12 @@ export async function archiveCustomer(id: string) {
     .from("customers")
     .update({ status: "archived" })
     .eq("id", id)
+    .eq("status", "active")
     .select("id")
     .maybeSingle();
 
   if (error) {
-    throwSupabaseError(
-      "customers.archive",
-      error,
-      "The customer could not be archived. Please try again.",
-    );
+    customerStatusError("archive", error);
   }
 
   if (!data) {
@@ -161,7 +166,35 @@ export async function archiveCustomer(id: string) {
 
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
-  redirect("/customers?message=archived");
+  redirect("/customers?status=archived&message=archived");
+}
+
+export async function restoreCustomer(id: string) {
+  const { supabase } = await requireCustomerManager();
+
+  if (!uuidPattern.test(id)) {
+    redirect("/customers?error=not-found");
+  }
+
+  const { data, error } = await supabase
+    .from("customers")
+    .update({ status: "active" })
+    .eq("id", id)
+    .eq("status", "archived")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    customerStatusError("restore", error);
+  }
+
+  if (!data) {
+    redirect("/customers?error=not-found");
+  }
+
+  revalidatePath("/customers");
+  revalidatePath(`/customers/${id}`);
+  redirect("/customers?status=active&message=restored");
 }
 
 export async function getCustomers(

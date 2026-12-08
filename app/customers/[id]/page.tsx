@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  archiveCustomer,
-  getCustomerById,
-} from "@/app/actions/customers";
+import { getCustomerById } from "@/app/actions/customers";
+import CustomerStatusAction from "@/app/customers/customer-status-action";
 import { getCustomerAccess } from "@/utils/supabase/customer-access";
+import "../customers.css";
 
 type CustomerDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -98,13 +97,11 @@ export default async function CustomerDetailsPage({
           >
             Edit customer
           </Link>
-          {customer.status !== "archived" && (
-            <form action={archiveCustomer.bind(null, customer.id)}>
-              <button className="hrm-danger-button" type="submit">
-                Archive customer
-              </button>
-            </form>
-          )}
+          <CustomerStatusAction
+            customerId={customer.id}
+            customerName={customer.name}
+            status={customer.status}
+          />
         </div>
       )}
     </main>
