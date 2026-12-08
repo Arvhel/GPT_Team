@@ -12,6 +12,7 @@ import "../dashboard/dashboard-theme.css";
 type CustomerListProps = {
   customers: Customer[];
   canManageCustomers: boolean;
+  setupPending?: boolean;
   error?: string;
   message?: string;
 };
@@ -133,6 +134,7 @@ const listErrors: Record<string, string> = {
 export default function CustomerList({
   customers,
   canManageCustomers,
+  setupPending = false,
   error,
   message,
 }: CustomerListProps) {
@@ -189,6 +191,12 @@ export default function CustomerList({
           {error && listErrors[error] && (
             <p className="customer-notice customer-notice-error" role="alert">
               {listErrors[error]}
+            </p>
+          )}
+          {setupPending && (
+            <p className="customer-notice customer-notice-info" role="status">
+              Customer database setup is pending. This workspace will show your
+              records once the customers table is available.
             </p>
           )}
           <div className="customers-heading">

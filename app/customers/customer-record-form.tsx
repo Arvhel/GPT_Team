@@ -112,6 +112,26 @@ export default function CustomerRecordForm({
             "The customer could not be saved. Please try again."}
         </p>
       )}
+      <div className="customer-form-card-heading">
+        <span className="customer-form-card-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.7"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          >
+            <circle cx="9" cy="8" r="3.2" />
+            <path d="M3.5 20v-1.5a5.5 5.5 0 0 1 11 0V20M16 5.5a3 3 0 0 1 0 5.8M18 14a5 5 0 0 1 2.5 4.5V20" />
+          </svg>
+        </span>
+        <div>
+          <span className="customer-form-card-eyebrow">CUSTOMER PROFILE</span>
+          <h2>Profile and contact</h2>
+          <p>Keep the details that help your team stay connected.</p>
+        </div>
+      </div>
       <div className="hrm-form-grid">
         <label>
           Name
