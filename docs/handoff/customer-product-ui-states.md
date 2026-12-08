@@ -12,7 +12,7 @@ The preview includes Customer and Product examples for:
 - Destructive-action confirmation dialogs
 - Success feedback after a completed save
 
-The same workspace navigation, breadcrumb/profile strip, and green-and-cream visual treatment are used throughout. The mockup starts on an empty Customer list and does not seed live or sample catalog records.
+The same dashboard navigation and route-aware breadcrumb/profile strip are used throughout. The shared header and context strip use the dark workspace theme; module content retains the approved green-and-cream treatment. The mockup starts on an empty Customer list and does not seed live or sample catalog records.
 
 ## Interaction and accessibility
 
@@ -20,7 +20,7 @@ The same workspace navigation, breadcrumb/profile strip, and green-and-cream vis
 - Associate each field error with its input using `aria-describedby`; set `aria-invalid` only while the field is invalid. Keep visible labels and identify required fields in text.
 - Put save confirmation in a polite status region. Reserve alert semantics for errors needing immediate attention.
 - Confirmation dialogs must name the affected record, state the consequence, and provide a clearly safe cancel action. Move focus into the dialog on open, keep it within the dialog, and restore focus to the trigger on close.
-- The mockup shows permanent deletion because that is the requested design state. The live Customer and Product modules currently use archive/restore workflows; confirm whether permanent deletion is intended before connecting the destructive action. Do not silently substitute a hard delete for archive behavior.
+- The mockup and live Customer and Product modules use archive/restore workflows. Do not introduce permanent deletion without explicit product approval.
 - Keep keyboard focus visible, use buttons for actions, and honor reduced-motion preferences.
 - On small screens, stack form fields and actions, preserve readable dialog spacing, and keep the breadcrumb/profile identity visible without horizontal overflow.
 
@@ -30,7 +30,7 @@ Use the approved Hope workspace palette without introducing a brown theme:
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Global header | `#141a16` | Primary workspace navigation |
+| Global header and context strip | `#141a16` | Brand, account, breadcrumb, and profile |
 | Sidebar | `#1d2921` | Workspace navigation rail |
 | Canvas | `#f4f5ef` | Page background |
 | Surface | `#fbfaf6` | Cards, forms, and dialog |
@@ -41,7 +41,7 @@ Use the approved Hope workspace palette without introducing a brown theme:
 | Soft green | `#eaf0e4` | Success and supportive empty-state accents |
 | Error | `#a63d32` | Validation and destructive-action emphasis |
 
-Use Georgia for display headings and the existing Arial/system sans-serif stack for body copy and controls. Keep the shared breadcrumb/profile strip consistent with the Product screen: cream surface, compact breadcrumb, small module caption, signed-in profile name/email, and initials avatar.
+Use Georgia for display headings and the existing Arial/system sans-serif stack for body copy and controls. Keep the shared dark breadcrumb/profile strip compact, with a small module caption, signed-in profile name/email, and initials avatar. Use the dashboard and existing workspace sidebar for module navigation rather than duplicating links in the global header.
 
 ## Recommended implementation mapping
 

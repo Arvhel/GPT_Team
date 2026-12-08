@@ -7,13 +7,6 @@ import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/utils/supabase/client";
 import { logout } from "@/app/actions/auth";
 
-const modules = [
-  { href: "/products", label: "Products" },
-  { href: "/people", label: "People / HR" },
-  { href: "/customers", label: "Customers" },
-  { href: "/sales", label: "Sales" },
-];
-
 type WorkspaceAccount =
   | { status: "loading" | "signed-out" | "error" }
   | { status: "signed-in"; email: string; name: string; initials: string };
@@ -167,36 +160,6 @@ export default function WorkspaceHeader() {
         <Link className="workspace-brand" href="/dashboard" aria-label="HOPE, Inc. dashboard">
           hope<span>, inc.</span>
         </Link>
-        <nav className="workspace-nav" aria-label="Main navigation">
-          {modules.map((module) => {
-            const active =
-              pathname === module.href ||
-              pathname.startsWith(`${module.href}/`) ||
-              (module.href === "/people" &&
-                (pathname === "/employees" || pathname.startsWith("/employees/")));
-            return (
-              <Link
-                aria-current={active ? "page" : undefined}
-                className={active ? "workspace-nav-link is-active" : "workspace-nav-link"}
-                href={module.href}
-                key={module.href}
-              >
-                {module.label}
-              </Link>
-            );
-          })}
-          <Link
-            aria-current={pathname.startsWith("/departments") ? "page" : undefined}
-            className={
-              pathname.startsWith("/departments")
-                ? "workspace-nav-link is-active"
-                : "workspace-nav-link"
-            }
-            href="/departments"
-          >
-            Departments
-          </Link>
-        </nav>
         <div className="workspace-account">
           <span
             className={`workspace-account-indicator is-${account.status}`}

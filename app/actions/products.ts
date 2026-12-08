@@ -261,11 +261,8 @@ export async function deleteOrArchiveProduct(id: string) {
   });
 
   if (error) {
-    throwSupabaseError(
-      "products.archive-save",
-      error,
-      "The product could not be archived. Please try again.",
-    );
+    console.error("[products.archive] Supabase request failed.", error);
+    redirect("/products?error=archive-failed");
   }
   if (!archivedId) redirect("/products?error=not-found");
 

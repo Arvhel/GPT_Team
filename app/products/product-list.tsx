@@ -59,6 +59,7 @@ const errors: Record<string, string> = {
   "invalid-input": "Check the product name, SKU, price, stock, and status, then try again.",
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
+  "archive-failed": "The product could not be archived. Please try again.",
   "not-found": "This product could not be found. Refresh the catalog and try again.",
 };
 

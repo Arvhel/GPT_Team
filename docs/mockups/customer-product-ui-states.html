@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta
       name="description"
-      content="Interactive Customer and Product empty, error, validation, delete confirmation, and success state designs for Hope, Inc."
+      content="Interactive Customer and Product empty, error, validation, archive confirmation, and success state designs for Hope, Inc."
     >
     <title>Customer &amp; Product UI States | Hope, Inc.</title>
     <style>
@@ -69,16 +69,15 @@
         min-height: 68px;
         display: flex;
         align-items: center;
+        justify-content: space-between;
         gap: 24px;
         padding: 10px clamp(18px, 4vw, 56px);
+        border-bottom: 1px solid rgb(233 239 227 / 13%);
         background: #141a16;
         color: #f0f2e9;
       }
       .workspace-brand { flex: 0 0 auto; font: 22px Georgia, "Times New Roman", serif; letter-spacing: -.8px; }
       .workspace-brand span { color: #bedf9b; font-style: italic; }
-      .workspace-nav { display: flex; flex: 1; align-items: center; justify-content: center; gap: 5px; }
-      .workspace-nav a { padding: 9px 11px; border-radius: 4px; color: #b6c0b6; font-size: 10px; white-space: nowrap; }
-      .workspace-nav a.active, .workspace-nav a:hover { background: #283329; color: #bedf9b; }
       .workspace-account { color: #bdc6bc; font-size: 9px; white-space: nowrap; }
       .context-bar {
         min-height: 66px;
@@ -87,18 +86,18 @@
         justify-content: space-between;
         gap: 18px;
         padding: 0 clamp(20px, 4vw, 60px);
-        border-bottom: 1px solid #e9e8df;
-        background: rgb(250 249 244 / 94%);
+        border-bottom: 1px solid rgb(233 239 227 / 13%);
+        background: #141a16;
       }
-      .breadcrumb { display: flex; align-items: center; gap: 10px; color: #929588; font-size: 9px; }
-      .breadcrumb span[aria-current="page"] { color: #4a5046; }
-      .breadcrumb i { color: #c6c7bc; font-style: normal; }
+      .breadcrumb { display: flex; align-items: center; gap: 10px; color: #9da69e; font-size: 9px; }
+      .breadcrumb span[aria-current="page"] { color: #f0f2e9; }
+      .breadcrumb i { color: #657064; font-style: normal; }
       .context-profile { display: flex; align-items: center; gap: 16px; }
-      .context-kicker { color: #878b80; font-size: 8px; letter-spacing: 1px; }
+      .context-kicker { color: #9da69e; font-size: 8px; letter-spacing: 1px; }
       .profile-copy { display: grid; gap: 3px; text-align: right; }
-      .profile-copy strong { color: #4a5046; font-size: 9px; }
-      .profile-copy small { color: #878b80; font-size: 8px; }
-      .avatar { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid #fff; border-radius: 50%; background: #b9c9ae; color: #43523d; font-size: 9px; font-weight: 700; }
+      .profile-copy strong { color: #f0f2e9; font-size: 9px; }
+      .profile-copy small { color: #9da69e; font-size: 8px; }
+      .avatar { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid rgb(233 239 227 / 20%); border-radius: 50%; background: #b9c9ae; color: #43523d; font-size: 9px; font-weight: 700; }
       .app-shell { min-height: 590px; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
       .sidebar { display: flex; flex-direction: column; padding: 27px 16px; background: var(--sidebar); color: #e8eee4; }
       .sidebar-brand { padding: 0 8px 26px; font: 14px Georgia, "Times New Roman", serif; letter-spacing: .3px; }
@@ -173,8 +172,7 @@
       .preview-footer a { color: var(--accent-dark); text-decoration: underline; text-underline-offset: 2px; }
       [hidden] { display: none !important; }
       @media (max-width: 900px) {
-        .workspace-header { flex-wrap: wrap; gap: 8px 16px; }
-        .workspace-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; }
+        .workspace-header { gap: 8px 16px; }
         .workspace-account { margin-left: auto; }
         .app-shell { grid-template-columns: 190px minmax(0, 1fr); }
       }
@@ -182,7 +180,6 @@
         .design-header { padding: 18px 18px 14px; }
         .design-controls { gap: 14px; }
         .workspace-header { padding-inline: 16px; }
-        .workspace-nav a { padding-inline: 8px; }
         .context-bar { min-height: 54px; padding-inline: 16px; }
         .context-kicker, .profile-copy small { display: none; }
         .context-profile { gap: 0; }
@@ -221,7 +218,7 @@
             <button type="button" data-state="empty" aria-pressed="true">Empty</button>
             <button type="button" data-state="error" aria-pressed="false">Action error</button>
             <button type="button" data-state="validation" aria-pressed="false">Validation</button>
-            <button type="button" data-state="confirm" aria-pressed="false">Delete confirmation</button>
+            <button type="button" data-state="confirm" aria-pressed="false">Archive confirmation</button>
             <button type="button" data-state="success" aria-pressed="false">Success</button>
           </div>
         </div>
@@ -231,13 +228,6 @@
     <section class="workspace-preview" aria-label="Interactive Hope workspace mockup">
       <header class="workspace-header">
         <a class="workspace-brand" href="#preview" aria-label="Hope, Inc. workspace">hope<span>, inc.</span></a>
-        <nav class="workspace-nav" aria-label="Main navigation">
-          <a href="#preview">Overview</a>
-          <a href="#preview">People / HR</a>
-          <a href="#preview">Customers</a>
-          <a href="#preview">Sales</a>
-          <a href="#preview">Products</a>
-        </nav>
         <span class="workspace-account">● &nbsp;Workspace member</span>
       </header>
       <div class="context-bar">
@@ -322,16 +312,16 @@
           </section>
           <section class="panel" data-panel="customers:confirm" hidden>
             <div class="modal-backdrop">
-              <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="customer-delete-title">
+              <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="customer-archive-title">
                 <span class="dialog-icon" aria-hidden="true">!</span>
-                <h3 id="customer-delete-title">Delete this customer?</h3>
-                <p>This permanently removes the customer record and contact details. This action can’t be undone.</p>
+                <h3 id="customer-archive-title">Archive this customer?</h3>
+                <p>This moves the customer out of the active list. You can restore this customer later.</p>
                 <div class="record-summary"><strong>Taylor Brooks</strong><small>taylor.brooks@example.com</small></div>
-                <div class="dialog-actions"><button class="secondary" type="button" data-go="empty">Keep customer</button><button class="danger" type="button" data-feedback="Confirmation preview only; no record was deleted.">Delete customer</button></div>
+                <div class="dialog-actions"><button class="secondary" type="button" data-go="empty">Cancel</button><button class="danger" type="button" data-feedback="Confirmation preview only; no customer was archived.">Archive customer</button></div>
                 <p class="prototype-feedback" role="status" aria-live="polite"></p>
               </section>
             </div>
-            <p class="prototype-note">Destructive action · Name the record and explain whether the change is reversible</p>
+            <p class="prototype-note">Archive confirmation · Name the record, explain the consequence, and offer a safe cancel action</p>
           </section>
           <section class="panel" data-panel="customers:success" hidden>
             <div class="notice notice-success" role="status"><span class="notice-icon" aria-hidden="true">✓</span><span><strong>Customer saved.</strong><br>The customer details have been added to your list.</span></div>
@@ -395,16 +385,16 @@
           </section>
           <section class="panel" data-panel="products:confirm" hidden>
             <div class="modal-backdrop">
-              <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="product-delete-title">
+              <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="product-archive-title">
                 <span class="dialog-icon" aria-hidden="true">!</span>
-                <h3 id="product-delete-title">Delete this product?</h3>
-                <p>This permanently removes the product record from your catalog. This action can’t be undone.</p>
+                <h3 id="product-archive-title">Archive this product?</h3>
+                <p>This moves the product out of the active catalog. You can restore it later by changing its status.</p>
                 <div class="record-summary"><strong>Product record</strong><small>SKU: — &nbsp;·&nbsp; No live product data is shown</small></div>
-                <div class="dialog-actions"><button class="secondary" type="button" data-go="empty">Keep product</button><button class="danger" type="button" data-feedback="Confirmation preview only; no record was deleted.">Delete product</button></div>
+                <div class="dialog-actions"><button class="secondary" type="button" data-go="empty">Cancel</button><button class="danger" type="button" data-feedback="Confirmation preview only; no product was archived.">Archive product</button></div>
                 <p class="prototype-feedback" role="status" aria-live="polite"></p>
               </section>
             </div>
-            <p class="prototype-note">Destructive action · Verify the product identity and explain permanence</p>
+            <p class="prototype-note">Archive confirmation · Identify the product and explain the reversible status change</p>
           </section>
           <section class="panel" data-panel="products:success" hidden>
             <div class="notice notice-success" role="status"><span class="notice-icon" aria-hidden="true">✓</span><span><strong>Product details saved.</strong><br>Your changes are up to date.</span></div>
