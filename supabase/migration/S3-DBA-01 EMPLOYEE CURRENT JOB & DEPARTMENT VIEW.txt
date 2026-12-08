@@ -1,0 +1,112 @@
+-- =========================================================================
+-- SPRINT 3 — S3-DBA-01: EMPLOYEE CURRENT JOB & DEPARTMENT VIEW + QUERY
+-- Issue: Arvhel/GPT_Team#100
+-- =========================================================================
+
+BEGIN;
+
+-- 1. View: public.employee_current_assignment
+--    Retrieves each employee's current job position and department based on
+--    the latest valid job history record on or before CURRENT_DATE.
+--    Includes employees without job history records by falling back to
+--    public.employees.job_title and public.employees.department_id.
+DROP VIEW IF EXISTS public.employee_current_assignment;
+
+CREATE VIEW public.employee_current_assignment
+WITH (security_invoker = true) AS
+SELECT
+    e.id AS employee_id,
+    e.employee_code,
+    e.profile_id,
+    p.full_name,
+    p.email,
+    e.employment_status::text AS base_employment_status,
+    e.hire_date,
+    jh.id AS job_history_id,
+    COALESCE(jh.job_title, e.job_title) AS current_job_title,
+    COALESCE(jh.department_id, e.department_id) AS current_department_id,
+    d.name AS current_department_name,
+    d.code AS current_department_code,
+    COALESCE(jh.employment_type::text, e.employment_type::text) AS current_employment_type,
+    COALESCE(jh.employment_status::text, e.employment_status::text) AS current_employment_status,
+    COALESCE(jh.salary, e.salary) AS current_salary,
+    jh.effective_date,
+    jh.end_date,
+    (jh.id IS NOT NULL) AS has_job_history,
+    e.created_at,
+    e.updated_at
+FROM public.employees e
+LEFT JOIN public.profiles p
+    ON p.id = e.profile_id
+LEFT JOIN LATERAL (
+    SELECT
+        h.id,
+        h.department_id,
+        h.job_title,
+        h.employment_type,
+        h.employment_status,
+        h.salary,
+        h.effective_date,
+        h.end_date
+    FROM public.employee_job_history h
+    WHERE h.employee_id = e.id
+      AND h.effective_date <= CURRENT_DATE
+    ORDER BY h.effective_date DESC, h.created_at DESC, h.id DESC
+    LIMIT 1
+) jh ON true
+LEFT JOIN public.departments d
+    ON d.id = COALESCE(jh.department_id, e.department_id);
+
+GRANT SELECT ON public.employee_current_assignment TO authenticated;
+
+-- 2. Reusable Function: public.get_employee_assignment_as_of
+--    Retrieves each employee's job position and department as of any date
+--    (defaults to CURRENT_DATE).
+CREATE OR REPLACE FUNCTION public.get_employee_assignment_as_of(
+    p_as_of_date DATE DEFAULT CURRENT_DATE
+)
+RETURNS TABLE (
+    employee_id UUID,
+    employee_code TEXT,
+    full_name TEXT,
+    current_job_title TEXT,
+    current_department_id UUID,
+    current_department_name TEXT,
+    effective_date DATE,
+    has_job_history BOOLEAN
+)
+LANGUAGE sql
+STABLE
+SECURITY INVOKER
+AS $$
+    SELECT
+        e.id AS employee_id,
+        e.employee_code,
+        p.full_name,
+        COALESCE(jh.job_title, e.job_title) AS current_job_title,
+        COALESCE(jh.department_id, e.department_id) AS current_department_id,
+        d.name AS current_department_name,
+        jh.effective_date,
+        (jh.id IS NOT NULL) AS has_job_history
+    FROM public.employees e
+    LEFT JOIN public.profiles p
+        ON p.id = e.profile_id
+    LEFT JOIN LATERAL (
+        SELECT
+            h.department_id,
+            h.job_title,
+            h.effective_date
+        FROM public.employee_job_history h
+        WHERE h.employee_id = e.id
+          AND h.effective_date <= p_as_of_date
+        ORDER BY h.effective_date DESC, h.created_at DESC, h.id DESC
+        LIMIT 1
+    ) jh ON true
+    LEFT JOIN public.departments d
+        ON d.id = COALESCE(jh.department_id, e.department_id)
+    ORDER BY e.employee_code NULLS LAST, p.full_name NULLS LAST;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_employee_assignment_as_of(DATE) TO authenticated;
+
+COMMIT;
