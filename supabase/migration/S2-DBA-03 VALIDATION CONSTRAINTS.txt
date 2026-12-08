@@ -1,0 +1,99 @@
+-- =========================================================================
+-- SPRINT 2 — S2-DBA-03: VALIDATION CONSTRAINTS (pay_terms & unit)
+-- =========================================================================
+
+-- 1. Add pay_terms column to crm_customers & unit column to products
+ALTER TABLE public.crm_customers
+    ADD COLUMN IF NOT EXISTS pay_terms TEXT NOT NULL DEFAULT 'net_30';
+
+ALTER TABLE public.products
+    ADD COLUMN IF NOT EXISTS unit TEXT NOT NULL DEFAULT 'pcs';
+
+-- 2. Normalize case/whitespace on new/updated rows via trigger (keeps input clean)
+CREATE OR REPLACE FUNCTION public.normalize_validation_fields()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF TG_TABLE_NAME = 'crm_customers' THEN
+        IF NEW.pay_terms IS NOT NULL THEN
+            NEW.pay_terms := lower(btrim(NEW.pay_terms));
+        END IF;
+        IF NEW.company_name IS NOT NULL THEN
+            NEW.company_name := btrim(NEW.company_name);
+        END IF;
+    ELSIF TG_TABLE_NAME = 'products' THEN
+        IF NEW.unit IS NOT NULL THEN
+            NEW.unit := lower(btrim(NEW.unit));
+        END IF;
+        IF NEW.sku IS NOT NULL THEN
+            NEW.sku := btrim(NEW.sku);
+        END IF;
+        IF NEW.name IS NOT NULL THEN
+            NEW.name := btrim(NEW.name);
+        END IF;
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_normalize_crm_customers_validation ON public.crm_customers;
+CREATE TRIGGER trg_normalize_crm_customers_validation
+    BEFORE INSERT OR UPDATE ON public.crm_customers
+    FOR EACH ROW
+    EXECUTE FUNCTION public.normalize_validation_fields();
+
+DROP TRIGGER IF EXISTS trg_normalize_products_validation ON public.products;
+CREATE TRIGGER trg_normalize_products_validation
+    BEFORE INSERT OR UPDATE ON public.products
+    FOR EACH ROW
+    EXECUTE FUNCTION public.normalize_validation_fields();
+
+-- 3. Add CHECK constraints for customer payment terms & non-empty fields
+ALTER TABLE public.crm_customers
+    DROP CONSTRAINT IF EXISTS chk_crm_customers_pay_terms;
+
+ALTER TABLE public.crm_customers
+    ADD CONSTRAINT chk_crm_customers_pay_terms
+    CHECK (pay_terms IN ('cod', 'net_15', 'net_30', 'net_45', 'net_60', 'prepaid'))
+    NOT VALID;
+
+ALTER TABLE public.crm_customers
+    DROP CONSTRAINT IF EXISTS chk_crm_customers_company_name_not_empty;
+
+ALTER TABLE public.crm_customers
+    ADD CONSTRAINT chk_crm_customers_company_name_not_empty
+    CHECK (length(btrim(company_name)) > 0)
+    NOT VALID;
+
+-- 4. Add CHECK constraints for product units & non-empty fields
+ALTER TABLE public.products
+    DROP CONSTRAINT IF EXISTS chk_products_unit_valid;
+
+ALTER TABLE public.products
+    ADD CONSTRAINT chk_products_unit_valid
+    CHECK (unit IN ('pcs', 'box', 'pack', 'set', 'kg', 'g', 'l', 'ml', 'm', 'roll'))
+    NOT VALID;
+
+ALTER TABLE public.products
+    DROP CONSTRAINT IF EXISTS chk_products_sku_not_empty;
+
+ALTER TABLE public.products
+    ADD CONSTRAINT chk_products_sku_not_empty
+    CHECK (length(btrim(sku)) > 0)
+    NOT VALID;
+
+ALTER TABLE public.products
+    DROP CONSTRAINT IF EXISTS chk_products_name_not_empty;
+
+ALTER TABLE public.products
+    ADD CONSTRAINT chk_products_name_not_empty
+    CHECK (length(btrim(name)) > 0)
+    NOT VALID;
+
+-- 5. Validate constraints against existing records
+ALTER TABLE public.crm_customers VALIDATE CONSTRAINT chk_crm_customers_pay_terms;
+ALTER TABLE public.crm_customers VALIDATE CONSTRAINT chk_crm_customers_company_name_not_empty;
+ALTER TABLE public.products VALIDATE CONSTRAINT chk_products_unit_valid;
+ALTER TABLE public.products VALIDATE CONSTRAINT chk_products_sku_not_empty;
+ALTER TABLE public.products VALIDATE CONSTRAINT chk_products_name_not_empty;

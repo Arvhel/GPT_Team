@@ -126,6 +126,9 @@
 .product-name-copy { display: grid; gap: 5px; }
 .product-name-copy b { color: #42483e; font-size: 9px; font-weight: 600; transition: color .16s; }
 .product-name-copy small { color: #a0a397; font-size: 8px; letter-spacing: .3px; }
+.product-row-actions { display: flex; align-items: center; gap: 10px; font-size: 8px; }
+.product-row-actions a { color: #52694b !important; }
+.product-row-actions a:hover { text-decoration: underline; }
 .category-name { color: #72786d; font-size: 8px; }
 .product-price { color: #41483d !important; font-weight: 600; }
 .stock-value { display: block; color: #51594d; font-size: 8px; }
@@ -149,6 +152,7 @@
 .product-state-panel h3 { margin: 0; color: #424a3e; font-family: Georgia, serif; font-size: 19px; font-weight: 400; }
 .product-state-panel p { margin: 8px 0 16px; color: #909488; font-size: 9px; }
 .product-state-panel .products-primary-button, .product-state-panel .products-secondary-button { min-height: 34px; }
+.product-empty-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .product-table-loading { padding-bottom: 7px; }
 .skeleton-row { height: 66px; display: grid; grid-template-columns: minmax(160px, 2fr) repeat(5, minmax(58px, 1fr)) 25px; align-items: center; gap: 15px; border-top: 1px solid #eeede5; }
 .skeleton-row i, .skeleton-row span { height: 9px; display: block; border-radius: 5px; background: linear-gradient(90deg, #edede5 25%, #f6f5ee 50%, #edede5 75%); background-size: 200% 100%; animation: product-shimmer 1.2s ease-in-out infinite; }
@@ -251,6 +255,9 @@
 .products-page .product-form input, .products-page .product-form textarea, .products-page .product-form select, .product-filters input, .product-filters select { width: 100%; min-height: 2.8rem; padding: .7rem .8rem; border: 1px solid #bdcbc1; border-radius: .5rem; background: #fffefa; color: #20271f; font: inherit; }
 .products-page .product-form textarea { resize: vertical; }
 .products-page .product-form input:focus, .products-page .product-form textarea:focus, .products-page .product-form select:focus, .product-filters input:focus, .product-filters select:focus { outline: 3px solid rgb(75 101 71 / 20%); }
+.products-page .product-record-form [aria-invalid="true"] { border-color: #a63d32; }
+.product-field-error { color: #a63d32; font-size: .8rem; font-weight: 500; }
+.product-record-form .form-error { margin: 0; color: #842d25; }
 .product-table-wrap { overflow-x: auto; border: 1px solid #e8e7dc; border-radius: .75rem; background: #fbfaf6; }
 .products-page .product-table { width: 100%; border-collapse: collapse; color: #20271f; text-align: left; }
 .products-page .product-table th, .products-page .product-table td { padding: 1rem; border-bottom: 1px solid #e8e7dc; vertical-align: top; }

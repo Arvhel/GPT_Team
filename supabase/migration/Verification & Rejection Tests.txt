@@ -1,0 +1,26 @@
+-- 1. Confirm constraints are active and validated
+SELECT
+    conrelid::regclass AS table_name,
+    conname AS constraint_name,
+    convalidated AS is_validated
+FROM pg_constraint
+WHERE conname IN (
+    'chk_crm_customers_pay_terms',
+    'chk_crm_customers_company_name_not_empty',
+    'chk_products_unit_valid',
+    'chk_products_sku_not_empty',
+    'chk_products_name_not_empty'
+)
+ORDER BY table_name, constraint_name;
+
+-- 2. Test invalid pay_terms (should fail with check violation)
+-- INSERT INTO public.crm_customers (company_name, pay_terms)
+-- VALUES ('Invalid Terms Co', 'net_999');
+
+-- 3. Test invalid unit (should fail with check violation)
+-- INSERT INTO public.products (sku, name, unit_price, unit)
+-- VALUES ('TEST-BAD-UNIT', 'Test Item', 10.00, 'invalid_unit');
+
+-- 4. Test blank company_name (should fail with check violation)
+-- INSERT INTO public.crm_customers (company_name, pay_terms)
+-- VALUES ('   ', 'net_30');

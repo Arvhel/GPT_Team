@@ -1,0 +1,14 @@
+SELECT
+    id,
+    sku,
+    name,
+    unit,
+    unit_price,
+    cost_price,
+    status
+FROM public.products
+WHERE deleted_at IS NULL
+  AND status = 'active'
+  AND (sku ILIKE '%DEMO%' OR name ILIKE '%Chair%')
+ORDER BY name ASC
+LIMIT 50;
