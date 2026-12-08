@@ -344,8 +344,9 @@ export async function getSaleCreationOptions(): Promise<{
   products: (Pick<ProductRow, "id" | "name" | "sku" | "unit_price"> & {
     stock_quantity: number;
   })[];
+  salesperson: string;
 }> {
-  const { supabase } = await requireSalesManager();
+  const { supabase, user } = await requireSalesManager();
   const [customersResult, productsResult] = await Promise.all([
     supabase
       .from("customers")
@@ -405,5 +406,6 @@ export async function getSaleCreationOptions(): Promise<{
         ? [{ ...product, stock_quantity: stockQuantity }]
         : [];
     }),
+    salesperson: user.email ?? "Signed-in user",
   };
 }

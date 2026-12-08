@@ -8,7 +8,7 @@ import { logout } from "@/app/actions/auth";
 
 const modules = [
   { href: "/products", label: "Products" },
-  { href: "/employees", label: "People / HR" },
+  { href: "/people", label: "People / HR" },
   { href: "/customers", label: "Customers" },
   { href: "/sales", label: "Sales" },
 ];
@@ -23,6 +23,7 @@ export default function WorkspaceHeader() {
   >({ status: "loading" });
   const isWorkspace = [
     "/products",
+    "/people",
     "/employees",
     "/departments",
     "/customers",
@@ -74,7 +75,10 @@ export default function WorkspaceHeader() {
       <nav className="workspace-nav" aria-label="Main navigation">
         {modules.map((module) => {
           const active =
-            pathname === module.href || pathname.startsWith(`${module.href}/`);
+            pathname === module.href ||
+            pathname.startsWith(`${module.href}/`) ||
+            (module.href === "/people" &&
+              (pathname === "/employees" || pathname.startsWith("/employees/")));
           return (
             <Link
               aria-current={active ? "page" : undefined}

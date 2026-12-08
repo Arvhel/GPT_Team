@@ -14,6 +14,8 @@ type SaleProductOption = Pick<
 type SaleFormProps = {
   customers: SaleCustomerOption[];
   products: SaleProductOption[];
+  salesperson: string;
+  transactionDate: string;
 };
 
 type DraftItem = {
@@ -26,7 +28,12 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
-export default function SaleForm({ customers, products }: SaleFormProps) {
+export default function SaleForm({
+  customers,
+  products,
+  salesperson,
+  transactionDate,
+}: SaleFormProps) {
   const [customerId, setCustomerId] = useState("");
   const [items, setItems] = useState<DraftItem[]>([
     { productId: "", quantity: "1" },
@@ -121,6 +128,25 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
         </p>
       )}
 
+      <dl className="sales-transaction-details" aria-label="Transaction information">
+        <div>
+          <dt>Transaction number</dt>
+          <dd>Assigned on save</dd>
+        </div>
+        <div>
+          <dt>Salesperson</dt>
+          <dd>{salesperson}</dd>
+        </div>
+        <div>
+          <dt>Transaction date</dt>
+          <dd><time dateTime={transactionDate}>{transactionDate}</time></dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd><span className="hrm-status sales-status-pending">Pending</span></dd>
+        </div>
+      </dl>
+
       <label className="sales-field">
         Customer
         <select
@@ -212,7 +238,11 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
                 )}
               </label>
               <div className="sales-subtotal">
-                <span>Subtotal</span>
+                  <span>Unit price</span>
+                  <strong>{currency.format(product?.unit_price ?? 0)}</strong>
+                </div>
+                <div className="sales-subtotal">
+                  <span>Line amount</span>
                 <strong>{currency.format(subtotal)}</strong>
               </div>
               <button

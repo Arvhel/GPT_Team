@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import "./customers.css";
+import WorkspaceSidebar from "@/app/components/workspace-sidebar";
 import "../dashboard/dashboard-theme.css";
 
 type CustomerStatus = "Active" | "Prospect" | "At risk";
@@ -176,23 +177,7 @@ export default function CustomersPage() {
 
   return (
     <main className="customers-app">
-      <aside className="customers-sidebar">
-        <a className="customers-brand" href="/" aria-label="Hope home"><span className="customers-mark"><Icon name="leaf" /></span><span>hope<span>, inc.</span></span></a>
-        <div className="customers-workspace"><span className="customers-workspace-avatar">H</span><span><b>Hope Studio</b><small>Workspace</small></span><Icon name="down" /></div>
-        <span className="customers-sidebar-label">YOUR WORKSPACE</span>
-        <nav className="customers-nav" aria-label="Workspace navigation">
-          <a href="/dashboard"><Icon name="grid" />Overview</a>
-          <a href="/products"><Icon name="box" />Products</a>
-          <a href="/people"><Icon name="people" />People</a>
-          <a href="/sales"><Icon name="chart" />Sales</a>
-          <a className="customer-nav-child active-child" href="/customers" aria-current="page"><Icon name="sparkle" />Customer management<span>{customers.length}</span></a>
-        </nav>
-        <div className="customers-sidebar-bottom">
-          <div className="customers-side-note"><span>✳</span><b>Every good thing starts with a connection.</b><p>Keep the details close. Make the follow-through feel personal.</p></div>
-          <a href="/" className="customers-home-link">← <span>Back to Hope home</span></a>
-          <div className="customers-sidebar-profile"><span className="customer-avatar avatar-blue">AM</span><span><b>Alex Morgan</b><small>Workspace owner</small></span><span className="customers-profile-dots">···</span></div>
-        </div>
-      </aside>
+      <WorkspaceSidebar active="customers" />
 
       <section className="customers-main">
         <header className="customers-topbar">

@@ -1,3 +1,214 @@
+.sales-page {
+  --sales-accent: #607650;
+  --sales-accent-soft: #eaf0e4;
+  padding-top: clamp(2rem, 3.5vw, 3rem);
+}
+
+.sales-page > .eyebrow {
+  margin-bottom: 0.5rem;
+  color: var(--sales-accent);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+.sales-page > h1,
+.sales-page .hrm-header h1 {
+  margin: 0 0 0.5rem;
+  color: #29312b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(2.35rem, 4vw, 3rem);
+  font-weight: 400;
+  letter-spacing: -0.07em;
+  line-height: 1.05;
+}
+
+.sales-page > .intro,
+.sales-page .hrm-header .intro {
+  color: #687367;
+  font-size: 0.95rem;
+  line-height: 1.6;
+}
+
+.sales-page .hrm-header {
+  align-items: center;
+  margin: 0 0 1.5rem;
+}
+
+.sales-page > .hrm-back-link {
+  display: inline-flex;
+  margin-bottom: 1.25rem;
+  color: var(--sales-accent);
+}
+
+.sales-page .link-button,
+.sales-page .sales-filters button,
+.sales-page .hrm-actions > button,
+.sales-page .hrm-actions form button {
+  min-height: 2.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: var(--sales-accent);
+  box-shadow: 0 5px 12px rgba(96, 118, 80, .16);
+  color: #fff;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: background .2s ease, box-shadow .2s ease, transform .2s ease;
+}
+
+.sales-page .link-button:hover,
+.sales-page .sales-filters button:hover,
+.sales-page .hrm-actions > button:hover,
+.sales-page .hrm-actions form button:hover {
+  transform: translateY(-1px);
+  background: #4f6442;
+  box-shadow: 0 8px 18px rgba(96, 118, 80, .2);
+}
+
+.sales-page .hrm-actions form button.hrm-danger-button {
+  background: #a63d32;
+  box-shadow: none;
+}
+
+.sales-page .hrm-actions form button.hrm-danger-button:hover {
+  background: #842d25;
+}
+
+.sales-page .sales-filters {
+  grid-template-columns: minmax(12rem, 1fr) minmax(10rem, 0.65fr) auto;
+  gap: 1rem;
+  padding: 1.25rem;
+  border-color: rgba(87, 94, 77, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 251, .94);
+  box-shadow: 0 8px 24px rgba(39, 43, 34, .04);
+}
+
+.sales-page .sales-filters label,
+.sales-page .sales-field {
+  color: #435044;
+}
+
+.sales-page .sales-filters input,
+.sales-page .sales-filters select,
+.sales-page .sales-field input,
+.sales-page .sales-field select {
+  border-color: #d7dfd1;
+  border-radius: 8px;
+  background: #fff;
+  color: #29312b;
+}
+
+.sales-page .sales-filters input:focus,
+.sales-page .sales-filters select:focus,
+.sales-page .sales-field input:focus,
+.sales-page .sales-field select:focus {
+  border-color: #81966d;
+  outline: 3px solid rgba(96, 118, 80, .14);
+}
+
+.sales-page .hrm-table-wrap {
+  border-color: rgba(87, 94, 77, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 251, .96);
+  box-shadow: 0 8px 24px rgba(39, 43, 34, .04);
+}
+
+.sales-page .hrm-table th {
+  background: #f6f6f0;
+  color: #75796f;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+}
+
+.sales-page .hrm-table td {
+  color: #4c554b;
+}
+
+.sales-page .hrm-table tbody tr:hover {
+  background: var(--sales-accent-soft);
+}
+
+.sales-page .hrm-table a,
+.sales-page .hrm-back-link {
+  color: var(--sales-accent);
+}
+
+.sales-page .sales-transaction-details,
+.sales-page .sales-form {
+  border-color: rgba(87, 94, 77, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 251, .96);
+  box-shadow: 0 8px 24px rgba(39, 43, 34, .04);
+}
+
+.sales-page .sales-transaction-details {
+  background: #f8faf5;
+}
+
+.sales-page .sales-transaction-details dt,
+.sales-page .sales-subtotal {
+  color: #687367;
+}
+
+.sales-page .sales-transaction-details dd,
+.sales-page .sales-subtotal strong {
+  color: #29312b;
+}
+
+.sales-page .sales-line-item {
+  border-color: #e1e7dc;
+  border-radius: 10px;
+  background: #fbfcf8;
+}
+
+.sales-page .sales-total {
+  border: 1px solid #dfe7d7;
+  border-radius: 10px;
+  background: var(--sales-accent-soft);
+  color: #536747;
+}
+
+.sales-page .sales-total strong {
+  color: #435a37;
+}
+
+.sales-page .secondary-button {
+  min-height: 2.5rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 1rem;
+  border: 1px solid #dbe3d5;
+  border-radius: 8px;
+  background: #f7f9f4;
+  color: #536747;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sales-page .secondary-button:hover {
+  background: #edf2e8;
+}
+
+.sales-page .sales-remove-button {
+  border: 1px solid #eadbd7;
+  border-radius: 8px;
+  background: #fbf5f3;
+  color: #8d554a;
+  cursor: pointer;
+}
+
+.sales-page .sales-remove-button:hover {
+  background: #f6ebe8;
+  color: #75453d;
+}
+
 .sales-form {
   display: grid;
   gap: 1.25rem;
@@ -6,6 +217,44 @@
   border: 1px solid #dce7df;
   border-radius: 0.75rem;
   background: #fff;
+}
+
+.sales-transaction-details {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.9rem;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #f7faf8;
+}
+
+.sales-transaction-details > div {
+  min-width: 0;
+  display: grid;
+  align-content: start;
+  gap: 0.45rem;
+}
+
+.sales-transaction-details dt {
+  color: #68766d;
+  font-size: 0.78rem;
+}
+
+.sales-transaction-details dd {
+  min-width: 0;
+  margin: 0;
+  color: #25352b;
+  font-size: 0.9rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.sales-reference {
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .sales-field {
@@ -57,7 +306,7 @@
 
 .sales-line-item {
   display: grid;
-  grid-template-columns: minmax(12rem, 2fr) minmax(7rem, 0.6fr) minmax(7rem, 0.7fr) auto;
+  grid-template-columns: minmax(12rem, 2fr) minmax(7rem, 0.6fr) minmax(7rem, 0.8fr) minmax(8rem, 0.8fr) auto;
   align-items: end;
   gap: 0.75rem;
   padding: 1rem;
@@ -151,8 +400,20 @@
 }
 
 @media (max-width: 700px) {
+  .sales-page .hrm-header {
+    align-items: flex-start;
+  }
+
+  .sales-page .sales-filters {
+    grid-template-columns: 1fr;
+  }
+
   .sale-history {
     grid-template-columns: 1fr;
+  }
+
+  .sales-transaction-details {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .sales-line-item {
