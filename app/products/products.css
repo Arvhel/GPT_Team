@@ -5,7 +5,7 @@
   --products-paper: #f7f6ef;
   --products-green: #4b6547;
   --products-moss: #dce8c9;
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - 134px);
   display: block;
   background: var(--products-paper);
   color: var(--products-ink);

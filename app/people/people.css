@@ -343,7 +343,7 @@
   --people-line: #e6e8df;
   --people-paper: #f4f5ef;
   --people-green: #607650;
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - 134px);
   grid-template-columns: 238px minmax(0, 1fr);
   background: var(--people-paper);
 }
@@ -356,7 +356,7 @@ main.people-app {
 .people-sidebar {
   position: sticky;
   top: 0;
-  height: calc(100svh - 68px);
+  height: calc(100svh - 134px);
   min-height: 590px;
   padding: 26px 17px 18px;
   background: linear-gradient(165deg, #1d2921, #202a23 72%, #19231c);
@@ -674,7 +674,7 @@ main.people-app .people-stat-card {
 }
 @media (max-width: 760px) {
   .people-app {
-    min-height: calc(100svh - 68px);
+    min-height: calc(100svh - 134px);
     grid-template-columns: minmax(0, 1fr);
   }
   .people-sidebar {

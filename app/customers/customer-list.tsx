@@ -180,18 +180,6 @@ export default function CustomerList({
       <WorkspaceSidebar active="customers" />
 
       <section className="customers-main">
-        <header className="customers-topbar">
-          <div className="customers-breadcrumb">
-            <span>Workspace</span>
-            <i>/</i>
-            <b>Customer management</b>
-          </div>
-          <div className="customers-topbar-right">
-            <span>RELATIONSHIPS, NOT JUST RECORDS</span>
-            <span className="customers-topbar-avatar">A</span>
-          </div>
-        </header>
-
         <div className="customers-content">
           {message && listMessages[message] && (
             <p className="customer-notice customer-notice-success" role="status">

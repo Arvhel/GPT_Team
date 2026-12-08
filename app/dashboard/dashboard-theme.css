@@ -19,7 +19,7 @@
 .dashboard-shell {
   --dash-accent: #607650;
   --dash-accent-soft: #eaf0e4;
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - 134px);
   display: grid;
   grid-template-columns: 238px minmax(0, 1fr);
   color-scheme: light;
@@ -31,7 +31,7 @@
   top: 0;
   display: flex;
   flex-direction: column;
-  height: calc(100svh - 68px);
+  height: calc(100svh - 134px);
   min-height: 590px;
   padding: 26px 17px 18px;
   background: linear-gradient(165deg, #1d2921, #202a23 72%, #19231c);
