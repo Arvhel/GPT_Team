@@ -27,6 +27,11 @@ type ProductListProps = {
   products: ManagedProduct[];
   categories: ProductCategory[];
   canManageProducts: boolean;
+  account: {
+    name: string;
+    email: string;
+    initials: string;
+  };
   message?: string;
   error?: string;
 };
@@ -143,6 +148,7 @@ export default function ProductList({
   products,
   categories,
   canManageProducts,
+  account,
   message,
   error,
 }: ProductListProps) {
@@ -212,7 +218,15 @@ export default function ProductList({
           </div>
           <div className="topbar-right">
             <span className="topbar-date">CATALOG AND INVENTORY</span>
-            <span className="topbar-avatar">H</span>
+            <span className="topbar-profile">
+              <span className="topbar-profile-copy">
+                <strong>{account.name}</strong>
+                <small>{account.email}</small>
+              </span>
+              <span className="topbar-avatar" aria-hidden="true">
+                {account.initials}
+              </span>
+            </span>
           </div>
         </header>
 

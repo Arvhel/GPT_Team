@@ -85,7 +85,8 @@ BEGIN
             description,
             unit_price,
             cost_price,
-            status
+            status,
+            user_id
         )
         VALUES (
             p_category_id,
@@ -94,7 +95,8 @@ BEGIN
             NULLIF(btrim(p_description), ''),
             p_unit_price,
             p_cost_price,
-            p_status::public.product_status
+            p_status::public.product_status,
+            (SELECT auth.uid())
         )
         RETURNING id INTO v_product_id;
     ELSE
