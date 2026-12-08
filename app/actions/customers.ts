@@ -8,6 +8,10 @@ import {
   getCustomerAccess,
   requireCustomerManager,
 } from "@/utils/supabase/customer-access";
+import {
+  customerStatuses,
+  validateCustomerForm,
+} from "@/app/customers/customer-form-validation";
 
 export type Customer = {
   id: string;
@@ -20,7 +24,6 @@ export type Customer = {
   updated_at: string;
 };
 
-const customerStatuses = ["active", "archived"] as const;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const customerFields =
@@ -36,31 +39,27 @@ function readText(formData: FormData, name: string) {
 }
 
 function parseCustomerForm(formData: FormData) {
-  const name = readText(formData, "name");
-  const email = readText(formData, "email");
-  const phone = readText(formData, "phone") ?? "";
-  const address = readText(formData, "address") ?? "";
-  const status = readText(formData, "status") ?? "active";
+  const values = {
+    name: readText(formData, "name") ?? "",
+    email: readText(formData, "email") ?? "",
+    phone: readText(formData, "phone") ?? "",
+    address: readText(formData, "address") ?? "",
+    status: readText(formData, "status") ?? "active",
+  };
 
   if (
-    !name ||
-    name.length > 200 ||
-    !email ||
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    phone.length > 30 ||
-    address.length > 1000 ||
-    !isCustomerStatus(status)
+    Object.keys(validateCustomerForm(values)).length > 0 ||
+    !isCustomerStatus(values.status)
   ) {
     return null;
   }
 
   return {
-    name,
-    email: email.toLowerCase(),
-    phone: phone || null,
-    address: address || null,
-    status,
+    name: values.name.trim(),
+    email: values.email.trim().toLowerCase(),
+    phone: values.phone.trim() || null,
+    address: values.address.trim() || null,
+    status: values.status,
   };
 }
 
@@ -84,15 +83,17 @@ export async function createCustomer(formData: FormData) {
     .single();
 
   if (error) {
-    throwSupabaseError(
-      "customers.create",
-      error,
-      "The customer could not be created. Please try again.",
-    );
+    if (error.code === "23505") {
+      redirect(`${path}?error=duplicate`);
+    }
+
+    console.error("[customers.create] Supabase request failed.", error);
+    redirect(`${path}?error=save-failed`);
   }
 
   revalidatePath("/customers");
-  redirect(`/customers/${data.id}`);
+  revalidatePath(`/customers/${data.id}`);
+  redirect(`/customers/${data.id}?message=created`);
 }
 
 export async function updateCustomer(id: string, formData: FormData) {
@@ -117,11 +118,12 @@ export async function updateCustomer(id: string, formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    throwSupabaseError(
-      "customers.update",
-      error,
-      "The customer could not be updated. Please try again.",
-    );
+    if (error.code === "23505") {
+      redirect(`${path}?error=duplicate`);
+    }
+
+    console.error("[customers.update] Supabase request failed.", error);
+    redirect(`${path}?error=save-failed`);
   }
 
   if (!data) {
@@ -130,7 +132,7 @@ export async function updateCustomer(id: string, formData: FormData) {
 
   revalidatePath("/customers");
   revalidatePath(`/customers/${id}`);
-  redirect(`/customers/${id}`);
+  redirect(`/customers/${id}?message=updated`);
 }
 
 export async function archiveCustomer(id: string) {
