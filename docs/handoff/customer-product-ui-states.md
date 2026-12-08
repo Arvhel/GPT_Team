@@ -46,6 +46,7 @@ Use Georgia for display headings and the existing Arial/system sans-serif stack 
 ## Recommended implementation mapping
 
 - Empty-state actions should open the existing create routes: `/customers/new` and `/products/new`.
+- In development, `/customers?preview=empty` renders the empty customer list without reading Supabase; it is a visual preview only and is not available in production.
 - Reuse existing Customer and Product form constraints and preserve entered values on recoverable server errors.
 - Keep the live module's existing archive/restore behavior unless product requirements explicitly approve permanent deletion.
 - Reuse the shared `WorkspaceHeader` context strip for Dashboard, People, Customer, Product, Sales, Employee, and Department routes; do not reintroduce route-local copies.
