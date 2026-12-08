@@ -6,6 +6,7 @@ type CustomersPageProps = {
   searchParams: Promise<{
     error?: string | string[];
     message?: string | string[];
+    preview?: string | string[];
   }>;
 };
 
@@ -16,10 +17,15 @@ function firstValue(value?: string | string[]) {
 export default async function CustomersPage({
   searchParams,
 }: CustomersPageProps) {
-  const [customers, access, query] = await Promise.all([
+  const query = await searchParams;
+
+  if (process.env.NODE_ENV === "development" && query.preview === "empty") {
+    return <CustomerList customers={[]} canManageCustomers />;
+  }
+
+  const [customers, access] = await Promise.all([
     getCustomers(),
     getCustomerAccess(),
-    searchParams,
   ]);
 
   return (

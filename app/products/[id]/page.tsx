@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteOrArchiveProduct, getProductById } from "@/app/actions/products";
+import { getProductById } from "@/app/actions/products";
+import ProductArchiveAction from "@/app/products/product-archive-action";
 import { getProductAccess } from "@/utils/supabase/product-access";
 import type { ProductStatus } from "@/utils/supabase/database.types";
 
@@ -77,11 +78,10 @@ export default async function ProductDetailsPage({
             Edit product
           </Link>
           {product.status !== "archived" && (
-            <form action={deleteOrArchiveProduct.bind(null, product.id)}>
-              <button className="danger-button" type="submit">
-                Archive product
-              </button>
-            </form>
+            <ProductArchiveAction
+              productId={product.id}
+              productName={product.name}
+            />
           )}
         </div>
       )}

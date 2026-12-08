@@ -234,9 +234,6 @@ export default function PeoplePage() {
       <WorkspaceSidebar active="people" peopleCount={employees.length} />
 
       <section className="people-main">
-        <header className="people-topbar">
-          <div className="people-breadcrumb"><span>Workspace</span><i>/</i><b>People & culture</b></div>
-        </header>
         <div className="people-content">
           <div className="people-welcome">
             <div><span className="people-eyebrow">A THOUGHTFUL VIEW OF YOUR TEAM</span><h1>People & culture<span>.</span></h1><p>Take care of the people who make the good work happen.</p></div>

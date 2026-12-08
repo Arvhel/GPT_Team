@@ -39,46 +39,12 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   }
 
   const { products, categories } = await getProducts();
-  const metadataName = access.user.user_metadata.full_name;
-  const metadataFullName =
-    typeof metadataName === "string" ? metadataName.trim() : "";
-  const accountEmail = access.user.email ?? "Signed in";
-  const emailName = accountEmail.includes("@")
-    ? accountEmail.slice(0, accountEmail.indexOf("@"))
-    : accountEmail;
-  const fallbackName = emailName
-    .split(/[\s._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(" ");
-  const accountName =
-    (metadataFullName && metadataFullName !== "Development User"
-      ? metadataFullName
-      : "") ||
-    fallbackName ||
-    accountEmail;
-  const initialsSource = accountName.includes("@")
-    ? accountName.slice(0, accountName.indexOf("@")).replace(/[._-]+/g, " ")
-    : accountName;
-  const accountInitials =
-    initialsSource
-      .trim()
-      .split(/\s+/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part.charAt(0).toUpperCase())
-      .join("") || "U";
 
   return (
     <ProductList
       products={products}
       categories={categories}
       canManageProducts={access.canManageProducts}
-      account={{
-        name: accountName,
-        email: accountEmail,
-        initials: accountInitials,
-      }}
       message={message}
       error={error}
     />

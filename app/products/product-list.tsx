@@ -27,11 +27,6 @@ type ProductListProps = {
   products: ManagedProduct[];
   categories: ProductCategory[];
   canManageProducts: boolean;
-  account: {
-    name: string;
-    email: string;
-    initials: string;
-  };
   message?: string;
   error?: string;
 };
@@ -64,6 +59,7 @@ const errors: Record<string, string> = {
   "invalid-input": "Check the product name, SKU, price, stock, and status, then try again.",
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
+  "archive-failed": "The product could not be archived. Please try again.",
   "not-found": "This product could not be found. Refresh the catalog and try again.",
 };
 
@@ -148,7 +144,6 @@ export default function ProductList({
   products,
   categories,
   canManageProducts,
-  account,
   message,
   error,
 }: ProductListProps) {
@@ -210,26 +205,6 @@ export default function ProductList({
   return (
     <main className="products-app">
       <section className="products-main">
-        <header className="products-topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <i>/</i>
-            <b>Product management</b>
-          </div>
-          <div className="topbar-right">
-            <span className="topbar-date">CATALOG AND INVENTORY</span>
-            <span className="topbar-profile">
-              <span className="topbar-profile-copy">
-                <strong>{account.name}</strong>
-                <small>{account.email}</small>
-              </span>
-              <span className="topbar-avatar" aria-hidden="true">
-                {account.initials}
-              </span>
-            </span>
-          </div>
-        </header>
-
         <div className="products-content">
           <div className="products-heading">
             <div>

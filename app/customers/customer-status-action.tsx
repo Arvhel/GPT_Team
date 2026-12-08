@@ -1,10 +1,10 @@
 "use client";
 
-import { type FormEvent } from "react";
 import {
   archiveCustomer,
   restoreCustomer,
 } from "@/app/actions/customers";
+import RecordActionConfirmation from "@/app/components/record-action-confirmation";
 import type { CustomerStatus } from "@/utils/supabase/database.types";
 
 type CustomerStatusActionProps = {
@@ -25,16 +25,6 @@ export default function CustomerStatusAction({
     ? restoreCustomer.bind(null, customerId)
     : archiveCustomer.bind(null, customerId);
 
-  function confirmStatusChange(event: FormEvent<HTMLFormElement>) {
-    const confirmation = isArchived
-      ? `Restore ${customerName} to the active customer list?`
-      : `Archive ${customerName}? You can restore this customer later.`;
-
-    if (!window.confirm(confirmation)) {
-      event.preventDefault();
-    }
-  }
-
   const buttonClass =
     variant === "inline"
       ? `customer-inline-action customer-${isArchived ? "restore" : "archive"}-action`
@@ -42,10 +32,17 @@ export default function CustomerStatusAction({
   const buttonLabel = isArchived ? "Restore" : "Archive";
 
   return (
-    <form action={action} onSubmit={confirmStatusChange}>
-      <button className={buttonClass} type="submit">
-        {variant === "inline" ? buttonLabel : `${buttonLabel} customer`}
-      </button>
-    </form>
+    <RecordActionConfirmation
+      action={action}
+      triggerClassName={buttonClass}
+      triggerLabel={variant === "inline" ? buttonLabel : `${buttonLabel} customer`}
+      title={`${isArchived ? "Restore" : "Archive"} this customer?`}
+      description={
+        isArchived
+          ? `${customerName} will return to the active customer list.`
+          : `${customerName} will be moved out of the active customer list. You can restore this customer later.`
+      }
+      confirmLabel={`${isArchived ? "Restore" : "Archive"} customer`}
+    />
   );
 }

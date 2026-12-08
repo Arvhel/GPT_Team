@@ -4,7 +4,7 @@
   --customer-line: #e9e7de;
   --customer-paper: #f7f6f1;
   --customer-accent: #607650;
-  min-height: calc(100svh - 68px);
+  min-height: calc(100svh - 134px);
   display: grid;
   grid-template-columns: 238px minmax(0, 1fr);
   background: var(--customer-paper);

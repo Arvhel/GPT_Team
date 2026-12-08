@@ -146,7 +146,6 @@ export default async function DashboardPage({
   const availableModules = permissionError
     ? []
     : dashboardModules.filter((module) => permissions[module.permission]);
-  const initials = (data.user.email ?? "H").charAt(0).toUpperCase();
 
   return (
     <main className="dashboard-shell">
@@ -155,13 +154,7 @@ export default async function DashboardPage({
       <section className="dashboard-main">
         <header className="dashboard-page-header">
           <div>
-            <p className="dashboard-breadcrumb">WORKSPACE <span>/</span> OVERVIEW</p>
             <h1>Dashboard</h1>
-          </div>
-          <div className="dashboard-header-user">
-            <span className="dashboard-status-dot" aria-hidden="true" />
-            <span>Workspace online</span>
-            <span className="dashboard-avatar dashboard-header-avatar">{initials}</span>
           </div>
         </header>
 
