@@ -1,6 +1,6 @@
 # Customer & Product Management — Developer Handoff
 
-This handoff pairs with the [high-fidelity mockup preview](../mockups/customer-product-management.html). The preview is a self-contained HTML file: its sample records and forms are illustrative and do not read or save application data.
+This handoff pairs with the [high-fidelity mockup preview](../mockups/customer-product-management.html). The preview is a self-contained HTML reference: its forms and sample customer/price-history records do not read or save application data. The Product List preview starts empty, matching the current application state.
 
 ## Screen coverage
 
@@ -10,29 +10,33 @@ The preview's screen selector includes:
 - Product list, create product, and edit product
 - Product price history, including an add/edit record form
 
-The mockup uses the current Hope, Inc. workspace shell and signed-in account identity. Customer and Product sample data is intentionally fictional.
+The mockup follows the existing Hope, Inc. shell shown in the Product screen: global dark-green module header, left workspace navigation, compact breadcrumb/profile bar, and cream content canvas. Product counts remain zero and the existing empty state is shown; no sample products are invented or seeded.
 
 ## Visual system
 
 | Token | Value | Use |
 | --- | --- | --- |
-| Ink | `#292a29` | Main text and headings |
-| Muted | `#85877f` | Supporting labels and metadata |
-| Line | `#e9e7de` | Dividers, table borders, and card outlines |
-| Paper | `#f7f6f1` | Workspace canvas |
-| Panel | `#fffefa` | Cards, tables, and forms |
-| Accent | `#607650` | Primary actions, active states, and links |
-| Accent soft | `#edf1e8` | Active status and supporting highlights |
-| Sidebar | `#1d2921` | Shared workspace navigation |
-| Danger | `#8e3f36` | Destructive actions and errors |
+| Header | `#141a16` | Global module navigation |
+| Sidebar | `#1d2921` | Workspace navigation |
+| Canvas | `#f4f5ef` | Workspace content background |
+| Paper | `#f7f6ef` | Product module surface |
+| Panel | `#fbfaf6` | Cards, list panel, and forms |
+| Ink | `#20271f` | Main text and headings |
+| Muted | `#858b7e` | Supporting labels and metadata |
+| Line | `#e8e7dc` | Dividers, table borders, and card outlines |
+| Accent | `#52694b` | Primary actions, active states, and links |
+| Accent light | `#bedf9b` | Global-header active text and selected details |
+| Accent soft | `#edf1e6` | Registered-product stat card |
+| Inventory card | `#313e30` | Inventory-attention stat card |
+| Danger | `#a63d32` | Destructive actions and errors |
 
-Use Georgia for display headings and the existing system sans-serif stack for controls and body copy. Keep the existing compact uppercase eyebrow treatment for section labels. Favor generous whitespace around headings and tighter spacing within data tables and forms.
+Use Georgia for display headings and the existing Arial/system sans-serif stack for controls and body copy. Keep the compact uppercase eyebrow treatment for section labels. Match the live page’s green and cream surfaces; avoid introducing a brown or clay color theme.
 
 ## Reusable components
 
-- **Workspace shell:** dark green sidebar, current workspace, active nav item, signed-in profile, breadcrumb bar, and responsive content region.
+- **Workspace shell:** dark global module header, dark green left navigation, active nav item, breadcrumb/profile bar, and cream content region.
 - **Page heading:** eyebrow, serif title, short explanatory text, and one primary action.
-- **Overview cards:** concise uppercase label, large value, and one-line descriptor; four columns on desktop and two columns on narrow screens.
+- **Overview cards:** concise uppercase label, large value, and one-line descriptor; pale-green first card and dark-green inventory card, matching the existing Product dashboard.
 - **Data panel:** eyebrow/title, search and filter toolbar, horizontally scrollable table, and result count footer.
 - **Record identity:** customer initials avatar or restrained product tile, with primary name and secondary email/SKU.
 - **Status pill:** soft background, colored dot, and readable status text; never rely on color alone.
@@ -44,7 +48,7 @@ Use Georgia for display headings and the existing system sans-serif stack for co
 
 - Maintain a maximum-width content area within the shared workspace shell. At desktop widths, retain the sidebar and use two-column form fields.
 - Around tablet widths, reduce outer padding, allow toolbars to wrap, and keep tables scrollable rather than squeezing columns.
-- At mobile widths, hide/collapse the full sidebar behind the application's existing menu pattern, stack headings and actions, switch forms to one column, and let button groups use available width.
+- Follow the application's existing breakpoints: wrap the global header on narrower screens, turn the workspace sidebar into a horizontal nav at 760px, and stack its brand/nav below 520px. Stack form fields and headings at phone widths.
 - Keep keyboard focus visible, use semantic headings and table headers, and associate field errors with their corresponding controls.
 - Respect reduced-motion preferences. Avoid introducing horizontal page overflow; only data tables may scroll horizontally.
 
@@ -63,7 +67,7 @@ Use Georgia for display headings and the existing system sans-serif stack for co
 - Search by product name, SKU, description, and category. Status and category filters can be combined.
 - Product rows show SKU, category, unit price, optional cost, stock quantity, status, last update, and view/edit actions.
 - Product name, SKU, unit price, stock quantity, and status follow the existing form validation and constraints. Cost, category, and description are optional.
-- New products remain associated with the authenticated account. Keep the current empty state when there are no product records; do not seed sample products.
+- The default Product List mockup shows zero records and the existing empty state. Keep that state when there are no product records; do not seed sample products.
 - Product price changes should be visible in the history flow. Keep the price history entry point available from product view/edit.
 
 ### Price history
