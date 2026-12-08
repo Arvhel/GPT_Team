@@ -8,6 +8,7 @@ import { getCustomerAccess } from "@/utils/supabase/customer-access";
 
 type CustomerDetailsPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ message?: string | string[] }>;
 };
 
 function formatDate(value: string) {
@@ -16,8 +17,12 @@ function formatDate(value: string) {
 
 export default async function CustomerDetailsPage({
   params,
+  searchParams,
 }: CustomerDetailsPageProps) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const message = Array.isArray(query.message)
+    ? query.message[0]
+    : query.message;
   const [customer, access] = await Promise.all([
     getCustomerById(id),
     getCustomerAccess(),
@@ -32,6 +37,16 @@ export default async function CustomerDetailsPage({
       <Link className="hrm-back-link back-link" href="/customers">
         ← All customers
       </Link>
+      {message === "created" && (
+        <p className="form-message form-notice" role="status">
+          Customer created successfully.
+        </p>
+      )}
+      {message === "updated" && (
+        <p className="form-message form-notice" role="status">
+          Customer changes saved successfully.
+        </p>
+      )}
       <header className="hrm-header">
         <div>
           <p className="eyebrow">Customer profile</p>

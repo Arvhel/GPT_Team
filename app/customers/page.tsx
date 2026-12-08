@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { use, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
 import "./customers.css";
 import "../dashboard/dashboard-theme.css";
 
@@ -30,6 +31,13 @@ const initialCustomers: Customer[] = [
 ];
 
 const avatarColors = ["coral", "blue", "sage", "gold", "lilac", "mint"];
+
+type CustomersPageProps = {
+  searchParams: Promise<{
+    error?: string | string[];
+    message?: string | string[];
+  }>;
+};
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
@@ -125,7 +133,14 @@ function CustomerProfile({ customer, onClose, onEdit }: { customer: Customer; on
   );
 }
 
-export default function CustomersPage() {
+export default function CustomersPage({ searchParams }: CustomersPageProps) {
+  const routeParams = use(searchParams);
+  const error = Array.isArray(routeParams.error)
+    ? routeParams.error[0]
+    : routeParams.error;
+  const message = Array.isArray(routeParams.message)
+    ? routeParams.message[0]
+    : routeParams.message;
   const [customers, setCustomers] = useState(initialCustomers);
   const [query, setQuery] = useState("");
   const [statusFilter, setStatusFilter] = useState("All relationships");
@@ -177,19 +192,19 @@ export default function CustomersPage() {
   return (
     <main className="customers-app">
       <aside className="customers-sidebar">
-        <a className="customers-brand" href="/" aria-label="Hope home"><span className="customers-mark"><Icon name="leaf" /></span><span>hope<span>, inc.</span></span></a>
+        <Link className="customers-brand" href="/" aria-label="Hope home"><span className="customers-mark"><Icon name="leaf" /></span><span>hope<span>, inc.</span></span></Link>
         <div className="customers-workspace"><span className="customers-workspace-avatar">H</span><span><b>Hope Studio</b><small>Workspace</small></span><Icon name="down" /></div>
         <span className="customers-sidebar-label">YOUR WORKSPACE</span>
         <nav className="customers-nav" aria-label="Workspace navigation">
-          <a href="/dashboard"><Icon name="grid" />Overview</a>
-          <a href="/products"><Icon name="box" />Products</a>
-          <a href="/people"><Icon name="people" />People</a>
-          <a href="/sales"><Icon name="chart" />Sales</a>
-          <a className="customer-nav-child active-child" href="/customers" aria-current="page"><Icon name="sparkle" />Customer management<span>{customers.length}</span></a>
+          <Link href="/dashboard"><Icon name="grid" />Overview</Link>
+          <Link href="/products"><Icon name="box" />Products</Link>
+          <Link href="/people"><Icon name="people" />People</Link>
+          <Link href="/sales"><Icon name="chart" />Sales</Link>
+          <Link className="customer-nav-child active-child" href="/customers" aria-current="page"><Icon name="sparkle" />Customer management<span>{customers.length}</span></Link>
         </nav>
         <div className="customers-sidebar-bottom">
           <div className="customers-side-note"><span>✳</span><b>Every good thing starts with a connection.</b><p>Keep the details close. Make the follow-through feel personal.</p></div>
-          <a href="/" className="customers-home-link">← <span>Back to Hope home</span></a>
+          <Link href="/" className="customers-home-link">← <span>Back to Hope home</span></Link>
           <div className="customers-sidebar-profile"><span className="customer-avatar avatar-blue">AM</span><span><b>Alex Morgan</b><small>Workspace owner</small></span><span className="customers-profile-dots">···</span></div>
         </div>
       </aside>
@@ -201,6 +216,16 @@ export default function CustomersPage() {
         </header>
 
         <div className="customers-content">
+          {error === "forbidden" && (
+            <p className="form-message form-error" role="alert">
+              You don’t have permission to create or edit customers.
+            </p>
+          )}
+          {message === "archived" && (
+            <p className="form-message form-notice" role="status">
+              Customer archived successfully.
+            </p>
+          )}
           <div className="customers-heading">
             <div><span className="customers-eyebrow">THE PEOPLE BEHIND THE PARTNERSHIPS</span><h1>Customer management<span>.</span></h1><p>A warmer, clearer view of every customer relationship.</p></div>
             <button className="customer-primary-button add-customer-button" type="button" onClick={() => setEditingCustomer(null)}><Icon name="plus" />Add customer</button>
@@ -250,7 +275,7 @@ export default function CustomersPage() {
             {displayState === "ready" && visibleCustomers.length > 0 && <div className="customer-table-foot"><span>Showing <b>{visibleCustomers.length}</b> of <b>{customers.length}</b> relationships</span><span>Small details. Stronger connections. <i>✳</i></span></div>}
           </section>
 
-          <footer className="customers-footer"><span>HOPE, INC. &nbsp;·&nbsp; MADE FOR THE WAY TEAMS REALLY WORK</span><a href="/">A little more in sync <Icon name="leaf" /></a></footer>
+          <footer className="customers-footer"><span>HOPE, INC. &nbsp;·&nbsp; MADE FOR THE WAY TEAMS REALLY WORK</span><Link href="/">A little more in sync <Icon name="leaf" /></Link></footer>
         </div>
       </section>
       {notice && <div className="customer-toast" role="status"><span>✓</span>{notice}</div>}
