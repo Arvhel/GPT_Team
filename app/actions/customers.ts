@@ -182,7 +182,9 @@ export async function getCustomers(
       .replaceAll("%", "\\%")
       .replaceAll("_", "\\_");
     const pattern = `"%${escapedSearch}%"`;
-    query.or(`name.ilike.${pattern},email.ilike.${pattern}`);
+    query.or(
+      `name.ilike.${pattern},email.ilike.${pattern},phone.ilike.${pattern},address.ilike.${pattern}`,
+    );
   }
 
   if (status && status !== "all") {
