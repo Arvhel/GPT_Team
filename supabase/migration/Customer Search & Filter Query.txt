@@ -1,0 +1,14 @@
+SELECT
+    id,
+    company_name,
+    industry,
+    customer_type,
+    pay_terms,
+    website,
+    annual_revenue,
+    created_at
+FROM public.crm_customers
+WHERE deleted_at IS NULL
+  AND company_name ILIKE '%Demo%'
+ORDER BY company_name ASC
+LIMIT 50;

@@ -1,0 +1,116 @@
+-- =========================================================================
+-- SPRINT 2 — S2-DBA-04: CHILD-RECORD SOFT-DELETE & HARD-DELETE CHECKS
+-- =========================================================================
+
+-- 1. Ensure soft-delete columns exist on parent and related child tables
+ALTER TABLE public.crm_customers
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+ALTER TABLE public.products
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+ALTER TABLE public.crm_interactions
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+ALTER TABLE public.sales_orders
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+ALTER TABLE public.sales_order_items
+    ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ DEFAULT NULL;
+
+-- 2. Trigger function: Prevent soft-deleting a customer with active child records
+CREATE OR REPLACE FUNCTION public.prevent_customer_soft_delete_with_active_children()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_active_orders INT := 0;
+    v_active_interactions INT := 0;
+BEGIN
+    -- Only check when transitioning from active (deleted_at IS NULL) to soft-deleted
+    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+        IF to_regclass('public.sales_orders') IS NOT NULL THEN
+            SELECT count(*)
+            INTO v_active_orders
+            FROM public.sales_orders
+            WHERE customer_id = NEW.id
+              AND deleted_at IS NULL
+              AND COALESCE(status::text, '') NOT IN ('cancelled', 'void');
+        END IF;
+
+        IF to_regclass('public.crm_interactions') IS NOT NULL THEN
+            SELECT count(*)
+            INTO v_active_interactions
+            FROM public.crm_interactions
+            WHERE customer_id = NEW.id
+              AND deleted_at IS NULL;
+        END IF;
+
+        IF v_active_orders > 0 OR v_active_interactions > 0 THEN
+            RAISE EXCEPTION
+                'Cannot soft-delete customer "%" (id: %): active related records exist (active_orders: %, active_interactions: %).',
+                NEW.company_name,
+                NEW.id,
+                v_active_orders,
+                v_active_interactions
+                USING ERRCODE = 'P0001',
+                      HINT = 'Resolve or soft-delete active child records first, or archive/deactivate the customer instead.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_customer_soft_delete ON public.crm_customers;
+CREATE TRIGGER trg_prevent_customer_soft_delete
+    BEFORE UPDATE OF deleted_at ON public.crm_customers
+    FOR EACH ROW
+    EXECUTE FUNCTION public.prevent_customer_soft_delete_with_active_children();
+
+-- 3. Trigger function: Prevent soft-deleting a product with active child records
+CREATE OR REPLACE FUNCTION public.prevent_product_soft_delete_with_active_children()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+    v_active_order_items INT := 0;
+BEGIN
+    -- Only check when transitioning from active (deleted_at IS NULL) to soft-deleted
+    IF OLD.deleted_at IS NULL AND NEW.deleted_at IS NOT NULL THEN
+        IF to_regclass('public.sales_order_items') IS NOT NULL THEN
+            SELECT count(*)
+            INTO v_active_order_items
+            FROM public.sales_order_items soi
+            LEFT JOIN public.sales_orders so
+                ON so.id = soi.order_id
+            WHERE soi.product_id = NEW.id
+              AND soi.deleted_at IS NULL
+              AND (so.id IS NULL OR (so.deleted_at IS NULL AND COALESCE(so.status::text, '') NOT IN ('cancelled', 'void')));
+        END IF;
+
+        IF v_active_order_items > 0 THEN
+            RAISE EXCEPTION
+                'Cannot soft-delete product "%" (sku: %, id: %): active related records exist (active_order_items: %).',
+                NEW.name,
+                NEW.sku,
+                NEW.id,
+                v_active_order_items
+                USING ERRCODE = 'P0001',
+                      HINT = 'Remove or soft-delete active order items first, or set product status to discontinued/archived.';
+        END IF;
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_product_soft_delete ON public.products;
+CREATE TRIGGER trg_prevent_product_soft_delete
+    BEFORE UPDATE OF deleted_at ON public.products
+    FOR EACH ROW
+    EXECUTE FUNCTION public.prevent_product_soft_delete_with_active_children();

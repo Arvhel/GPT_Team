@@ -1,0 +1,25 @@
+-- 1. Confirm all tuned indexes are present
+SELECT
+    tablename,
+    indexname,
+    indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+  AND tablename IN ('crm_customers', 'crm_contacts', 'products', 'product_inventory', 'product_price_history')
+ORDER BY tablename, indexname;
+
+-- 2. Check execution plans
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, company_name, industry, customer_type, pay_terms
+FROM public.crm_customers
+WHERE deleted_at IS NULL
+  AND company_name ILIKE '%Demo%'
+ORDER BY company_name ASC;
+
+EXPLAIN (ANALYZE, BUFFERS)
+SELECT id, sku, name, unit_price, status
+FROM public.products
+WHERE deleted_at IS NULL
+  AND status = 'active'
+  AND (sku ILIKE '%DEMO%' OR name ILIKE '%Chair%')
+ORDER BY name ASC;
