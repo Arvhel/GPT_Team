@@ -2,6 +2,12 @@ export type CustomerStatus = "active" | "archived";
 export type EmployeeStatus = "active" | "archived";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
 export type SaleStatus = "pending" | "completed" | "cancelled";
+export type SalePaymentMethod =
+  | "cash"
+  | "bank_transfer"
+  | "credit_card"
+  | "paypal"
+  | "stripe";
 export type UserRole =
   | "superadmin"
   | "admin"
@@ -108,12 +114,22 @@ type EmployeeRow = {
 
 export type SaleRow = {
   id: string;
+  transaction_number: number;
   customer_id: string;
   total_amount: number;
   status: SaleStatus;
   user_id: string;
   created_at: string;
   updated_at: string;
+};
+
+export type SalePaymentRow = {
+  id: string;
+  sale_id: string;
+  amount: number;
+  payment_method: SalePaymentMethod;
+  recorded_by: string;
+  created_at: string;
 };
 
 export type SaleItemRow = {
@@ -247,6 +263,7 @@ export type Database = {
         Row: SaleRow;
         Insert: {
           id?: string;
+          transaction_number?: number;
           customer_id: string;
           total_amount?: number;
           status?: SaleStatus;
@@ -261,6 +278,27 @@ export type Database = {
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sale_payments: {
+        Row: SalePaymentRow;
+        Insert: {
+          id?: string;
+          sale_id: string;
+          amount: number;
+          payment_method: SalePaymentMethod;
+          recorded_by: string;
+          created_at?: string;
+        };
+        Update: Partial<SalePaymentRow>;
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "sales";
             referencedColumns: ["id"];
           },
         ];
@@ -343,6 +381,14 @@ export type Database = {
           p_status: string;
         };
         Returns: string | null;
+      };
+      record_sale_payment: {
+        Args: {
+          p_sale_id: string;
+          p_amount: number;
+          p_payment_method: SalePaymentMethod;
+        };
+        Returns: string;
       };
     };
     Enums: {

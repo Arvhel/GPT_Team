@@ -1,8 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getCustomerById } from "@/app/actions/customers";
+import { getCustomerSalesBalances } from "@/app/actions/sales";
+import CustomerBalanceView from "@/app/customers/customer-balance-view";
 import CustomerStatusAction from "@/app/customers/customer-status-action";
 import { getCustomerAccess } from "@/utils/supabase/customer-access";
+import { getSalesAccess } from "@/utils/supabase/sales-access";
 import "../customers.css";
 
 type CustomerDetailsPageProps = {
@@ -36,9 +39,10 @@ export default async function CustomerDetailsPage({
   searchParams,
 }: CustomerDetailsPageProps) {
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const [customer, access] = await Promise.all([
+  const [customer, access, salesAccess] = await Promise.all([
     getCustomerById(id),
     getCustomerAccess(),
+    getSalesAccess(),
   ]);
   const message = Array.isArray(query.message)
     ? query.message[0]
@@ -48,6 +52,10 @@ export default async function CustomerDetailsPage({
   if (!customer) {
     notFound();
   }
+
+  const balance = salesAccess.canManageSales
+    ? await getCustomerSalesBalances(customer.id)
+    : null;
 
   return (
     <main className="hrm-page">
@@ -121,6 +129,8 @@ export default async function CustomerDetailsPage({
           )}
         </ol>
       </section>
+
+      {balance && <CustomerBalanceView balance={balance} />}
 
       {access.canManageCustomers && (
         <div className="hrm-actions">

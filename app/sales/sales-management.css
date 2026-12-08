@@ -168,3 +168,134 @@
     flex-direction: column;
   }
 }
+
+.sale-balance {
+  margin: 2rem 0;
+}
+
+.sale-section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.sale-section-heading h2 {
+  margin: 0.4rem 0 0;
+}
+
+.sale-balance-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 1rem;
+  margin: 0;
+}
+
+.sale-balance-summary > div {
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.sale-balance-summary dt {
+  color: #68766d;
+  font-size: 0.875rem;
+}
+
+.sale-balance-summary dd {
+  margin: 0.5rem 0 0;
+  color: #17231d;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.sale-balance-summary .sale-balance-due {
+  border-color: #c8d8c8;
+  background: #edf7ef;
+}
+
+.sale-balance-due dd {
+  color: #245c3a;
+}
+
+.sales-payment-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.35rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.sales-payment-paid {
+  background: #e6f4e9;
+  color: #245c3a;
+}
+
+.sales-payment-partially_paid {
+  background: #fff4d6;
+  color: #76550a;
+}
+
+.sales-payment-unpaid {
+  background: #f0f0f0;
+  color: #59615b;
+}
+
+.sale-payment-form {
+  margin-top: 1rem;
+}
+
+.sale-payment-form button {
+  min-height: 2.8rem;
+  padding: 0 1rem;
+  border: 0;
+  border-radius: 0.4rem;
+  background: #566a48;
+  color: #fff;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.sale-payment-form button:hover {
+  background: #43563a;
+}
+
+.sale-payment-form h3,
+.sale-payment-history-heading {
+  margin: 0;
+  color: #34443a;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+
+.sale-payment-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+}
+
+.sale-payment-history-heading {
+  margin: 1.75rem 0 0.75rem;
+}
+
+.sale-payment-note,
+.sales-payment-error {
+  margin: 1rem 0;
+}
+
+@media (max-width: 700px) {
+  .sale-balance-summary,
+  .sale-payment-fields {
+    grid-template-columns: 1fr;
+  }
+
+  .sale-section-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}
