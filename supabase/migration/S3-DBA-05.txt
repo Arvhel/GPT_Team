@@ -1,0 +1,116 @@
+-- =========================================================================
+-- SPRINT 3 — S3-DBA-05: PREPARE HR MODULE DEMO DATA (FIXED COLUMNS)
+-- Issue: Arvhel/GPT_Team#104
+-- Safe to re-run (idempotent): does not overwrite existing project records.
+-- =========================================================================
+
+BEGIN;
+
+-- 1. Sample Departments (idempotent by unique code)
+INSERT INTO public.departments (name, code, description)
+VALUES
+    ('Engineering & Product', 'ENG-DEMO', 'Software engineering, platform, and product delivery'),
+    ('Human Resources', 'HR-DEMO', 'People operations, talent acquisition, and employee relations'),
+    ('Sales & Commercial', 'SLS-DEMO', 'Account management, customer success, and commercial sales'),
+    ('Finance & Operations', 'FIN-DEMO', 'Accounting, payroll operations, and internal administration')
+ON CONFLICT (code) DO NOTHING;
+
+-- 2. Sample Employees using valid existing employment_type enum values
+WITH emp_type_pick AS (
+    SELECT e.enumlabel::public.employment_type AS emp_type
+    FROM pg_enum e
+    JOIN pg_type t ON t.oid = e.enumtypid
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE n.nspname = 'public' AND t.typname = 'employment_type'
+    ORDER BY e.enumsortorder ASC
+    LIMIT 1
+),
+seed_rows AS (
+    SELECT * FROM (
+        VALUES
+            ('DEMO-EMP-001', 'ENG-DEMO', 'Senior Software Engineer', DATE '2024-03-01', 95000.00::numeric(12,2)),
+            ('DEMO-EMP-002', 'SLS-DEMO', 'Account Executive',        DATE '2024-07-15', 72000.00::numeric(12,2)),
+            ('DEMO-EMP-003', 'HR-DEMO',  'HR Specialist',            DATE '2026-09-01', 54000.00::numeric(12,2)),
+            ('DEMO-EMP-004', 'FIN-DEMO', 'Financial Analyst',        DATE '2025-01-10', 61000.00::numeric(12,2)),
+            ('DEMO-EMP-005', 'SLS-DEMO', 'Junior Sales Associate',   DATE '2023-05-01', 42000.00::numeric(12,2))
+    ) AS v(employee_code, dept_code, job_title, hire_date, salary)
+)
+INSERT INTO public.employees (
+    employee_code,
+    department_id,
+    job_title,
+    employment_type,
+    hire_date,
+    salary
+)
+SELECT
+    s.employee_code,
+    d.id,
+    s.job_title,
+    et.emp_type,
+    s.hire_date,
+    s.salary
+FROM seed_rows s
+CROSS JOIN emp_type_pick et
+LEFT JOIN public.departments d ON d.code = s.dept_code
+WHERE NOT EXISTS (
+    SELECT 1 FROM public.employees existing
+    WHERE existing.employee_code = s.employee_code
+);
+
+-- 3. Assign manager_id for DEMO-EMP-002 -> DEMO-EMP-001 if not already set
+UPDATE public.employees child_emp
+SET manager_id = mgr_emp.id
+FROM public.employees mgr_emp
+WHERE child_emp.employee_code = 'DEMO-EMP-002'
+  AND mgr_emp.employee_code = 'DEMO-EMP-001'
+  AND child_emp.manager_id IS NULL;
+
+-- 4. Sample Job History entries (promotion + department transfer + onboarding)
+--    Matches actual employee_job_history columns (no salary column)
+WITH emp_type_pick AS (
+    SELECT e.enumlabel::public.employment_type AS emp_type
+    FROM pg_enum e
+    JOIN pg_type t ON t.oid = e.enumtypid
+    JOIN pg_namespace n ON n.oid = t.typnamespace
+    WHERE n.nspname = 'public' AND t.typname = 'employment_type'
+    ORDER BY e.enumsortorder ASC
+    LIMIT 1
+),
+history_seed AS (
+    SELECT * FROM (
+        -- Promotion for DEMO-EMP-001
+        VALUES
+            ('DEMO-EMP-001', 'ENG-DEMO', 'Software Engineer',        DATE '2024-03-01', DATE '2025-06-30', 'Initial hire record'),
+            ('DEMO-EMP-001', 'ENG-DEMO', 'Senior Software Engineer', DATE '2025-07-01', NULL::date,        'Promotion to Senior Software Engineer'),
+        -- Department transfer for DEMO-EMP-002 (FIN-DEMO -> SLS-DEMO)
+            ('DEMO-EMP-002', 'FIN-DEMO', 'Operations Coordinator',   DATE '2024-07-15', DATE '2025-03-31', 'Initial hire in Finance & Operations'),
+            ('DEMO-EMP-002', 'SLS-DEMO', 'Account Executive',        DATE '2025-04-01', NULL::date,        'Department transfer and role update'),
+        -- Onboarding entry for DEMO-EMP-003
+            ('DEMO-EMP-003', 'HR-DEMO',  'HR Specialist',            DATE '2026-09-01', NULL::date,        'HR Specialist onboarding')
+    ) AS h(employee_code, dept_code, job_title, effective_date, end_date, notes)
+)
+INSERT INTO public.employee_job_history (
+    employee_id,
+    department_id,
+    job_title,
+    employment_type,
+    effective_date,
+    end_date,
+    notes
+)
+SELECT
+    e.id,
+    d.id,
+    hs.job_title,
+    et.emp_type,
+    hs.effective_date,
+    hs.end_date,
+    hs.notes
+FROM history_seed hs
+JOIN public.employees e ON e.employee_code = hs.employee_code
+LEFT JOIN public.departments d ON d.code = hs.dept_code
+CROSS JOIN emp_type_pick et
+ON CONFLICT (employee_id, effective_date) DO NOTHING;
+
+COMMIT;
