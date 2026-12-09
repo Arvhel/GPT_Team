@@ -1,12 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  getTopCustomersReport,
+  getTopProductsReport,
+  getTopSalesReport,
+} from "@/app/actions/sales-reports";
 import {
   getActiveEmployeesReport,
   getAllEmployeesReport,
   getEmployeeJobHistoryReport,
   getProductMasterReport,
 } from "@/app/actions/reports";
+import { salesReportTopNOptions } from "@/app/reports/report-types";
 import type {
   EmployeeJobHistoryReportRow,
   EmployeeReportRow,
@@ -15,6 +21,10 @@ import type {
   ReportData,
   ReportKey,
   ReportsPermissions,
+  SalesReportFilters,
+  TopCustomerReportRow,
+  TopProductReportRow,
+  TopSaleReportRow,
 } from "@/app/reports/report-types";
 
 const reportOptions: {
@@ -47,15 +57,37 @@ const reportOptions: {
     description: "Employee position and department history.",
     permission: "canViewEmployeeJobHistory",
   },
+  {
+    key: "topCustomers",
+    label: "Top Customers",
+    description: "Customers ranked by completed transaction revenue.",
+    permission: "canViewTopCustomers",
+  },
+  {
+    key: "topProducts",
+    label: "Top Products",
+    description: "Products ranked by completed-sale revenue and units sold.",
+    permission: "canViewTopProducts",
+  },
+  {
+    key: "topSales",
+    label: "Top Sales",
+    description: "Highest-value completed transactions in the selected period.",
+    permission: "canViewTopSales",
+  },
 ];
 
 type ReportState =
   | { status: "loading" }
-  | { status: "error"; error: "forbidden" | "load-failed" | "unexpected" }
+  | {
+      status: "error";
+      error: "forbidden" | "invalid-input" | "load-failed" | "unexpected";
+    }
   | { status: "ready"; data: ReportData };
 
 async function loadReport(
   key: ReportKey,
+  filters: SalesReportFilters,
 ): Promise<ReportActionResult<ReportData>> {
   switch (key) {
     case "products": {
@@ -82,13 +114,35 @@ async function loadReport(
         ? { success: true, data: { kind: key, rows: result.data } }
         : result;
     }
+    case "topCustomers": {
+      const result = await getTopCustomersReport(filters);
+      return result.success
+        ? { success: true, data: { kind: key, rows: result.data } }
+        : result;
+    }
+    case "topProducts": {
+      const result = await getTopProductsReport(filters);
+      return result.success
+        ? { success: true, data: { kind: key, rows: result.data } }
+        : result;
+    }
+    case "topSales": {
+      const result = await getTopSalesReport(filters);
+      return result.success
+        ? { success: true, data: { kind: key, rows: result.data } }
+        : result;
+    }
   }
 }
 
 export default function ReportCenter({
   permissions,
+  defaultStartDate,
+  defaultEndDate,
 }: {
   permissions: ReportsPermissions;
+  defaultStartDate: string;
+  defaultEndDate: string;
 }) {
   const availableReports = reportOptions.filter(
     (report) => permissions[report.permission],
@@ -104,6 +158,18 @@ export default function ReportCenter({
       : {},
   );
   const [requestVersion, setRequestVersion] = useState(0);
+  const [draftSalesFilters, setDraftSalesFilters] =
+    useState<SalesReportFilters>(() => ({
+      startDate: defaultStartDate,
+      endDate: defaultEndDate,
+      topN: 10,
+    }));
+  const [submittedSalesFilters, setSubmittedSalesFilters] =
+    useState<SalesReportFilters>(() => ({
+      startDate: defaultStartDate,
+      endDate: defaultEndDate,
+      topN: 10,
+    }));
 
   useEffect(() => {
     if (!selectedReport) {
@@ -111,7 +177,7 @@ export default function ReportCenter({
     }
 
     let active = true;
-    void loadReport(selectedReport)
+    void loadReport(selectedReport, submittedSalesFilters)
       .then((result) => {
         if (!active) {
           return;
@@ -137,7 +203,7 @@ export default function ReportCenter({
     return () => {
       active = false;
     };
-  }, [requestVersion, selectedReport]);
+  }, [requestVersion, selectedReport, submittedSalesFilters]);
 
   function retryReport() {
     if (selectedReport) {
@@ -158,10 +224,26 @@ export default function ReportCenter({
     setRequestVersion((version) => version + 1);
   }
 
+  function generateSalesReport(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setSubmittedSalesFilters({ ...draftSalesFilters });
+    if (selectedReport) {
+      setReportStates((current) => ({
+        ...current,
+        [selectedReport]: { status: "loading" },
+      }));
+    }
+    setRequestVersion((version) => version + 1);
+  }
+
   const selectedOption = reportOptions.find(
     (report) => report.key === selectedReport,
   );
   const state = selectedReport ? reportStates[selectedReport] : undefined;
+  const isSalesReport =
+    selectedReport === "topCustomers" ||
+    selectedReport === "topProducts" ||
+    selectedReport === "topSales";
 
   return (
     <main className="reports-page">
@@ -170,8 +252,8 @@ export default function ReportCenter({
           <p className="eyebrow">HOPE, INC. · INSIGHTS</p>
           <h1>Reports</h1>
           <p className="reports-intro">
-            Live reference reports for the product catalog and people
-            operations.
+            Live reference reports for the product catalog, people operations,
+            and sales performance.
           </p>
         </div>
       </header>
@@ -217,6 +299,14 @@ export default function ReportCenter({
               </div>
             </div>
 
+            {isSalesReport && (
+              <SalesReportFilters
+                filters={draftSalesFilters}
+                onChange={setDraftSalesFilters}
+                onSubmit={generateSalesReport}
+              />
+            )}
+
             {state?.status === "loading" && (
               <p className="reports-state" role="status">
                 Loading report data…
@@ -227,6 +317,8 @@ export default function ReportCenter({
                 <p>
                   {state.error === "forbidden"
                     ? "You no longer have permission to view this report."
+                    : state.error === "invalid-input"
+                      ? "Enter a valid date range and Top N value, then try again."
                     : "This report could not be loaded. Please try again."}
                 </p>
                 <button className="reports-button" onClick={retryReport} type="button">
@@ -238,6 +330,11 @@ export default function ReportCenter({
               <ReportDisplay
                 data={state.data}
                 label={selectedOption?.label ?? "Report"}
+                summary={
+                  isSalesReport
+                    ? `${submittedSalesFilters.startDate} through ${submittedSalesFilters.endDate} (UTC) · Top ${submittedSalesFilters.topN}`
+                    : undefined
+                }
               />
             )}
           </section>
@@ -250,17 +347,22 @@ export default function ReportCenter({
 function ReportDisplay({
   data,
   label,
+  summary,
 }: {
   data: ReportData;
   label: string;
+  summary?: string;
 }) {
   return (
     <section className="reports-output" aria-label={`${label} results`}>
       <div className="reports-output-heading">
-        <p className="reports-count" role="status">
-          {data.rows.length.toLocaleString()}{" "}
-          {data.rows.length === 1 ? "record" : "records"}
-        </p>
+        <div>
+          <p className="reports-count" role="status">
+            {data.rows.length.toLocaleString()}{" "}
+            {data.rows.length === 1 ? "record" : "records"}
+          </p>
+          {summary && <p className="reports-run-summary">{summary}</p>}
+        </div>
         <div className="reports-print-controls">
           <button
             className="reports-button reports-button-secondary"
@@ -285,7 +387,165 @@ function ReportDisplay({
         <EmployeeReport rows={data.rows} includeStatus={data.kind === "allEmployees"} />
       )}
       {data.kind === "jobHistory" && <JobHistoryReport rows={data.rows} />}
+      {data.kind === "topCustomers" && <TopCustomersReport rows={data.rows} />}
+      {data.kind === "topProducts" && <TopProductsReport rows={data.rows} />}
+      {data.kind === "topSales" && <TopSalesReport rows={data.rows} />}
     </section>
+  );
+}
+
+function SalesReportFilters({
+  filters,
+  onChange,
+  onSubmit,
+}: {
+  filters: SalesReportFilters;
+  onChange: (filters: SalesReportFilters) => void;
+  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
+}) {
+  return (
+    <form
+      className="reports-filters reports-sales-filters"
+      onSubmit={onSubmit}
+    >
+      <label>
+        From date (UTC)
+        <input
+          max={filters.endDate}
+          onChange={(event) =>
+            onChange({ ...filters, startDate: event.target.value })
+          }
+          required
+          type="date"
+          value={filters.startDate}
+        />
+      </label>
+      <label>
+        Through date (UTC)
+        <input
+          min={filters.startDate}
+          onChange={(event) =>
+            onChange({ ...filters, endDate: event.target.value })
+          }
+          required
+          type="date"
+          value={filters.endDate}
+        />
+      </label>
+      <label>
+        Top N
+        <select
+          onChange={(event) =>
+            onChange({ ...filters, topN: Number(event.target.value) })
+          }
+          value={filters.topN}
+        >
+          {salesReportTopNOptions.map((option) => (
+            <option key={option} value={option}>{option}</option>
+          ))}
+        </select>
+      </label>
+      <button className="reports-button" type="submit">
+        Generate report
+      </button>
+      <p className="reports-filter-note">
+        Includes completed sales only. The selected dates are inclusive UTC
+        calendar days.
+      </p>
+    </form>
+  );
+}
+
+function TopCustomersReport({ rows }: { rows: TopCustomerReportRow[] }) {
+  return rows.length === 0 ? (
+    <EmptyReport hasRows={false} />
+  ) : (
+    <div className="reports-table-wrap">
+      <table className="reports-table">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Completed sales</th>
+            <th scope="col">Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.customer_id}>
+              <td data-label="Rank">{index + 1}</td>
+              <td data-label="Customer">{row.customer_name}</td>
+              <td data-label="Completed sales">
+                {row.completed_sales.toLocaleString()}
+              </td>
+              <td data-label="Revenue">{formatCurrency(row.revenue)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TopProductsReport({ rows }: { rows: TopProductReportRow[] }) {
+  return rows.length === 0 ? (
+    <EmptyReport hasRows={false} />
+  ) : (
+    <div className="reports-table-wrap">
+      <table className="reports-table">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">SKU</th>
+            <th scope="col">Product</th>
+            <th scope="col">Units sold</th>
+            <th scope="col">Revenue</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.product_id}>
+              <td data-label="Rank">{index + 1}</td>
+              <td data-label="SKU">{row.sku}</td>
+              <td data-label="Product">{row.product_name}</td>
+              <td data-label="Units sold">{row.quantity_sold.toLocaleString()}</td>
+              <td data-label="Revenue">{formatCurrency(row.revenue)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function TopSalesReport({ rows }: { rows: TopSaleReportRow[] }) {
+  return rows.length === 0 ? (
+    <EmptyReport hasRows={false} />
+  ) : (
+    <div className="reports-table-wrap">
+      <table className="reports-table">
+        <thead>
+          <tr>
+            <th scope="col">Rank</th>
+            <th scope="col">Transaction #</th>
+            <th scope="col">Customer</th>
+            <th scope="col">Transaction date</th>
+            <th scope="col">Sale total</th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((row, index) => (
+            <tr key={row.sale_id}>
+              <td data-label="Rank">{index + 1}</td>
+              <td data-label="Transaction #">{row.transaction_number}</td>
+              <td data-label="Customer">{row.customer_name}</td>
+              <td data-label="Transaction date">{formatDate(row.created_at)}</td>
+              <td data-label="Sale total">{formatCurrency(row.total_amount)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 

@@ -63,6 +63,9 @@ export async function getReportsAccess(): Promise<{
       canViewActiveEmployees: hrManager.data,
       canViewAllEmployees: hrManager.data,
       canViewEmployeeJobHistory: hrManager.data || employeeId !== null,
+      canViewTopCustomers: salesManager.data,
+      canViewTopProducts: salesManager.data,
+      canViewTopSales: salesManager.data,
     },
   };
 }
