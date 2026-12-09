@@ -14,21 +14,22 @@ export async function getSuperadminAccess() {
     redirect("/login");
   }
 
-  const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("role")
-    .eq("id", authData.user.id)
-    .maybeSingle();
+  const { data: isSuperadmin, error: accessError } = await supabase.rpc(
+    "is_current_user_superadmin",
+  );
 
-  if (profileError) {
-    console.error("[superadmin] Unable to check the current user's role.", profileError);
+  if (accessError) {
+    console.error(
+      "[superadmin] Unable to check the current user's role.",
+      accessError,
+    );
     throw new Error("Your permissions could not be checked. Please try again.");
   }
 
   return {
     supabase,
     user: authData.user,
-    isSuperadmin: profile?.role === "superadmin",
+    isSuperadmin,
   };
 }
 
