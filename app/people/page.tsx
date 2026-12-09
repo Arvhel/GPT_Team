@@ -313,7 +313,7 @@ export default function PeoplePage() {
 
           {view === "departments" && (
             <section className="people-departments-view">
-              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{displayCount(departments.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-primary" href="/departments"><Icon name="plus" />Manage departments</Link>}</div>
+              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{displayCount(departments.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-primary" href="/departments"><Icon name="plus" />Add department</Link>}</div>
               <p className="departments-intro">Every department brings its own point of view. Together, they make the whole thing work.</p>
               {departments.length === 0 ? (
                 <div className="people-empty"><span><Icon name="grid" /></span><h3>No department records to show.</h3><p>{dataState === "ready" ? "Departments from Supabase will appear here once they have been added." : getEmptyPeopleMessage(dataState)}</p></div>

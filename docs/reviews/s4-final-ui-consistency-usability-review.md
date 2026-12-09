@@ -31,7 +31,7 @@ The local New Sale page reported that customers and salespeople could not load, 
 
 ### F-03 — Medium: Employee-management routes leave the shared navigation shell
 
-The People workspace uses the shared [`WorkspaceSidebar`](../../app/components/workspace-sidebar.tsx), but `/employees`, `/departments`, and `/jobs` render as standalone HRM pages. In the local review, `/departments` had only back links to Employees and Jobs and no workspace sidebar. Moving from People & HR into management routes therefore changes the page frame and makes other modules less discoverable. The People overview now exposes an authorized “Add department” action that routes to the existing department form; departments remain the app's team grouping.
+The People workspace uses the shared [`WorkspaceSidebar`](../../app/components/workspace-sidebar.tsx), but `/employees`, `/departments`, and `/jobs` render as standalone HRM pages. In the local review, `/departments` had only back links to Employees and Jobs and no workspace sidebar. Moving from People & HR into management routes therefore changes the page frame and makes other modules less discoverable. The People overview and Departments view expose an authorized “Add department” action that routes to the existing department form; departments remain the app's team grouping.
 
 **Recommendation:** Reuse the existing workspace shell and People & HR navigation context on these routes while retaining their current page styling.
 
@@ -70,7 +70,7 @@ The shared [`WorkspaceHeader`](../../app/components/workspace-header.tsx) displa
 | Area | Reviewed | Notes |
 |---|---|---|
 | Dashboard | Yes | Shared workspace navigation and overview metrics. |
-| People & HR | Yes | Overview, directory, department views, profile dialog, employee and job-history entry points, and department/team creation action. |
+| People & HR | Yes | Overview, directory, department views, profile dialog, employee and job-history entry points, and department/team creation actions. |
 | Customers | Yes | Search, status filter, list, customer details, and empty/data presentation. |
 | Products | Yes | Search, status/category filters, catalog summary, and empty state. |
 | Sales | Yes | List and filters, New Sale form, transaction details, payment entry and confirmation. |
