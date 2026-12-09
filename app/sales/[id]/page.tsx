@@ -4,17 +4,13 @@ import {
   getSaleDetails,
   updateSaleStatus,
 } from "@/app/actions/sales";
+import SaleLineItems from "./SaleLineItems";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
 import type { SaleStatus } from "@/utils/supabase/database.types";
 
 type SaleDetailsPageProps = {
   params: Promise<{ id: string }>;
 };
-
-const currency = new Intl.NumberFormat("en-US", {
-  style: "currency",
-  currency: "USD",
-});
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString();
@@ -41,7 +37,9 @@ export default async function SaleDetailsPage({
       { status: "cancelled", label: "Cancel sale" },
     ],
   };
-  const availableStatusActions = statusActions[sale.status] ?? [];
+  const availableStatusActions = (statusActions[sale.status] ?? []).filter(
+    ({ status }) => status !== "completed" || sale.items.length > 0,
+  );
   const salesperson =
     sale.salesperson?.full_name ??
     (sale.user_id === access.user.id ? access.user.email ?? "You" : "Team member");
@@ -125,48 +123,22 @@ export default async function SaleDetailsPage({
         </dl>
       </section>
 
-      <section aria-labelledby="sale-items-heading">
-        <h2 id="sale-items-heading">Line items</h2>
-        <div className="hrm-table-wrap">
-          <table className="hrm-table">
-            <thead>
-              <tr>
-                <th scope="col">Product</th>
-                <th scope="col">SKU</th>
-                <th scope="col">Unit price</th>
-                <th scope="col">Quantity</th>
-                <th scope="col">Line amount</th>
-              </tr>
-            </thead>
-            <tbody>
-              {sale.items.map((item) => (
-                <tr key={item.id}>
-                  <td data-label="Product">{item.product.name}</td>
-                  <td data-label="SKU">{item.product.sku}</td>
-                  <td data-label="Unit price">
-                    {currency.format(item.unit_price)}
-                  </td>
-                  <td data-label="Quantity">{item.quantity}</td>
-                  <td data-label="Line amount">
-                    {currency.format(item.subtotal)}
-                  </td>
-                </tr>
-              ))}
-              {sale.items.length === 0 && (
-                <tr>
-                  <td className="hrm-empty" colSpan={5}>
-                    This sale has no line items.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-        <div className="sales-total">
-          <span>Order total</span>
-          <strong>{currency.format(sale.total_amount)}</strong>
-        </div>
-      </section>
+      <SaleLineItems
+        saleId={sale.id}
+        items={sale.items}
+        products={sale.availableProducts}
+        saleStatus={sale.status}
+        canManage={access.canManageSales}
+        totalAmount={sale.total_amount}
+      />
+
+      {access.canManageSales &&
+        sale.status === "pending" &&
+        sale.items.length === 0 && (
+          <p className="form-message form-notice" role="status">
+            Add at least one line item before completing this sale.
+          </p>
+        )}
 
       <dl className="sale-history">
         <div>

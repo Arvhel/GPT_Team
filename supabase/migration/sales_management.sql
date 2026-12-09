@@ -431,6 +431,16 @@ BEGIN
         RETURN NULL;
     END IF;
 
+    IF p_status = 'completed'
+       AND NOT EXISTS (
+           SELECT 1
+           FROM public.sale_items
+           WHERE sale_id = p_sale_id
+       ) THEN
+        RAISE EXCEPTION 'A sale must contain at least one line item before completion.'
+            USING ERRCODE = '22023';
+    END IF;
+
     IF v_sale.status <> p_status
        AND ((v_sale.status = 'cancelled') <> (p_status = 'cancelled')) THEN
         FOR v_item IN
@@ -479,3 +489,334 @@ $$;
 
 REVOKE ALL ON FUNCTION public.update_sale_status_transaction(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_sale_status_transaction(UUID, TEXT) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.save_sale_line_item(
+    p_sale_id UUID,
+    p_sale_item_id UUID,
+    p_product_id UUID,
+    p_quantity INTEGER
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_sale public.sales%ROWTYPE;
+    v_item public.sale_items%ROWTYPE;
+    v_existing_product_id UUID;
+    v_existing_quantity INTEGER;
+    v_inventory_product_id UUID;
+    v_unit_price NUMERIC(12, 2);
+    v_subtotal NUMERIC;
+    v_total NUMERIC;
+    v_stock_quantity INTEGER;
+    v_available_stock BIGINT;
+    v_line_count INTEGER;
+    v_saved_item_id UUID;
+BEGIN
+    IF (SELECT auth.uid()) IS NULL OR NOT public.is_sales_manager() THEN
+        RAISE EXCEPTION 'You are not authorized to change sale line items.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF p_sale_id IS NULL
+       OR p_product_id IS NULL
+       OR p_quantity IS NULL
+       OR p_quantity <= 0 THEN
+        RAISE EXCEPTION 'Select an active product and enter a positive quantity.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    SELECT *
+    INTO v_sale
+    FROM public.sales
+    WHERE id = p_sale_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    IF v_sale.status <> 'pending' THEN
+        RAISE EXCEPTION 'Only pending sales can be changed.'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF p_sale_item_id IS NULL THEN
+        SELECT count(*)
+        INTO v_line_count
+        FROM public.sale_items
+        WHERE sale_id = p_sale_id;
+
+        IF v_line_count >= 100 THEN
+            RAISE EXCEPTION 'A sale can have no more than 100 line items.'
+                USING ERRCODE = '22023';
+        END IF;
+    ELSE
+        SELECT *
+        INTO v_item
+        FROM public.sale_items
+        WHERE id = p_sale_item_id
+          AND sale_id = p_sale_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RETURN NULL;
+        END IF;
+
+        v_existing_product_id := v_item.product_id;
+        v_existing_quantity := v_item.quantity;
+    END IF;
+
+    PERFORM product.id
+    FROM public.products AS product
+    WHERE product.id = p_product_id
+      AND product.status::TEXT = 'active'
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'The selected product is not active.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    SELECT price.unit_price
+    INTO v_unit_price
+    FROM public.get_product_prices_as_of(
+        ARRAY[p_product_id],
+        v_sale.created_at
+    ) AS price;
+
+    IF NOT FOUND OR v_unit_price IS NULL THEN
+        RAISE EXCEPTION 'A product price for the transaction date is unavailable.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    FOR v_inventory_product_id IN
+        SELECT DISTINCT candidate.product_id
+        FROM (VALUES (p_product_id), (v_existing_product_id)) AS candidate(product_id)
+        WHERE candidate.product_id IS NOT NULL
+        ORDER BY candidate.product_id
+    LOOP
+        PERFORM 1
+        FROM public.product_inventory
+        WHERE product_id = v_inventory_product_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RAISE EXCEPTION 'Stock information for a selected product is unavailable.'
+                USING ERRCODE = '55000';
+        END IF;
+    END LOOP;
+
+    IF v_existing_product_id IS NOT NULL
+       AND v_existing_product_id <> p_product_id THEN
+        SELECT stock_quantity
+        INTO v_stock_quantity
+        FROM public.product_inventory
+        WHERE product_id = v_existing_product_id;
+
+        IF v_stock_quantity::BIGINT + v_existing_quantity > 2147483647 THEN
+            RAISE EXCEPTION 'Restoring the prior reservation exceeds the supported stock amount.'
+                USING ERRCODE = '22003';
+        END IF;
+
+        UPDATE public.product_inventory
+        SET
+            stock_quantity = (stock_quantity::BIGINT + v_existing_quantity)::INTEGER,
+            updated_at = now()
+        WHERE product_id = v_existing_product_id;
+    END IF;
+
+    SELECT stock_quantity
+    INTO v_stock_quantity
+    FROM public.product_inventory
+    WHERE product_id = p_product_id;
+
+    v_available_stock := v_stock_quantity::BIGINT
+        + CASE
+            WHEN v_existing_product_id = p_product_id
+                THEN COALESCE(v_existing_quantity, 0)::BIGINT
+            ELSE 0
+          END;
+
+    IF v_available_stock < p_quantity THEN
+        RAISE EXCEPTION 'Insufficient stock for the requested quantity.'
+            USING ERRCODE = '23514';
+    END IF;
+
+    IF v_available_stock - p_quantity::BIGINT > 2147483647 THEN
+        RAISE EXCEPTION 'The resulting stock amount exceeds the supported quantity.'
+            USING ERRCODE = '22003';
+    END IF;
+
+    UPDATE public.product_inventory
+    SET
+        stock_quantity = (
+            stock_quantity::BIGINT
+            + CASE
+                WHEN v_existing_product_id = p_product_id
+                    THEN COALESCE(v_existing_quantity, 0)::BIGINT
+                ELSE 0
+              END
+            - p_quantity::BIGINT
+        )::INTEGER,
+        updated_at = now()
+    WHERE product_id = p_product_id;
+
+    v_subtotal := round(v_unit_price * p_quantity, 2);
+    IF v_subtotal > 9999999999.99 THEN
+        RAISE EXCEPTION 'The sale total exceeds the supported amount.'
+            USING ERRCODE = '22003';
+    END IF;
+
+    IF p_sale_item_id IS NULL THEN
+        INSERT INTO public.sale_items (
+            sale_id,
+            product_id,
+            quantity,
+            unit_price,
+            subtotal
+        )
+        VALUES (
+            p_sale_id,
+            p_product_id,
+            p_quantity,
+            v_unit_price,
+            v_subtotal
+        )
+        RETURNING id INTO v_saved_item_id;
+    ELSE
+        UPDATE public.sale_items
+        SET
+            product_id = p_product_id,
+            quantity = p_quantity,
+            unit_price = v_unit_price,
+            subtotal = v_subtotal
+        WHERE id = p_sale_item_id
+          AND sale_id = p_sale_id
+        RETURNING id INTO v_saved_item_id;
+    END IF;
+
+    SELECT COALESCE(sum(subtotal), 0)
+    INTO v_total
+    FROM public.sale_items
+    WHERE sale_id = p_sale_id;
+
+    IF v_total > 9999999999.99 THEN
+        RAISE EXCEPTION 'The sale total exceeds the supported amount.'
+            USING ERRCODE = '22003';
+    END IF;
+
+    UPDATE public.sales
+    SET total_amount = v_total
+    WHERE id = p_sale_id;
+
+    RETURN v_saved_item_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.save_sale_line_item(UUID, UUID, UUID, INTEGER)
+    FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.save_sale_line_item(UUID, UUID, UUID, INTEGER)
+    TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.delete_sale_line_item(
+    p_sale_id UUID,
+    p_sale_item_id UUID
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_sale public.sales%ROWTYPE;
+    v_item public.sale_items%ROWTYPE;
+    v_stock_quantity INTEGER;
+    v_total NUMERIC;
+BEGIN
+    IF (SELECT auth.uid()) IS NULL OR NOT public.is_sales_manager() THEN
+        RAISE EXCEPTION 'You are not authorized to change sale line items.'
+            USING ERRCODE = '42501';
+    END IF;
+
+    IF p_sale_id IS NULL OR p_sale_item_id IS NULL THEN
+        RAISE EXCEPTION 'The sale and line item are required.'
+            USING ERRCODE = '22023';
+    END IF;
+
+    SELECT *
+    INTO v_sale
+    FROM public.sales
+    WHERE id = p_sale_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    IF v_sale.status <> 'pending' THEN
+        RAISE EXCEPTION 'Only pending sales can be changed.'
+            USING ERRCODE = '55000';
+    END IF;
+
+    SELECT *
+    INTO v_item
+    FROM public.sale_items
+    WHERE id = p_sale_item_id
+      AND sale_id = p_sale_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    SELECT stock_quantity
+    INTO v_stock_quantity
+    FROM public.product_inventory
+    WHERE product_id = v_item.product_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Stock information for a selected product is unavailable.'
+            USING ERRCODE = '55000';
+    END IF;
+
+    IF v_stock_quantity::BIGINT + v_item.quantity > 2147483647 THEN
+        RAISE EXCEPTION 'Restoring the reservation exceeds the supported stock amount.'
+            USING ERRCODE = '22003';
+    END IF;
+
+    UPDATE public.product_inventory
+    SET
+        stock_quantity = (stock_quantity::BIGINT + v_item.quantity)::INTEGER,
+        updated_at = now()
+    WHERE product_id = v_item.product_id;
+
+    DELETE FROM public.sale_items
+    WHERE id = p_sale_item_id
+      AND sale_id = p_sale_id;
+
+    SELECT COALESCE(sum(subtotal), 0)
+    INTO v_total
+    FROM public.sale_items
+    WHERE sale_id = p_sale_id;
+
+    IF v_total > 9999999999.99 THEN
+        RAISE EXCEPTION 'The sale total exceeds the supported amount.'
+            USING ERRCODE = '22003';
+    END IF;
+
+    UPDATE public.sales
+    SET total_amount = v_total
+    WHERE id = p_sale_id;
+
+    RETURN p_sale_item_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.delete_sale_line_item(UUID, UUID)
+    FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.delete_sale_line_item(UUID, UUID)
+    TO authenticated;

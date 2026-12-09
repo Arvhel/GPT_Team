@@ -591,6 +591,22 @@ export type Database = {
         };
         Returns: string | null;
       };
+      save_sale_line_item: {
+        Args: {
+          p_sale_id: string;
+          p_sale_item_id: string | null;
+          p_product_id: string;
+          p_quantity: number;
+        };
+        Returns: string | null;
+      };
+      delete_sale_line_item: {
+        Args: {
+          p_sale_id: string;
+          p_sale_item_id: string;
+        };
+        Returns: string | null;
+      };
     };
     Enums: {
       product_status: ProductStatus;
