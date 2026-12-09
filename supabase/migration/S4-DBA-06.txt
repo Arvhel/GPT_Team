@@ -1,0 +1,59 @@
+-- =========================================================================
+-- SPRINT 4 — S4-DBA-06: FINAL DATABASE REVIEW AUDIT
+-- Issue: Arvhel/GPT_Team#135
+-- =========================================================================
+
+-- 1. Inventory all base tables & views in public schema
+SELECT
+    table_type,
+    table_name
+FROM information_schema.tables
+WHERE table_schema = 'public'
+ORDER BY table_type, table_name;
+
+-- 2. Verify all foreign keys & ON DELETE rules in public schema
+SELECT
+    tc.table_name AS child_table,
+    kcu.column_name AS child_column,
+    ccu.table_name AS parent_table,
+    ccu.column_name AS parent_column,
+    tc.constraint_name,
+    rc.delete_rule
+FROM information_schema.table_constraints tc
+JOIN information_schema.key_column_usage kcu
+    ON tc.constraint_name = kcu.constraint_name
+   AND tc.table_schema = kcu.table_schema
+JOIN information_schema.constraint_column_usage ccu
+    ON ccu.constraint_name = tc.constraint_name
+   AND ccu.table_schema = tc.table_schema
+JOIN information_schema.referential_constraints rc
+    ON tc.constraint_name = rc.constraint_name
+   AND rc.constraint_schema = tc.table_schema
+WHERE tc.constraint_type = 'FOREIGN KEY'
+  AND tc.table_schema = 'public'
+ORDER BY ccu.table_name, tc.table_name, kcu.column_name;
+
+-- 3. Inventory indexes across public tables
+SELECT
+    tablename,
+    indexname,
+    indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+ORDER BY tablename, indexname;
+
+-- 4. Check RLS enabled status & policy count per table in public
+SELECT
+    c.relname AS table_name,
+    c.relrowsecurity AS rls_enabled,
+    c.relforcerowsecurity AS rls_forced,
+    count(pol.polname) AS policy_count
+FROM pg_class c
+JOIN pg_namespace n
+    ON n.oid = c.relnamespace
+LEFT JOIN pg_policy pol
+    ON pol.polrelid = c.oid
+WHERE n.nspname = 'public'
+  AND c.relkind = 'r'
+GROUP BY c.relname, c.relrowsecurity, c.relforcerowsecurity
+ORDER BY c.relname;

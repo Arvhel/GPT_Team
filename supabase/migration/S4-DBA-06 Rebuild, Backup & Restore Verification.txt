@@ -1,0 +1,18 @@
+ebuild, Backup & Restore Verification Steps (S4-DBA-06)
+Migration Order & Clean Rebuild Check:
+
+Base module scripts (auth n prof, customer_management.sql, hrm_employee_directory.sql, product_management_integration.sql, sales_management.sql) must run prior to sprint patches (S2-DBA-*, S3-DBA-*, S4-DBA-*).
+
+Because several files in supabase/migration/ use .txt extensions and non-timestamped names, test a fresh rebuild in a clean local/dev PostgreSQL or Supabase branch database (supabase db reset or a fresh scratch DB) and resolve any out-of-order or duplicate definitions before tagging a release.
+
+Backup & Safe Test Restore:
+
+Export a fresh pre-release backup (pg_dump custom format) from your non-production/dev target (DEV_DB_URL), and restore it into an isolated test database (SAFE_DEV_DB_URL with CONFIRM_SAFE_DEV_RESTORE=YES)—never restoring onto a production database.
+
+Remaining Issues / Limitations to Document for the Team:
+
+Mixed .txt and .sql file naming/ordering in supabase/migration/ requires an explicit execution order during a clean rebuild.
+
+Some legacy queries/views support both sales + sale_items and sales_orders + sales_order_items, and sales.user_id may reference either profiles.id or employees.id depending on caller code—standardize the single canonical sales/order path in application code.
+
+Verify RLS policies on newly created tables (such as audit_logs) for every role (anon, authenticated, superadmin) before final sign-off.
