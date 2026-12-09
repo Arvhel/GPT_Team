@@ -1,0 +1,57 @@
+-- =========================================================================
+-- SPRINT 4 — S4-DBA-02: PAYMENT BALANCE VIEW
+-- Issue: Arvhel/GPT_Team#131
+-- =========================================================================
+
+BEGIN;
+
+-- 1. Aggregate payments per sales order (handles 0 or multiple payments)
+DROP VIEW IF EXISTS public.sales_order_payment_balance;
+
+CREATE VIEW public.sales_order_payment_balance
+WITH (security_invoker = true) AS
+WITH payment_agg AS (
+    SELECT
+        st.order_id,
+        count(st.id) AS payment_count,
+        COALESCE(sum(st.amount), 0)::numeric(12,2) AS total_paid,
+        max(st.processed_at) AS last_payment_at,
+        string_agg(DISTINCT st.payment_status::text, ', ' ORDER BY st.payment_status::text) AS payment_record_statuses
+    FROM public.sales_transactions st
+    GROUP BY st.order_id
+)
+SELECT
+    so.id AS order_id,
+    so.order_number,
+    so.created_at AS order_date,
+    so.status AS order_status,
+    so.payment_status AS transaction_payment_status,
+    c.id AS customer_id,
+    c.company_name AS customer_name,
+    c.pay_terms,
+    COALESCE(so.total_amount, 0)::numeric(12,2) AS transaction_total,
+    COALESCE(pa.payment_count, 0) AS payment_count,
+    COALESCE(pa.total_paid, 0)::numeric(12,2) AS total_paid,
+    (COALESCE(so.total_amount, 0) - COALESCE(pa.total_paid, 0))::numeric(12,2) AS outstanding_balance,
+    pa.payment_record_statuses,
+    pa.last_payment_at,
+    CASE
+        WHEN COALESCE(pa.total_paid, 0) <= 0 THEN 'UNPAID'
+        WHEN COALESCE(pa.total_paid, 0) < COALESCE(so.total_amount, 0) THEN 'PARTIAL'
+        WHEN COALESCE(pa.total_paid, 0) = COALESCE(so.total_amount, 0) THEN 'PAID'
+        ELSE 'OVERPAID'
+    END AS derived_balance_status
+FROM public.sales_orders so
+LEFT JOIN payment_agg pa
+    ON pa.order_id = so.id
+LEFT JOIN public.crm_customers c
+    ON c.id = so.customer_id
+WHERE so.deleted_at IS NULL;
+
+GRANT SELECT ON public.sales_order_payment_balance TO authenticated;
+
+-- 2. Index to speed up payment aggregations by order_id
+CREATE INDEX IF NOT EXISTS idx_sales_transactions_order_id
+    ON public.sales_transactions (order_id);
+
+COMMIT;
