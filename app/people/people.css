@@ -183,6 +183,8 @@
 .people-status > i { width: 5px; height: 5px; display: inline-block; border-radius: 50%; background: #829675; }
 .status-part-time { background: #f3eee1; color: #957d4e; }.status-part-time > i { background: #c0a266; }
 .status-on-leave { background: #f2e9e5; color: #a27462; }.status-on-leave > i { background: #bc856d; }
+.status-terminated, .status-archived { background: #f2e9e5; color: #a27462; }.status-terminated > i, .status-archived > i { background: #bc856d; }
+.status-suspended { background: #f3eee1; color: #957d4e; }.status-suspended > i { background: #c0a266; }
 .people-row-action { width: 26px; height: 26px; display: grid; place-items: center; border: 0; border-radius: 3px; background: transparent; color: #87887d; cursor: pointer; }
 .people-row-action:hover { background: #f0efe8; color: #4e6048; }
 .people-row-action .people-icon { width: 15px; height: 15px; }
@@ -195,6 +197,8 @@
 .people-empty h3 { margin: 0; color: #484a42; font-family: Georgia, serif; font-size: 18px; font-weight: 400; }
 .people-empty p { margin: 7px 0 14px; color: #929287; font-size: 9px; }
 .people-empty .people-button-secondary { min-height: 32px; }
+.people-inline-empty { margin: 14px 0; color: #85867c; font-size: 8px; line-height: 1.6; }
+.people-data-error { margin: 18px 0 0; padding: 11px 13px; border: 1px solid #e8d9d2; border-radius: 4px; background: #f8f0ed; color: #8f6557; font-size: 9px; }
 .people-departments-view { margin-top: 23px; }
 .people-departments-view > .directory-heading { padding-bottom: 6px; }
 .departments-intro { margin: 8px 0 20px; color: #85867c; font-size: 9px; }
@@ -215,7 +219,7 @@
 .people-department-card .department-avatars > span { border-color: #fbfaf6; }
 .department-lead { display: flex; justify-content: space-between; gap: 10px; margin-top: 10px; color: #88897e; font-size: 7px; }
 .department-lead > span { font-size: 6px; letter-spacing: .8px; }
-.department-lead b { color: #5c5e54; font-size: 8px; font-weight: 500; }
+.department-lead b { max-width: 62%; color: #5c5e54; font-size: 8px; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
 .department-open-button { width: 100%; display: flex; align-items: center; justify-content: space-between; margin-top: 11px; padding: 8px 0 0; border: 0; border-top: 1px solid #efeee8; background: transparent; color: #737e68; cursor: pointer; font-size: 8px; }
 .department-open-button .people-icon { width: 13px; height: 13px; }
 .department-open-button:hover { color: #465d42; }

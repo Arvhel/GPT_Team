@@ -4,8 +4,9 @@
 
 - [Interactive job timeline wireframe](../wireframes/employee-job-timeline.html)
 - The standalone preview requires no Supabase connection and does not read or write application data.
-- The People dashboard profile also displays a local illustrative timeline. Open **People** and select Maya Chen to see the promotion and transfer example.
-- The example employee, career events, dates, and salary amount are fictional. The salary view control is only a static design-state demonstration, not authentication.
+- The People dashboard reads employees, departments, and job-history records from Supabase. It does not seed or display example people or history.
+- If Supabase is not configured, the dashboard shows an unconfigured empty state. Employees with no recorded job history show an empty history state.
+- Fictional content appears only in the standalone wireframe as a design illustration; it is not shown in the application UI.
 
 ## Design specification
 
@@ -23,7 +24,7 @@ The vertical timeline uses the existing People/HR profile visual language: warm 
 | Design area | Existing implementation reference | Notes |
 | --- | --- | --- |
 | Timeline rendering and empty/restricted states | [Employee job history component](../../app/employees/employee-job-history.tsx) | Existing component already handles view/manage permission, history records, and an empty state. This deliverable specifies the visual timeline presentation without replacing that component. |
-| People dashboard demo preview | [People dashboard](../../app/people/page.tsx), [People job timeline](../../app/people/people-job-timeline.tsx) | Selecting Maya Chen in the People directory opens a profile with illustrative local timeline entries. Other demo profiles show the empty state. No Supabase data is used. |
+| People dashboard integration | [People dashboard](../../app/people/page.tsx), [People dashboard data action](../../app/actions/people-dashboard.ts), [People job timeline](../../app/people/people-job-timeline.tsx) | The directory reads employee and department records from Supabase; the profile timeline reads that employee's authorized job-history records. No sample records are rendered. |
 | Effective-date ordering | [Job history actions](../../app/actions/employee-job-history.ts) | History is queried ascending by `effective_date`, then `created_at`. Keep this order for the oldest-to-newest presentation. |
 | Employee profile and salary | [Employee profile route](<../../app/employees/[id]/page.tsx>), [HR access rules](../../utils/supabase/hr-access.ts) | The profile requests salary only when `canViewSalary` allows it. Keep compensation separate from job-history records and retain the restricted state for unauthorized users. |
 | Current styling | [People styles](../../app/people/people.css), [HRM styles](../../app/hrm.css) | The People profile uses its existing modal palette and spacing; the standalone employee-history route retains its HRM styling. |

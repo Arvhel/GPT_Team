@@ -1,46 +1,58 @@
 "use client";
 
-import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import {
+  getPeopleDashboardData,
+  type PeopleDashboardDepartment,
+  type PeopleDashboardEmployee,
+  type PeopleDashboardJob,
+} from "@/app/actions/people-dashboard";
 import WorkspaceSidebar from "@/app/components/workspace-sidebar";
 import PeopleJobTimeline from "@/app/people/people-job-timeline";
 import "./people.css";
 import "../dashboard/dashboard-theme.css";
 
-type EmployeeStatus = "Full time" | "Part time" | "On leave";
-type Employee = {
-  id: number;
+type Employee = PeopleDashboardEmployee & {
   name: string;
-  email: string;
-  role: string;
-  department: string;
-  location: string;
-  status: EmployeeStatus;
-  startDate: string;
   color: string;
 };
-type Department = { id: number; name: string; lead: string; location: string; color: string };
-type EmployeeDraft = Omit<Employee, "id" | "color">;
+type Department = PeopleDashboardDepartment & { color: string };
+type DataState = "loading" | "ready" | "unconfigured" | "error";
 type PeopleView = "overview" | "employees" | "departments";
-type EmployeeModal = "add" | "edit" | null;
-
-const initialDepartments: Department[] = [
-  { id: 1, name: "Design", lead: "Maya Chen", location: "Brooklyn, NY", color: "lilac" },
-  { id: 2, name: "Engineering", lead: "Theo Brooks", location: "Remote", color: "sage" },
-  { id: 3, name: "People & culture", lead: "Jordan Lee", location: "Brooklyn, NY", color: "peach" },
-  { id: 4, name: "Marketing", lead: "Sam Rivera", location: "Austin, TX", color: "butter" },
-];
-
-const initialEmployees: Employee[] = [
-  { id: 1, name: "Maya Chen", email: "maya@hope.studio", role: "Design lead", department: "Design", location: "Brooklyn, NY", status: "Full time", startDate: "2022-03-14", color: "lilac" },
-  { id: 2, name: "Theo Brooks", email: "theo@hope.studio", role: "Senior engineer", department: "Engineering", location: "Remote", status: "Full time", startDate: "2021-08-02", color: "sage" },
-  { id: 3, name: "Jordan Lee", email: "jordan@hope.studio", role: "People partner", department: "People & culture", location: "Brooklyn, NY", status: "Full time", startDate: "2023-01-09", color: "peach" },
-  { id: 4, name: "Sam Rivera", email: "sam@hope.studio", role: "Brand designer", department: "Design", location: "Austin, TX", status: "Part time", startDate: "2024-05-20", color: "butter" },
-  { id: 5, name: "Alex Morgan", email: "alex@hope.studio", role: "Product manager", department: "Engineering", location: "Remote", status: "Full time", startDate: "2022-11-07", color: "blue" },
-  { id: 6, name: "Nina Patel", email: "nina@hope.studio", role: "Marketing manager", department: "Marketing", location: "Austin, TX", status: "On leave", startDate: "2023-07-17", color: "rose" },
-  { id: 7, name: "Owen Park", email: "owen@hope.studio", role: "Frontend engineer", department: "Engineering", location: "Remote", status: "Full time", startDate: "2024-02-05", color: "mint" },
-];
 
 const avatarColors = ["lilac", "sage", "peach", "butter", "blue", "rose", "mint"];
+
+function getEmployeeName(employee: PeopleDashboardEmployee) {
+  return (
+    [employee.first_name, employee.last_name].filter(Boolean).join(" ") ||
+    employee.email ||
+    employee.employee_code ||
+    "Name not recorded"
+  );
+}
+
+function formatLabel(value: string) {
+  return value
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function getEmployeeStatus(employee: Employee) {
+  return employee.status === "archived"
+    ? "Archived"
+    : formatLabel(employee.employment_status);
+}
+
+function getEmptyPeopleMessage(state: DataState) {
+  if (state === "loading") return "Loading employee records…";
+  if (state === "unconfigured") {
+    return "Supabase is not configured. No sample people are shown.";
+  }
+  if (state === "error") return "Employee records could not be loaded.";
+  return "No employee records have been added yet.";
+}
 
 function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
@@ -70,160 +82,123 @@ function Initials({ name, color, size = "" }: { name: string; color: string; siz
   return <span className={`people-avatar avatar-${color} ${size ? `avatar-${size}` : ""}`} aria-hidden="true">{initials}</span>;
 }
 
-function EmployeeForm({ employee, departments, onClose, onSave }: {
-  employee: Employee | null;
+function EmployeeProfile({
+  employee,
+  jobs,
+  departments,
+  canManageEmployees,
+  onClose,
+}: {
+  employee: Employee;
+  jobs: PeopleDashboardJob[];
   departments: Department[];
+  canManageEmployees: boolean;
   onClose: () => void;
-  onSave: (draft: EmployeeDraft) => void;
 }) {
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    onSave({
-      name: String(data.get("name")).trim(),
-      email: String(data.get("email")).trim(),
-      role: String(data.get("role")).trim(),
-      department: String(data.get("department")),
-      location: String(data.get("location")).trim(),
-      status: String(data.get("status")) as EmployeeStatus,
-      startDate: String(data.get("startDate")),
-    });
-  }
-  return (
-    <div className="people-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="people-modal" role="dialog" aria-modal="true" aria-labelledby="employee-form-title">
-        <button className="people-modal-close" type="button" onClick={onClose} aria-label="Close form"><Icon name="close" /></button>
-        <span className="people-eyebrow">{employee ? "A LITTLE PROFILE TUNE-UP" : "SOMEONE NEW, GOOD THINGS AHEAD"}</span>
-        <h2 id="employee-form-title">{employee ? "Edit teammate" : "Welcome someone in"}</h2>
-        <p>Keep the people details in one thoughtful place.</p>
-        <form className="people-form" onSubmit={submit}>
-          <div className="people-form-row">
-            <label>Full name<input name="name" placeholder="e.g. Maya Chen" defaultValue={employee?.name} required maxLength={70} /></label>
-            <label>Work email<input name="email" type="email" placeholder="name@hope.studio" defaultValue={employee?.email} required maxLength={120} /></label>
-          </div>
-          <label>Role or title<input name="role" placeholder="e.g. Design lead" defaultValue={employee?.role} required maxLength={80} /></label>
-          <div className="people-form-row">
-            <label>Department<select name="department" defaultValue={employee?.department ?? departments[0]?.name} required>{departments.map((department) => <option key={department.id}>{department.name}</option>)}</select></label>
-            <label>Work location<input name="location" placeholder="e.g. Brooklyn, NY" defaultValue={employee?.location} required maxLength={70} /></label>
-          </div>
-          <div className="people-form-row">
-            <label>Employment status<select name="status" defaultValue={employee?.status ?? "Full time"}><option>Full time</option><option>Part time</option><option>On leave</option></select></label>
-            <label>Start date<input name="startDate" type="date" defaultValue={employee?.startDate ?? new Date().toISOString().slice(0, 10)} required /></label>
-          </div>
-          <div className="people-form-actions"><button type="button" className="people-button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="people-button-primary">{employee ? "Save changes" : "Add teammate"}<Icon name="arrow" /></button></div>
-        </form>
-      </section>
-    </div>
+  const started = new Date(`${employee.hire_date}T00:00:00`).toLocaleDateString(
+    "en-US",
+    { month: "long", day: "numeric", year: "numeric" },
   );
-}
-
-function DepartmentForm({ department, onClose, onSave }: {
-  department: Department | null;
-  onClose: () => void;
-  onSave: (draft: Omit<Department, "id" | "color">) => void;
-}) {
-  function submit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const data = new FormData(event.currentTarget);
-    onSave({ name: String(data.get("name")).trim(), lead: String(data.get("lead")).trim(), location: String(data.get("location")).trim() });
-  }
-  return (
-    <div className="people-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
-      <section className="people-modal people-department-modal" role="dialog" aria-modal="true" aria-labelledby="department-form-title">
-        <button className="people-modal-close" type="button" onClick={onClose} aria-label="Close form"><Icon name="close" /></button>
-        <span className="people-eyebrow">MAKE ROOM FOR GOOD WORK</span>
-        <h2 id="department-form-title">{department ? "Edit department" : "A new corner of the team"}</h2>
-        <p>Give this group a name, a lead, and a place to call home.</p>
-        <form className="people-form" onSubmit={submit}>
-          <label>Department name<input name="name" placeholder="e.g. Customer success" defaultValue={department?.name} required maxLength={60} /></label>
-          <label>Department lead<input name="lead" placeholder="e.g. Jordan Lee" defaultValue={department?.lead} required maxLength={70} /></label>
-          <label>Primary location<input name="location" placeholder="e.g. Brooklyn, NY or Remote" defaultValue={department?.location} required maxLength={70} /></label>
-          <div className="people-form-actions"><button type="button" className="people-button-secondary" onClick={onClose}>Cancel</button><button type="submit" className="people-button-primary">{department ? "Save department" : "Create department"}<Icon name="arrow" /></button></div>
-        </form>
-      </section>
-    </div>
-  );
-}
-
-function EmployeeProfile({ employee, onClose, onEdit }: { employee: Employee; onClose: () => void; onEdit: () => void }) {
-  const started = new Date(`${employee.startDate}T00:00:00`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  const status = getEmployeeStatus(employee);
   return (
     <div className="people-modal-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose(); }}>
       <section className="people-modal people-profile-modal" role="dialog" aria-modal="true" aria-labelledby="employee-profile-title">
         <button className="people-modal-close" type="button" onClick={onClose} aria-label="Close profile"><Icon name="close" /></button>
         <div className="profile-cover"><span>GOOD WORK, GROWING TOGETHER</span><i>✳</i></div>
-        <div className="profile-identity"><Initials name={employee.name} color={employee.color} size="large" /><span className={`people-status status-${employee.status.toLowerCase().replace(" ", "-")}`}><i />{employee.status}</span></div>
+        <div className="profile-identity"><Initials name={employee.name} color={employee.color} size="large" /><span className={`people-status status-${status.toLowerCase().replace(" ", "-")}`}><i />{status}</span></div>
         <h2 id="employee-profile-title">{employee.name}</h2>
-        <p className="profile-role">{employee.role} <span>·</span> {employee.department}</p>
-        <a className="profile-email" href={`mailto:${employee.email}`}><Icon name="mail" />{employee.email}</a>
+        <p className="profile-role">{employee.position ?? "Role not recorded"} <span>·</span> {employee.department_name ?? "Department not assigned"}</p>
+        {employee.email ? <a className="profile-email" href={`mailto:${employee.email}`}><Icon name="mail" />{employee.email}</a> : <p className="profile-email"><Icon name="mail" />Work email not recorded</p>}
         <div className="profile-details-grid">
-          <span><i><Icon name="pin" /></i><small>LOCATION</small><b>{employee.location}</b></span>
+          <span><i><Icon name="pin" /></i><small>LOCATION</small><b>Not recorded</b></span>
           <span><i><Icon name="calendar" /></i><small>STARTED HERE</small><b>{started}</b></span>
-          <span><i><Icon name="people" /></i><small>TEAM</small><b>{employee.department}</b></span>
-          <span><i><Icon name="spark" /></i><small>WORK STYLE</small><b>{employee.status}</b></span>
+          <span><i><Icon name="people" /></i><small>TEAM</small><b>{employee.department_name ?? "Not assigned"}</b></span>
+          <span><i><Icon name="spark" /></i><small>WORK STYLE</small><b>{formatLabel(employee.employment_type)}</b></span>
         </div>
-        <PeopleJobTimeline employeeId={employee.id} />
-        <button className="people-button-primary profile-edit-button" type="button" onClick={onEdit}>Edit teammate<Icon name="arrow" /></button>
+        <PeopleJobTimeline
+          employeeId={employee.id}
+          jobs={jobs}
+          departments={departments}
+        />
+        {canManageEmployees && (
+          <Link
+            className="people-button-primary profile-edit-button"
+            href={`/employees/${employee.id}/edit`}
+          >
+            Edit teammate<Icon name="arrow" />
+          </Link>
+        )}
       </section>
     </div>
   );
 }
 
 export default function PeoplePage() {
-  const [employees, setEmployees] = useState(initialEmployees);
-  const [departments, setDepartments] = useState(initialDepartments);
+  const [employees, setEmployees] = useState<Employee[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [jobs, setJobs] = useState<PeopleDashboardJob[]>([]);
+  const [canManageEmployees, setCanManageEmployees] = useState(false);
+  const [dataState, setDataState] = useState<DataState>("loading");
   const [view, setView] = useState<PeopleView>("overview");
   const [query, setQuery] = useState("");
   const [departmentFilter, setDepartmentFilter] = useState("All departments");
   const [statusFilter, setStatusFilter] = useState("All statuses");
-  const [employeeModal, setEmployeeModal] = useState<EmployeeModal>(null);
-  const [editingEmployee, setEditingEmployee] = useState<Employee | null>(null);
   const [selectedEmployee, setSelectedEmployee] = useState<Employee | null>(null);
-  const [departmentModal, setDepartmentModal] = useState(false);
-  const [editingDepartment, setEditingDepartment] = useState<Department | null>(null);
-  const [notice, setNotice] = useState("");
+  const [loadError, setLoadError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+
+    getPeopleDashboardData()
+      .then((result) => {
+        if (!active) return;
+        if (result.status === "unconfigured") {
+          setDataState("unconfigured");
+          return;
+        }
+
+        setEmployees(
+          result.employees.map((employee, index) => ({
+            ...employee,
+            name: getEmployeeName(employee),
+            color: avatarColors[index % avatarColors.length],
+          })),
+        );
+        setDepartments(
+          result.departments.map((department, index) => ({
+            ...department,
+            color: avatarColors[index % avatarColors.length],
+          })),
+        );
+        setJobs(result.jobs);
+        setCanManageEmployees(result.canManageEmployees);
+        setDataState("ready");
+      })
+      .catch((error: unknown) => {
+        console.error("[people] Supabase records could not be loaded.", error);
+        if (!active) return;
+        setLoadError("Supabase employee records could not be loaded.");
+        setDataState("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const visibleEmployees = useMemo(() => employees.filter((employee) => {
-    const matchesQuery = `${employee.name} ${employee.email} ${employee.role}`.toLowerCase().includes(query.toLowerCase());
-    const matchesDepartment = departmentFilter === "All departments" || employee.department === departmentFilter;
-    const matchesStatus = statusFilter === "All statuses" || employee.status === statusFilter;
+    const matchesQuery = `${employee.name} ${employee.email ?? ""} ${employee.position ?? ""}`.toLowerCase().includes(query.toLowerCase());
+    const matchesDepartment = departmentFilter === "All departments" || employee.department_name === departmentFilter;
+    const matchesStatus = statusFilter === "All statuses" || getEmployeeStatus(employee) === statusFilter;
     return matchesQuery && matchesDepartment && matchesStatus;
   }), [employees, query, departmentFilter, statusFilter]);
-  const activeCount = employees.filter((employee) => employee.status !== "On leave").length;
-  const remoteCount = employees.filter((employee) => employee.location.toLowerCase() === "remote").length;
-
-  function showNotice(message: string) {
-    setNotice(message);
-    window.setTimeout(() => setNotice(""), 3000);
-  }
-  function saveEmployee(draft: EmployeeDraft) {
-    if (editingEmployee) {
-      setEmployees((current) => current.map((employee) => employee.id === editingEmployee.id ? { ...employee, ...draft } : employee));
-      setSelectedEmployee(null);
-      showNotice(`${draft.name}'s profile has been updated.`);
-    } else {
-      const newEmployee = { ...draft, id: Math.max(0, ...employees.map((employee) => employee.id)) + 1, color: avatarColors[employees.length % avatarColors.length] };
-      setEmployees((current) => [newEmployee, ...current]);
-      showNotice(`${draft.name} has been added to the team.`);
-    }
-    setEmployeeModal(null);
-    setEditingEmployee(null);
-  }
-  function saveDepartment(draft: Omit<Department, "id" | "color">) {
-    if (editingDepartment) {
-      setDepartments((current) => current.map((department) => department.id === editingDepartment.id ? { ...department, ...draft } : department));
-      if (editingDepartment.name !== draft.name) {
-        setEmployees((current) => current.map((employee) => employee.department === editingDepartment.name ? { ...employee, department: draft.name } : employee));
-        setDepartmentFilter((current) => current === editingDepartment.name ? draft.name : current);
-      }
-      showNotice(`${draft.name} has been updated.`);
-    } else {
-      setDepartments((current) => [...current, { ...draft, id: Math.max(0, ...current.map((department) => department.id)) + 1, color: avatarColors[current.length % avatarColors.length] }]);
-      showNotice(`${draft.name} is ready for its team.`);
-    }
-    setDepartmentModal(false);
-    setEditingDepartment(null);
-  }
+  const activeCount = employees.filter(
+    (employee) =>
+      employee.status === "active" &&
+      employee.employment_status === "active",
+  ).length;
+  const displayCount = (value: number) =>
+    dataState === "ready" ? value.toString().padStart(2, "0") : "—";
 
   const views: { id: PeopleView; label: string }[] = [
     { id: "overview", label: "Overview" },
@@ -233,33 +208,44 @@ export default function PeoplePage() {
 
   return (
     <main className="people-app">
-      <WorkspaceSidebar active="people" peopleCount={employees.length} />
+      <WorkspaceSidebar
+        active="people"
+        peopleCount={dataState === "ready" ? employees.length : undefined}
+      />
 
       <section className="people-main">
         <div className="people-content">
           <div className="people-welcome">
             <div><span className="people-eyebrow">A THOUGHTFUL VIEW OF YOUR TEAM</span><h1>People & culture<span>.</span></h1><p>Take care of the people who make the good work happen.</p></div>
-            <div className="people-welcome-actions"><span className="team-together-note"><Icon name="heart" />Made for people, always</span><button className="people-button-primary" type="button" onClick={() => { setEditingEmployee(null); setEmployeeModal("add"); }}><Icon name="plus" />Add teammate</button></div>
+            <div className="people-welcome-actions"><span className="team-together-note"><Icon name="heart" />Made for people, always</span>{canManageEmployees && <Link className="people-button-primary" href="/employees/new"><Icon name="plus" />Add teammate</Link>}</div>
           </div>
 
           <nav className="people-view-tabs" aria-label="People workspace pages">
-            {views.map((item) => <button key={item.id} type="button" className={view === item.id ? "selected" : ""} onClick={() => setView(item.id)} aria-current={view === item.id ? "page" : undefined}>{item.label}{item.id === "employees" && <span>{employees.length}</span>}</button>)}
+            {views.map((item) => <button key={item.id} type="button" className={view === item.id ? "selected" : ""} onClick={() => setView(item.id)} aria-current={view === item.id ? "page" : undefined}>{item.label}{item.id === "employees" && <span>{displayCount(employees.length)}</span>}</button>)}
             <span className="people-tab-caption">A little more in sync <i>✳</i></span>
           </nav>
+          {dataState === "error" && <p className="people-data-error" role="alert">{loadError}</p>}
 
           {view === "overview" && (
             <>
               <section className="people-stats" aria-label="Team overview">
-                <article className="people-stat-card people-stat-headcount"><div><span>OUR PEOPLE</span><i><Icon name="people" /></i></div><strong>{employees.length.toString().padStart(2, "0")}</strong><small>Good humans, one team</small><span className="stat-decoration">P</span></article>
-                <article className="people-stat-card"><div><span>HERE & GROWING</span><i><Icon name="spark" /></i></div><strong>{activeCount.toString().padStart(2, "0")}</strong><small><i className="stat-dot stat-dot-green" />Active teammates</small></article>
-                <article className="people-stat-card"><div><span>OUR LITTLE CORNERS</span><i><Icon name="grid" /></i></div><strong>{departments.length.toString().padStart(2, "0")}</strong><small>Connected departments</small></article>
-                <article className="people-stat-card people-stat-remote"><div><span>WORKING FROM EVERYWHERE</span><i><Icon name="pin" /></i></div><strong>{remoteCount.toString().padStart(2, "0")}</strong><small>Remote teammates</small><span className="remote-orbit" aria-hidden="true">⌁</span></article>
+                <article className="people-stat-card people-stat-headcount"><div><span>OUR PEOPLE</span><i><Icon name="people" /></i></div><strong>{displayCount(employees.length)}</strong><small>Good humans, one team</small><span className="stat-decoration">P</span></article>
+                <article className="people-stat-card"><div><span>HERE & GROWING</span><i><Icon name="spark" /></i></div><strong>{displayCount(activeCount)}</strong><small><i className="stat-dot stat-dot-green" />Active teammates</small></article>
+                <article className="people-stat-card"><div><span>OUR LITTLE CORNERS</span><i><Icon name="grid" /></i></div><strong>{displayCount(departments.length)}</strong><small>Connected departments</small></article>
+                <article className="people-stat-card people-stat-remote"><div><span>LOCATION INFO</span><i><Icon name="pin" /></i></div><strong>—</strong><small>Not stored in employee records</small><span className="remote-orbit" aria-hidden="true">⌁</span></article>
               </section>
 
               <div className="people-overview-grid">
                 <section className="people-team-panel" aria-labelledby="team-panel-title">
-                  <div className="people-panel-heading"><div><span className="people-eyebrow">THE PEOPLE BEHIND THE GOOD WORK</span><h2 id="team-panel-title">Meet the team <span>{employees.length}</span></h2></div><button type="button" className="people-text-link" onClick={() => setView("employees")}>Everyone <Icon name="arrow" /></button></div>
-                  <div className="people-mini-list">{employees.slice(0, 5).map((employee) => <button className="people-mini-row" type="button" key={employee.id} onClick={() => setSelectedEmployee(employee)}><Initials name={employee.name} color={employee.color} /><span className="people-mini-identity"><b>{employee.name}</b><small>{employee.role}</small></span><span className="people-mini-department">{employee.department}</span><span className={`people-presence ${employee.status === "On leave" ? "presence-away" : ""}`} title={employee.status} /></button>)}</div>
+                  <div className="people-panel-heading"><div><span className="people-eyebrow">THE PEOPLE BEHIND THE GOOD WORK</span><h2 id="team-panel-title">Meet the team <span>{displayCount(employees.length)}</span></h2></div><button type="button" className="people-text-link" onClick={() => setView("employees")}>Everyone <Icon name="arrow" /></button></div>
+                  <div className="people-mini-list">
+                    {employees.length === 0 ? (
+                      <p className="people-inline-empty" role={dataState === "error" ? "alert" : "status"}>{getEmptyPeopleMessage(dataState)}</p>
+                    ) : employees.slice(0, 5).map((employee) => {
+                      const status = getEmployeeStatus(employee);
+                      return <button className="people-mini-row" type="button" key={employee.id} onClick={() => setSelectedEmployee(employee)}><Initials name={employee.name} color={employee.color} /><span className="people-mini-identity"><b>{employee.name}</b><small>{employee.position ?? "Role not recorded"}</small></span><span className="people-mini-department">{employee.department_name ?? "Not assigned"}</span><span className={`people-presence ${employee.employment_status === "on_leave" || employee.status === "archived" ? "presence-away" : ""}`} title={status} /></button>;
+                    })}
+                  </div>
                   <button className="people-view-everyone" type="button" onClick={() => setView("employees")}>A closer look at everyone <Icon name="arrow" /></button>
                 </section>
 
@@ -268,37 +254,40 @@ export default function PeoplePage() {
                     <span className="people-note-eyebrow">A MOMENT TO NOTICE</span><i className="people-note-flower">✳</i>
                     <h2>Good work<br /><em>grows together.</em></h2>
                     <p>Every point of view makes this team a little stronger.</p>
-                    <div className="people-note-avatars">{employees.slice(0, 5).map((employee) => <Initials key={employee.id} name={employee.name} color={employee.color} />)}<span>+{Math.max(0, employees.length - 5)}</span></div>
+                    {employees.length > 0 && <div className="people-note-avatars">{employees.slice(0, 5).map((employee) => <Initials key={employee.id} name={employee.name} color={employee.color} />)}{employees.length > 5 && <span>+{employees.length - 5}</span>}</div>}
                     <span className="people-note-footer">ONE TEAM, MANY GOOD IDEAS</span>
                   </section>
-                  <section className="people-upcoming-card"><div className="people-upcoming-icon"><Icon name="calendar" /></div><div><span className="people-eyebrow">COMING UP NEXT</span><h3>Team check-in</h3><p><Icon name="clock" /> Thursday, 10:30 am <span>·</span> Studio room</p></div><button type="button" aria-label="View all team events" onClick={() => showNotice("You’re all caught up on team moments.")}><Icon name="arrow" /></button></section>
+                  <section className="people-upcoming-card"><div className="people-upcoming-icon"><Icon name="calendar" /></div><div><span className="people-eyebrow">COMING UP NEXT</span><h3>No events scheduled</h3><p>No team events are available.</p></div></section>
                 </aside>
               </div>
 
               <section className="people-department-strip">
                 <div className="people-department-strip-heading"><div><span className="people-eyebrow">GOOD WORK, DIFFERENT CORNERS</span><h2>Our departments</h2></div><button type="button" className="people-text-link" onClick={() => setView("departments")}>Explore teams <Icon name="arrow" /></button></div>
-                <div className="people-department-chips">{departments.map((department) => <button key={department.id} type="button" className="people-department-chip" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}><span className={`department-chip-icon chip-${department.color}`}><Icon name="spark" /></span><span><b>{department.name}</b><small>{employees.filter((employee) => employee.department === department.name).length} teammates</small></span><Icon name="arrow" /></button>)}</div>
+                {departments.length === 0 ? <p className="people-inline-empty">{dataState === "ready" ? "No department records have been added yet." : getEmptyPeopleMessage(dataState)}</p> : <div className="people-department-chips">{departments.map((department) => <button key={department.id} type="button" className="people-department-chip" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}><span className={`department-chip-icon chip-${department.color}`}><Icon name="spark" /></span><span><b>{department.name}</b><small>{employees.filter((employee) => employee.department_name === department.name).length} teammates</small></span><Icon name="arrow" /></button>)}</div>}
               </section>
             </>
           )}
 
           {view === "employees" && (
             <section className="people-directory" aria-labelledby="directory-title">
-              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">EVERY PERSON, RIGHT WHERE THEY BELONG</span><h2 id="directory-title">The team directory <span>{visibleEmployees.length}</span></h2></div><button type="button" className="people-button-secondary" onClick={() => { setEditingEmployee(null); setEmployeeModal("add"); }}><Icon name="plus" />Add teammate</button></div>
+              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">EVERY PERSON, RIGHT WHERE THEY BELONG</span><h2 id="directory-title">The team directory <span>{displayCount(visibleEmployees.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-secondary" href="/employees/new"><Icon name="plus" />Add teammate</Link>}</div>
               <div className="people-directory-toolbar">
                 <label className="people-search"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Find a teammate, role, or email" aria-label="Search teammates" />{query && <button type="button" onClick={() => setQuery("")} aria-label="Clear search"><Icon name="close" /></button>}</label>
                 <label className="people-filter"><span className="sr-only">Filter by department</span><select value={departmentFilter} onChange={(event) => setDepartmentFilter(event.target.value)}><option>All departments</option>{departments.map((department) => <option key={department.id}>{department.name}</option>)}</select><Icon name="down" /></label>
-                <label className="people-filter"><span className="sr-only">Filter by employment status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All statuses</option><option>Full time</option><option>Part time</option><option>On leave</option></select><Icon name="down" /></label>
+                <label className="people-filter"><span className="sr-only">Filter by employment status</span><select value={statusFilter} onChange={(event) => setStatusFilter(event.target.value)}><option>All statuses</option>{Array.from(new Set(employees.map(getEmployeeStatus))).map((status) => <option key={status}>{status}</option>)}</select><Icon name="down" /></label>
               </div>
               <div className="people-directory-table-wrap">
-                {visibleEmployees.length === 0 ? <div className="people-empty"><span><Icon name="people" /></span><h3>No one by that name just yet.</h3><p>Try a different search or clear your filters.</p><button className="people-button-secondary" type="button" onClick={() => { setQuery(""); setDepartmentFilter("All departments"); setStatusFilter("All statuses"); }}>Clear filters</button></div> : (
+                {visibleEmployees.length === 0 ? <div className="people-empty"><span><Icon name="people" /></span><h3>{employees.length === 0 || dataState !== "ready" ? "No employee records to show." : "No employees match these filters."}</h3><p>{employees.length === 0 || dataState !== "ready" ? getEmptyPeopleMessage(dataState) : "Try a different search or clear your filters."}</p>{employees.length > 0 && <button className="people-button-secondary" type="button" onClick={() => { setQuery(""); setDepartmentFilter("All departments"); setStatusFilter("All statuses"); }}>Clear filters</button>}</div> : (
                   <table className="people-table"><thead><tr><th scope="col">TEAMMATE</th><th scope="col">ROLE</th><th scope="col">DEPARTMENT</th><th scope="col">LOCATION</th><th scope="col">STATUS</th><th scope="col"><span className="sr-only">Actions</span></th></tr></thead>
-                    <tbody>{visibleEmployees.map((employee) => <tr key={employee.id}>
-                      <td><button className="people-table-person" type="button" onClick={() => setSelectedEmployee(employee)}><Initials name={employee.name} color={employee.color} /><span><b>{employee.name}</b><small>{employee.email}</small></span></button></td>
-                      <td>{employee.role}</td><td><span className="people-table-department">{employee.department}</span></td><td><span className="people-location"><Icon name="pin" />{employee.location}</span></td>
-                      <td><span className={`people-status status-${employee.status.toLowerCase().replace(" ", "-")}`}><i />{employee.status}</span></td>
-                      <td><button className="people-row-action" type="button" aria-label={`Edit ${employee.name}`} onClick={() => { setEditingEmployee(employee); setEmployeeModal("edit"); }}><Icon name="dots" /></button></td>
-                    </tr>)}</tbody>
+                    <tbody>{visibleEmployees.map((employee) => {
+                      const status = getEmployeeStatus(employee);
+                      return <tr key={employee.id}>
+                        <td><button className="people-table-person" type="button" onClick={() => setSelectedEmployee(employee)}><Initials name={employee.name} color={employee.color} /><span><b>{employee.name}</b><small>{employee.email ?? "Work email not recorded"}</small></span></button></td>
+                        <td>{employee.position ?? "Role not recorded"}</td><td><span className="people-table-department">{employee.department_name ?? "Not assigned"}</span></td><td><span className="people-location"><Icon name="pin" />Not recorded</span></td>
+                        <td><span className={`people-status status-${status.toLowerCase().replace(" ", "-")}`}><i />{status}</span></td>
+                        <td>{canManageEmployees && <Link className="people-row-action" href={`/employees/${employee.id}/edit`} aria-label={`Edit ${employee.name}`}><Icon name="dots" /></Link>}</td>
+                      </tr>;
+                    })}</tbody>
                   </table>
                 )}
               </div>
@@ -308,20 +297,23 @@ export default function PeoplePage() {
 
           {view === "departments" && (
             <section className="people-departments-view">
-              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{departments.length}</span></h2></div><button type="button" className="people-button-primary" onClick={() => { setEditingDepartment(null); setDepartmentModal(true); }}><Icon name="plus" />Add department</button></div>
+              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{displayCount(departments.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-primary" href="/departments"><Icon name="plus" />Manage departments</Link>}</div>
               <p className="departments-intro">Every department brings its own point of view. Together, they make the whole thing work.</p>
-              <div className="people-department-cards">{departments.map((department) => {
-                const members = employees.filter((employee) => employee.department === department.name);
-                const lead = employees.find((employee) => employee.name === department.lead);
-                return <article className={`people-department-card department-${department.color}`} key={department.id}>
-                  <div className="department-card-head"><span className={`department-icon icon-${department.color}`}><Icon name="spark" /></span><button className="people-row-action" type="button" aria-label={`Edit ${department.name}`} onClick={() => { setEditingDepartment(department); setDepartmentModal(true); }}><Icon name="dots" /></button></div>
-                  <span className="people-eyebrow">DEPARTMENT {String(department.id).padStart(2, "0")}</span><h3>{department.name}</h3>
-                  <p className="department-location"><Icon name="pin" />{department.location}</p>
-                  <div className="department-card-foot"><div className="department-avatars">{members.slice(0, 4).map((employee) => <Initials key={employee.id} name={employee.name} color={employee.color} />)}{members.length > 4 && <span>+{members.length - 4}</span>}</div><span>{members.length} {members.length === 1 ? "teammate" : "teammates"}</span></div>
-                  <div className="department-lead"><span>TEAM LEAD</span><b>{lead?.name ?? department.lead}</b></div>
-                  <button className="department-open-button" type="button" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}>Meet this team <Icon name="arrow" /></button>
-                </article>;
-              })}</div>
+              {departments.length === 0 ? (
+                <div className="people-empty"><span><Icon name="grid" /></span><h3>No department records to show.</h3><p>{dataState === "ready" ? "Departments from Supabase will appear here once they have been added." : getEmptyPeopleMessage(dataState)}</p></div>
+              ) : (
+                <div className="people-department-cards">{departments.map((department) => {
+                  const members = employees.filter((employee) => employee.department_name === department.name);
+                  return <article className={`people-department-card department-${department.color}`} key={department.id}>
+                    <div className="department-card-head"><span className={`department-icon icon-${department.color}`}><Icon name="spark" /></span>{canManageEmployees && <Link className="people-row-action" href="/departments" aria-label={`Manage ${department.name}`}><Icon name="dots" /></Link>}</div>
+                    <span className="people-eyebrow">DEPARTMENT</span><h3>{department.name}</h3>
+                    <p className="department-location"><Icon name="pin" />Location not recorded</p>
+                    <div className="department-card-foot"><div className="department-avatars">{members.slice(0, 4).map((employee) => <Initials key={employee.id} name={employee.name} color={employee.color} />)}{members.length > 4 && <span>+{members.length - 4}</span>}</div><span>{members.length} {members.length === 1 ? "teammate" : "teammates"}</span></div>
+                    <div className="department-lead"><span>DESCRIPTION</span><b>{department.description ?? "Not recorded"}</b></div>
+                    <button className="department-open-button" type="button" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}>Meet this team <Icon name="arrow" /></button>
+                  </article>;
+                })}</div>
+              )}
               <div className="people-department-footnote"><Icon name="heart" /><span>Good teams are built on good conversations. Make space for one this week.</span></div>
             </section>
           )}
@@ -329,10 +321,7 @@ export default function PeoplePage() {
           <footer className="people-footer"><span>HOPE, INC. &nbsp;·&nbsp; MADE FOR THE WAY TEAMS REALLY WORK</span><a href="/">A little more in sync <Icon name="leaf" /></a></footer>
         </div>
       </section>
-      {notice && <div className="people-toast" role="status"><span>✓</span>{notice}</div>}
-      {employeeModal && <EmployeeForm employee={editingEmployee} departments={departments} onClose={() => { setEmployeeModal(null); setEditingEmployee(null); }} onSave={saveEmployee} />}
-      {departmentModal && <DepartmentForm department={editingDepartment} onClose={() => { setDepartmentModal(false); setEditingDepartment(null); }} onSave={saveDepartment} />}
-      {selectedEmployee && <EmployeeProfile employee={employees.find((employee) => employee.id === selectedEmployee.id) ?? selectedEmployee} onClose={() => setSelectedEmployee(null)} onEdit={() => { setEditingEmployee(selectedEmployee); setSelectedEmployee(null); setEmployeeModal("edit"); }} />}
+      {selectedEmployee && <EmployeeProfile employee={employees.find((employee) => employee.id === selectedEmployee.id) ?? selectedEmployee} jobs={jobs} departments={departments} canManageEmployees={canManageEmployees} onClose={() => setSelectedEmployee(null)} />}
     </main>
   );
 }
