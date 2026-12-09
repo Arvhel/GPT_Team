@@ -63,6 +63,9 @@ export default async function EmployeesPage({
           <p className="intro">Manage employee profiles and assignments.</p>
         </div>
         <div className="hrm-actions">
+          <Link className="link-button secondary-button" href="/jobs">
+            Jobs
+          </Link>
           <Link className="link-button secondary-button" href="/departments">
             Departments
           </Link>

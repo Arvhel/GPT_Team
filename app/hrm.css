@@ -20,6 +20,13 @@
   margin-bottom: 0;
 }
 
+.hrm-module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
 .hrm-page > .form-message {
   margin: 0 0 1rem;
   padding: 0.75rem 1rem;
@@ -221,6 +228,24 @@
   margin: 2rem 0 0.75rem;
 }
 
+.hrm-job-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 2rem 0 0.75rem;
+}
+
+.hrm-job-list-heading h2,
+.hrm-job-list-heading p {
+  margin: 0;
+}
+
+.hrm-job-list-heading p {
+  margin-top: 0.25rem;
+  color: #68766d;
+  font-size: 0.9rem;
+}
+
 .hrm-department-list-heading h2,
 .hrm-department-list-heading p {
   margin: 0;
@@ -239,6 +264,13 @@
   gap: 0.75rem;
 }
 
+.hrm-job-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
 .hrm-actions-column {
   width: 10rem;
 }
@@ -249,6 +281,37 @@
   cursor: pointer;
   font-weight: 600;
   list-style: none;
+}
+
+.hrm-job-create h2 {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-job-edit > summary {
+  width: fit-content;
+  color: #245c3a;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.hrm-job-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hrm-job-edit[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-job-edit-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: min(36rem, 70vw);
+  margin: 0 0 1rem;
+  padding: 1rem;
+}
+
+.hrm-job-edit-form .hrm-form-grid {
+  grid-column: 1 / -1;
 }
 
 .hrm-department-edit > summary::-webkit-details-marker {
@@ -555,6 +618,10 @@
   }
 
   .hrm-department-edit-form {
+    min-width: 0;
+  }
+
+  .hrm-job-edit-form {
     min-width: 0;
   }
 

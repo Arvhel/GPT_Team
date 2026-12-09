@@ -96,10 +96,19 @@ type DepartmentRow = {
   updated_at: string;
 };
 
+export type JobRow = {
+  id: string;
+  title: string;
+  description: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type EmployeeRow = {
   id: string;
   profile_id: string | null;
   department_id: string | null;
+  job_id: string | null;
   employee_code: string | null;
   job_title: string;
   employment_type: "full_time" | "part_time" | "contractor" | "intern";
@@ -167,12 +176,25 @@ export type Database = {
         Update: Partial<DepartmentRow>;
         Relationships: [];
       };
+      jobs: {
+        Row: JobRow;
+        Insert: {
+          id?: string;
+          title: string;
+          description?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<JobRow>;
+        Relationships: [];
+      };
       employees: {
         Row: EmployeeRow;
         Insert: {
           id?: string;
           profile_id?: string | null;
           department_id: string;
+          job_id?: string | null;
           employee_code?: string | null;
           job_title: string;
           employment_type?: EmployeeRow["employment_type"];
@@ -196,6 +218,13 @@ export type Database = {
             columns: ["department_id"];
             isOneToOne: false;
             referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employees_job_id_fkey";
+            columns: ["job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
             referencedColumns: ["id"];
           },
         ];

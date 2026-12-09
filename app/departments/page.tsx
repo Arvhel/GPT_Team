@@ -51,9 +51,14 @@ export default async function DepartmentsPage({
 
   return (
     <main className="hrm-page">
-      <Link className="hrm-back-link back-link" href="/employees">
-        ← All employees
-      </Link>
+      <div className="hrm-module-links">
+        <Link className="hrm-back-link back-link" href="/employees">
+          ← All employees
+        </Link>
+        <Link className="hrm-back-link back-link" href="/jobs">
+          Jobs
+        </Link>
+      </div>
       <header className="hrm-header">
         <div>
           <p className="eyebrow">Employee directory</p>
