@@ -8,7 +8,10 @@ import {
 } from "@/app/employees/employee-job-history-validation";
 import type { EmployeeJobHistoryRow } from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
-import { getHrAccess, requireHrManager } from "@/utils/supabase/hr-access";
+import {
+  requireHrManager,
+  requireHrPermission,
+} from "@/utils/supabase/hr-access";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -168,9 +171,10 @@ function handleMutationError(
 export async function getEmployeeJobHistory(
   employeeId: string,
 ): Promise<EmployeeJobHistoryRow[]> {
-  if (!uuidPattern.test(employeeId)) return [];
-
-  const { supabase } = await getHrAccess();
+  const { supabase } = await requireHrPermission(
+    "viewJobHistory",
+    employeeId,
+  );
   const { data, error } = await supabase
     .from("employee_job_history")
     .select(historyFields)

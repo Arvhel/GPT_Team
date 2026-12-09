@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getDepartments } from "@/app/actions/departments";
-import { getEmployeeById } from "@/app/actions/employees";
+import { getEmployeeById, getEmployeeSalary } from "@/app/actions/employees";
 import { getEmployeeJobHistory } from "@/app/actions/employee-job-history";
 import { getJobs } from "@/app/actions/jobs";
 import EmployeeJobHistory from "@/app/employees/employee-job-history";
 import EmployeeLifecycleActions from "@/app/employees/employee-lifecycle-actions";
-import { getHrAccess } from "@/utils/supabase/hr-access";
+import { getEmployeeHrAccess } from "@/utils/supabase/hr-access";
 
 type EmployeeDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -42,17 +42,22 @@ export default async function EmployeeDetailsPage({
     : query.historyError;
   const [employee, access] = await Promise.all([
     getEmployeeById(id),
-    getHrAccess(),
+    getEmployeeHrAccess(id),
   ]);
 
   if (!employee) {
     notFound();
   }
 
-  const [history, jobs, departments] = await Promise.all([
-    getEmployeeJobHistory(employee.id),
+  const [history, jobs, departments, salary] = await Promise.all([
+    access.canViewJobHistory
+      ? getEmployeeJobHistory(employee.id)
+      : Promise.resolve([]),
     getJobs(),
     getDepartments(),
+    access.canViewSalary
+      ? getEmployeeSalary(employee.id)
+      : Promise.resolve(null),
   ]);
   const employeeName =
     [employee.first_name, employee.last_name].filter(Boolean).join(" ") ||
@@ -158,6 +163,30 @@ export default async function EmployeeDetailsPage({
           <dd>{formatLabel(employee.employment_type)}</dd>
         </div>
         <div>
+          <dt>Salary</dt>
+          <dd>
+            {access.canViewSalary ? (
+              salary === null ? (
+                "Not recorded"
+              ) : (
+                new Intl.NumberFormat("en-US", {
+                  style: "currency",
+                  currency: "USD",
+                }).format(salary)
+              )
+            ) : (
+              <>
+                <span className="hrm-status hrm-status-restricted">
+                  Restricted
+                </span>
+                <span className="hrm-description">
+                  Salary information is limited to HR roles.
+                </span>
+              </>
+            )}
+          </dd>
+        </div>
+        <div>
           <dt>Employment status</dt>
           <dd>{employmentStatusLabel}</dd>
         </div>
@@ -216,6 +245,7 @@ export default async function EmployeeDetailsPage({
         departments={departments.map(({ id, name }) => ({ id, name }))}
         currentJobId={employee.job_id}
         currentDepartmentId={employee.department_id}
+        canViewHistory={access.canViewJobHistory}
         canManage={access.canManageEmployees}
         message={historyMessage}
         error={historyError}

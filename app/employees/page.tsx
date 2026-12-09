@@ -20,6 +20,9 @@ const statuses = ["active", "archived"] as const satisfies readonly EmployeeStat
 
 const errors: Record<string, string> = {
   forbidden: "You don't have permission to manage employees.",
+  "forbidden-job-history":
+    "You don't have permission to view employee job history.",
+  "forbidden-salary": "Salary information is restricted to HR roles.",
   "not-found": "That employee could not be found.",
   "archive-failed": "The employee could not be archived. Please try again.",
   "restore-failed": "The employee could not be restored. Please try again.",
