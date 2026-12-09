@@ -42,6 +42,14 @@ const dashboardModules = [
     permission: "products",
     icon: "◇",
   },
+  {
+    key: "reports",
+    href: "/reports",
+    label: "Reports",
+    description: "Product and employee reports",
+    permission: "reports",
+    icon: "▤",
+  },
 ] as const;
 
 export default async function DashboardPage({
@@ -142,6 +150,7 @@ export default async function DashboardPage({
     customers: canManageCustomers,
     sales: canManageSales,
     products: canManageProducts,
+    reports: canManageEmployees || canManageSales || canManageProducts,
   };
   const availableModules = permissionError
     ? []

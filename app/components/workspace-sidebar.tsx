@@ -6,6 +6,7 @@ const navigation = [
   { key: "customers", href: "/customers", label: "Customers" },
   { key: "sales", href: "/sales", label: "Sales" },
   { key: "products", href: "/products", label: "Products" },
+  { key: "reports", href: "/reports", label: "Reports" },
 ] as const;
 
 type WorkspaceSection = (typeof navigation)[number]["key"];
@@ -42,6 +43,12 @@ function NavigationIcon({ section }: { section: WorkspaceSection }) {
       <>
         <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
         <path d="m4.5 7.7 7.5 4.2 7.5-4.2M12 12v8.5" />
+      </>
+    ),
+    reports: (
+      <>
+        <path d="M6 3.5h8l4 4V20a.5.5 0 0 1-.5.5h-11A.5.5 0 0 1 6 20V4a.5.5 0 0 1 .5-.5Z" />
+        <path d="M14 3.5V8h4M9 12h6M9 15.5h6" />
       </>
     ),
   };
