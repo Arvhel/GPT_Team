@@ -1,0 +1,46 @@
+-- Insert 3 sample audit records across different modules & actions
+INSERT INTO public.audit_logs (user_id, action_type, module, record_id, details, created_at)
+SELECT
+    (SELECT id FROM public.profiles LIMIT 1),
+    v.action_type,
+    v.module,
+    v.record_id,
+    v.details::jsonb,
+    now() - v.age_interval
+FROM (
+    VALUES
+        ('CREATE', 'sales_orders', 'SO-AUDIT-001', '{"total_amount": 1250.00}', interval '2 hours'),
+        ('UPDATE', 'employees',    'DEMO-EMP-001', '{"job_title": "Senior Software Engineer"}', interval '45 minutes'),
+        ('DELETE', 'products',     'PROD-AUDIT-01', '{"soft_deleted": true}', interval '5 minutes')
+) AS v(action_type, module, record_id, details, age_interval);
+
+-- Test direct filtered query (newest records first)
+WITH filters AS (
+    SELECT
+        NULL::uuid        AS filter_user_id,
+        NULL::text        AS filter_action_type, -- e.g. 'UPDATE'
+        NULL::text        AS filter_module,      -- e.g. 'employees'
+        NULL::timestamptz AS filter_start_ts,
+        NULL::timestamptz AS filter_end_ts,
+        50::int           AS page_limit
+)
+SELECT
+    al.id AS audit_id,
+    al.created_at AS activity_at,
+    al.user_id,
+    COALESCE(p.email, p.full_name, al.user_id::text, 'system') AS performed_by,
+    al.action_type,
+    al.module,
+    al.record_id,
+    al.details
+FROM public.audit_logs al
+LEFT JOIN public.profiles p
+    ON p.id = al.user_id
+CROSS JOIN filters f
+WHERE (f.filter_user_id IS NULL OR al.user_id = f.filter_user_id)
+  AND (f.filter_action_type IS NULL OR lower(al.action_type) = lower(f.filter_action_type))
+  AND (f.filter_module IS NULL OR lower(al.module) = lower(f.filter_module))
+  AND (f.filter_start_ts IS NULL OR al.created_at >= f.filter_start_ts)
+  AND (f.filter_end_ts   IS NULL OR al.created_at <= f.filter_end_ts)
+ORDER BY al.created_at DESC, al.id DESC
+LIMIT (SELECT page_limit FROM filters);

@@ -1,0 +1,116 @@
+-- =========================================================================
+-- SPRINT 4 — S4-DBA-04: AUDIT LOG TABLE, RLS, INDEXES & FILTERED QUERY
+-- Issue: Arvhel/GPT_Team#133
+-- =========================================================================
+
+BEGIN;
+
+-- 1. Create audit_logs table since none existed in public yet
+CREATE TABLE IF NOT EXISTS public.audit_logs (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID REFERENCES auth.users(id) ON DELETE SET NULL,
+    action_type TEXT NOT NULL,
+    module TEXT NOT NULL,
+    record_id TEXT,
+    details JSONB NOT NULL DEFAULT '{}'::jsonb,
+    ip_address TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+-- 2. Indexes for newest-first sorting & common filter columns
+CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at_desc
+    ON public.audit_logs (created_at DESC, id DESC);
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_user_created_at
+    ON public.audit_logs (user_id, created_at DESC)
+    WHERE user_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_audit_logs_module_action_created_at
+    ON public.audit_logs (module, action_type, created_at DESC);
+
+-- 3. Enable Row Level Security (RLS) so only superadmins can read audit logs
+ALTER TABLE public.audit_logs ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Superadmins can select audit logs" ON public.audit_logs;
+CREATE POLICY "Superadmins can select audit logs"
+    ON public.audit_logs
+    FOR SELECT
+    TO authenticated
+    USING (
+        EXISTS (
+            SELECT 1
+            FROM public.profiles pr
+            WHERE pr.id = auth.uid()
+              AND lower(COALESCE(pr.role::text, '')) IN ('superadmin', 'super_admin')
+        )
+    );
+
+DROP POLICY IF EXISTS "Authenticated users can insert own audit logs" ON public.audit_logs;
+CREATE POLICY "Authenticated users can insert own audit logs"
+    ON public.audit_logs
+    FOR INSERT
+    TO authenticated
+    WITH CHECK (user_id = auth.uid() OR user_id IS NULL);
+
+-- 4. Filterable query for Superadmin Audit Log Viewer (newest first)
+CREATE OR REPLACE FUNCTION public.get_filtered_audit_logs(
+    p_user_id      uuid        DEFAULT NULL,
+    p_action_type  text        DEFAULT NULL,
+    p_module       text        DEFAULT NULL,
+    p_start_ts     timestamptz DEFAULT NULL,
+    p_end_ts       timestamptz DEFAULT NULL,
+    p_limit        int         DEFAULT 100
+)
+RETURNS TABLE (
+    audit_id uuid,
+    activity_at timestamptz,
+    user_id uuid,
+    performed_by text,
+    action_type text,
+    module text,
+    record_id text,
+    details jsonb,
+    ip_address text
+)
+LANGUAGE plpgsql
+STABLE
+SECURITY INVOKER
+AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM public.profiles pr
+        WHERE pr.id = auth.uid()
+          AND lower(COALESCE(pr.role::text, '')) IN ('superadmin', 'super_admin')
+    ) THEN
+        RAISE EXCEPTION 'Access denied: Superadmin privileges required to view audit logs'
+            USING ERRCODE = '42501';
+    END IF;
+
+    RETURN QUERY
+    SELECT
+        al.id AS audit_id,
+        al.created_at AS activity_at,
+        al.user_id,
+        COALESCE(p.email, p.full_name, al.user_id::text, 'system') AS performed_by,
+        al.action_type,
+        al.module,
+        al.record_id,
+        al.details,
+        al.ip_address
+    FROM public.audit_logs al
+    LEFT JOIN public.profiles p
+        ON p.id = al.user_id
+    WHERE (p_user_id IS NULL OR al.user_id = p_user_id)
+      AND (p_action_type IS NULL OR lower(al.action_type) = lower(p_action_type))
+      AND (p_module IS NULL OR lower(al.module) = lower(p_module))
+      AND (p_start_ts IS NULL OR al.created_at >= p_start_ts)
+      AND (p_end_ts   IS NULL OR al.created_at <= p_end_ts)
+    ORDER BY al.created_at DESC, al.id DESC
+    LIMIT GREATEST(COALESCE(p_limit, 100), 1);
+END;
+$$;
+
+GRANT EXECUTE ON FUNCTION public.get_filtered_audit_logs(uuid, text, text, timestamptz, timestamptz, int) TO authenticated;
+
+COMMIT;
