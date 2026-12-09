@@ -18,6 +18,7 @@ export type SaleRecord = SaleRow & {
     CustomerRow,
     "id" | "name" | "email" | "phone" | "address"
   >;
+  salesperson: SaleSalespersonOption | null;
 };
 
 export type SaleLineItem = SaleItemRow & {
@@ -32,6 +33,14 @@ export type SaleCustomerOption = Pick<
   CustomerRow,
   "id" | "name" | "email"
 >;
+
+export type SaleSalespersonOption = {
+  id: string;
+  full_name: string;
+  email: string | null;
+};
+
+type SalesSupabase = Awaited<ReturnType<typeof requireSalesManager>>["supabase"];
 
 const saleStatuses = ["pending", "completed", "cancelled"] as const;
 const uuidPattern =
@@ -64,20 +73,49 @@ function validateSaleItems(
   );
 }
 
+async function getSalespeople(
+  supabase: SalesSupabase,
+  search: string | null = null,
+  employeeIds: string[] | null = null,
+): Promise<SaleSalespersonOption[]> {
+  const { data, error } = await supabase.rpc("get_salespeople", {
+    p_search: search,
+    p_employee_ids: employeeIds,
+  });
+
+  if (error) {
+    throwSupabaseError(
+      "sales.salespeople",
+      error,
+      "Salespeople could not be loaded. Please try again.",
+    );
+  }
+
+  return data;
+}
+
 export async function createSaleTransaction(
   customerId: string,
+  salespersonEmployeeId: string,
   items: Array<{ productId: string; quantity: number; unitPrice: number }>,
 ) {
   const { supabase } = await requireSalesManager();
 
-  if (!uuidPattern.test(customerId) || !validateSaleItems(items)) {
-    throw new Error("Choose a customer and valid products and quantities.");
+  if (
+    !uuidPattern.test(customerId) ||
+    !uuidPattern.test(salespersonEmployeeId) ||
+    !validateSaleItems(items)
+  ) {
+    throw new Error(
+      "Choose an active customer, an active salesperson, and valid products and quantities.",
+    );
   }
 
   const { data: saleId, error } = await supabase.rpc(
     "create_sale_transaction",
     {
       p_customer_id: customerId,
+      p_salesperson_employee_id: salespersonEmployeeId,
       p_items: items.map((item) => ({
         productId: item.productId,
         quantity: item.quantity,
@@ -96,6 +134,8 @@ export async function createSaleTransaction(
           ? "A selected product is no longer active. Refresh the page and try again."
           : error.message.includes("active customer")
             ? "Select an active customer and try again."
+            : error.message.includes("active salesperson")
+              ? "Select an active salesperson and try again."
             : "The sale could not be created. Please try again.";
     throw new Error(userMessage);
   }
@@ -105,7 +145,8 @@ export async function createSaleTransaction(
   }
 
   revalidatePath("/sales");
-  redirect(`/sales/${saleId}`);
+  revalidatePath(`/sales/${saleId}`);
+  redirect("/sales?message=created");
 }
 
 export async function updateSaleStatus(
@@ -160,7 +201,9 @@ export async function getSalesRecords(
       : undefined;
 
   const search = searchQuery?.trim().slice(0, 100);
-  let matchingCustomerIds: string[] | undefined;
+  let matchingCustomerIds: string[] = [];
+  let matchingSalespersonIds: string[] = [];
+  let searchPattern = "";
 
   if (search) {
     const escapedSearch = search
@@ -168,37 +211,56 @@ export async function getSalesRecords(
       .replaceAll('"', '\\"')
       .replaceAll("%", "\\%")
       .replaceAll("_", "\\_");
-    const pattern = `"%${escapedSearch}%"`;
-    const { data: matchingCustomers, error } = await supabase
-      .from("customers")
-      .select("id")
-      .or(`name.ilike.${pattern},email.ilike.${pattern}`);
+    searchPattern = `"%${escapedSearch}%"`;
+    const [customerResult, matchingSalespeople] = await Promise.all([
+      supabase
+        .from("customers")
+        .select("id")
+        .or(
+          `name.ilike.${searchPattern},email.ilike.${searchPattern}`,
+        ),
+      getSalespeople(supabase, search),
+    ]);
 
-    if (error) {
+    if (customerResult.error) {
       throwSupabaseError(
         "sales.search-customers",
-        error,
+        customerResult.error,
         "Sales could not be searched. Please try again.",
       );
     }
 
-    matchingCustomerIds = matchingCustomers.map((customer) => customer.id);
-    if (matchingCustomerIds.length === 0) {
-      return [];
-    }
+    matchingCustomerIds = customerResult.data.map((customer) => customer.id);
+    matchingSalespersonIds = matchingSalespeople.map(
+      (salesperson) => salesperson.id,
+    );
   }
 
   let query = supabase
     .from("sales")
-    .select("id, customer_id, total_amount, status, user_id, created_at, updated_at")
+    .select(
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+    )
     .order("created_at", { ascending: false });
 
   if (selectedStatus) {
     query = query.eq("status", selectedStatus);
   }
 
-  if (matchingCustomerIds) {
-    query = query.in("customer_id", matchingCustomerIds);
+  if (search) {
+    const searchFilters = [
+      `transaction_number.ilike.${searchPattern}`,
+      `status.ilike.${searchPattern}`,
+    ];
+    if (matchingCustomerIds.length > 0) {
+      searchFilters.push(`customer_id.in.(${matchingCustomerIds.join(",")})`);
+    }
+    if (matchingSalespersonIds.length > 0) {
+      searchFilters.push(
+        `salesperson_employee_id.in.(${matchingSalespersonIds.join(",")})`,
+      );
+    }
+    query = query.or(searchFilters.join(","));
   }
 
   const { data: sales, error } = await query;
@@ -214,24 +276,37 @@ export async function getSalesRecords(
     return [];
   }
 
-  const { data: customers, error: customersError } = await supabase
-    .from("customers")
-    .select("id, name, email, phone, address")
-    .in(
-      "id",
-      [...new Set(sales.map((sale) => sale.customer_id))],
-    );
+  const [customersResult, salespeople] = await Promise.all([
+    supabase
+      .from("customers")
+      .select("id, name, email, phone, address")
+      .in("id", [...new Set(sales.map((sale) => sale.customer_id))]),
+    getSalespeople(
+      supabase,
+      null,
+      [
+        ...new Set(
+          sales
+            .map((sale) => sale.salesperson_employee_id)
+            .filter((id): id is string => id !== null),
+        ),
+      ],
+    ),
+  ]);
 
-  if (customersError) {
+  if (customersResult.error) {
     throwSupabaseError(
       "sales.customer-details",
-      customersError,
+      customersResult.error,
       "Customer information for sales could not be loaded. Please try again.",
     );
   }
 
   const customersById = new Map(
-    customers.map((customer) => [customer.id, customer]),
+    customersResult.data.map((customer) => [customer.id, customer]),
+  );
+  const salespeopleById = new Map(
+    salespeople.map((salesperson) => [salesperson.id, salesperson]),
   );
 
   const records = sales.map((sale) => {
@@ -240,7 +315,13 @@ export async function getSalesRecords(
       throw new Error("Customer information for a sale could not be loaded.");
     }
 
-    return { ...sale, customer };
+    return {
+      ...sale,
+      customer,
+      salesperson: sale.salesperson_employee_id
+        ? (salespeopleById.get(sale.salesperson_employee_id) ?? null)
+        : null,
+    };
   });
 
   return records;
@@ -255,7 +336,9 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
 
   const { data: sale, error } = await supabase
     .from("sales")
-    .select("id, customer_id, total_amount, status, user_id, created_at, updated_at")
+    .select(
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+    )
     .eq("id", saleId)
     .maybeSingle();
 
@@ -271,7 +354,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
     return null;
   }
 
-  const [customerResult, itemsResult] = await Promise.all([
+  const [customerResult, itemsResult, salespeople] = await Promise.all([
     supabase
       .from("customers")
       .select("id, name, email, phone, address")
@@ -282,6 +365,9 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
       .select("id, sale_id, product_id, quantity, unit_price, subtotal")
       .eq("sale_id", sale.id)
       .order("id"),
+    sale.salesperson_employee_id
+      ? getSalespeople(supabase, null, [sale.salesperson_employee_id])
+      : Promise.resolve([]),
   ]);
 
   if (customerResult.error) {
@@ -335,19 +421,20 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
   return {
     ...sale,
     customer: customerResult.data,
+    salesperson: salespeople[0] ?? null,
     items: lineItems,
   };
 }
 
 export async function getSaleCreationOptions(): Promise<{
   customers: SaleCustomerOption[];
+  salespeople: SaleSalespersonOption[];
   products: (Pick<ProductRow, "id" | "name" | "sku" | "unit_price"> & {
     stock_quantity: number;
   })[];
-  salesperson: string;
 }> {
-  const { supabase, user } = await requireSalesManager();
-  const [customersResult, productsResult] = await Promise.all([
+  const { supabase } = await requireSalesManager();
+  const [customersResult, productsResult, salespeople] = await Promise.all([
     supabase
       .from("customers")
       .select("id, name, email")
@@ -358,6 +445,7 @@ export async function getSaleCreationOptions(): Promise<{
       .select("id, name, sku, unit_price")
       .eq("status", "active")
       .order("name"),
+    getSalespeople(supabase),
   ]);
 
   if (customersResult.error) {
@@ -400,12 +488,12 @@ export async function getSaleCreationOptions(): Promise<{
 
   return {
     customers: customersResult.data,
+    salespeople,
     products: productsResult.data.flatMap((product) => {
       const stockQuantity = stockByProductId.get(product.id) ?? 0;
       return stockQuantity > 0
         ? [{ ...product, stock_quantity: stockQuantity }]
         : [];
     }),
-    salesperson: user.email ?? "Signed-in user",
   };
 }

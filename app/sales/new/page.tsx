@@ -3,7 +3,8 @@ import { getSaleCreationOptions } from "@/app/actions/sales";
 import SaleForm from "./SaleForm";
 
 export default async function NewSalePage() {
-  const { customers, products, salesperson } = await getSaleCreationOptions();
+  const { customers, products, salespeople } =
+    await getSaleCreationOptions();
   const transactionDate = new Date().toISOString().slice(0, 10);
 
   return (
@@ -19,7 +20,7 @@ export default async function NewSalePage() {
       <SaleForm
         customers={customers}
         products={products}
-        salesperson={salesperson}
+        salespeople={salespeople}
         transactionDate={transactionDate}
       />
     </main>

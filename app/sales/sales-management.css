@@ -251,10 +251,23 @@
   overflow-wrap: anywhere;
 }
 
+.sales-transaction-details select {
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0.5rem;
+  border: 1px solid #bdcbc1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #17231d;
+  font: inherit;
+  font-weight: 400;
+}
+
 .sales-reference {
   font-family: Consolas, "Courier New", monospace;
   font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
 }
 
 .sales-field {

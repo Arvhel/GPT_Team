@@ -42,9 +42,9 @@ export default async function SaleDetailsPage({
     ],
   };
   const availableStatusActions = statusActions[sale.status] ?? [];
-  const transactionNumber = `SALE-${sale.id.slice(0, 12).toUpperCase()}`;
   const salesperson =
-    sale.user_id === access.user.id ? access.user.email ?? "You" : "Team member";
+    sale.salesperson?.full_name ??
+    (sale.user_id === access.user.id ? access.user.email ?? "You" : "Team member");
 
   return (
     <main className="hrm-page sales-page">
@@ -64,11 +64,18 @@ export default async function SaleDetailsPage({
       <dl className="sales-transaction-details" aria-label="Transaction information">
         <div>
           <dt>Transaction number</dt>
-          <dd className="sales-reference" title={sale.id}>{transactionNumber}</dd>
+          <dd className="sales-reference" title={sale.transaction_number}>
+            {sale.transaction_number}
+          </dd>
         </div>
         <div>
           <dt>Salesperson</dt>
-          <dd>{salesperson}</dd>
+          <dd>
+            {salesperson}
+            {sale.salesperson?.email && (
+              <span className="hrm-description">{sale.salesperson.email}</span>
+            )}
+          </dd>
         </div>
         <div>
           <dt>Transaction date</dt>
