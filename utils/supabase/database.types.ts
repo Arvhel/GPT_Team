@@ -114,6 +114,23 @@ export type JobRow = {
   updated_at: string;
 };
 
+export type EmployeeJobHistoryRow = {
+  id: string;
+  employee_id: string;
+  department_id: string | null;
+  job_title: string;
+  employment_type: EmploymentType | null;
+  effective_date: string;
+  end_date: string | null;
+  notes: string | null;
+  previous_job_id: string | null;
+  new_job_id: string | null;
+  previous_department_id: string | null;
+  new_department_id: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
 type EmployeeRow = {
   id: string;
   profile_id: string | null;
@@ -237,6 +254,70 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      employee_job_history: {
+        Row: EmployeeJobHistoryRow;
+        Insert: {
+          id?: string;
+          employee_id: string;
+          department_id?: string | null;
+          job_title: string;
+          employment_type?: EmploymentType | null;
+          effective_date: string;
+          end_date?: string | null;
+          notes?: string | null;
+          previous_job_id?: string | null;
+          new_job_id?: string | null;
+          previous_department_id?: string | null;
+          new_department_id?: string | null;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<EmployeeJobHistoryRow>;
+        Relationships: [
+          {
+            foreignKeyName: "employee_job_history_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_job_history_department_id_fkey";
+            columns: ["department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_job_history_previous_job_id_fkey";
+            columns: ["previous_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_job_history_new_job_id_fkey";
+            columns: ["new_job_id"];
+            isOneToOne: false;
+            referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_job_history_previous_department_id_fkey";
+            columns: ["previous_department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "employee_job_history_new_department_id_fkey";
+            columns: ["new_department_id"];
+            isOneToOne: false;
+            referencedRelation: "departments";
             referencedColumns: ["id"];
           },
         ];

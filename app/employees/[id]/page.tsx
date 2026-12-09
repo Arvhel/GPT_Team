@@ -1,6 +1,10 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { getDepartments } from "@/app/actions/departments";
 import { getEmployeeById } from "@/app/actions/employees";
+import { getEmployeeJobHistory } from "@/app/actions/employee-job-history";
+import { getJobs } from "@/app/actions/jobs";
+import EmployeeJobHistory from "@/app/employees/employee-job-history";
 import EmployeeLifecycleActions from "@/app/employees/employee-lifecycle-actions";
 import { getHrAccess } from "@/utils/supabase/hr-access";
 
@@ -9,6 +13,8 @@ type EmployeeDetailsPageProps = {
   searchParams: Promise<{
     message?: string | string[];
     error?: string | string[];
+    historyMessage?: string | string[];
+    historyError?: string | string[];
   }>;
 };
 
@@ -28,6 +34,12 @@ export default async function EmployeeDetailsPage({
     ? query.message[0]
     : query.message;
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
+  const historyMessage = Array.isArray(query.historyMessage)
+    ? query.historyMessage[0]
+    : query.historyMessage;
+  const historyError = Array.isArray(query.historyError)
+    ? query.historyError[0]
+    : query.historyError;
   const [employee, access] = await Promise.all([
     getEmployeeById(id),
     getHrAccess(),
@@ -36,6 +48,12 @@ export default async function EmployeeDetailsPage({
   if (!employee) {
     notFound();
   }
+
+  const [history, jobs, departments] = await Promise.all([
+    getEmployeeJobHistory(employee.id),
+    getJobs(),
+    getDepartments(),
+  ]);
 
   return (
     <main className="hrm-page">
@@ -161,6 +179,18 @@ export default async function EmployeeDetailsPage({
           />
         </div>
       )}
+
+      <EmployeeJobHistory
+        employeeId={employee.id}
+        records={history}
+        jobs={jobs.map(({ id, title }) => ({ id, title }))}
+        departments={departments.map(({ id, name }) => ({ id, name }))}
+        currentJobId={employee.job_id}
+        currentDepartmentId={employee.department_id}
+        canManage={access.canManageEmployees}
+        message={historyMessage}
+        error={historyError}
+      />
     </main>
   );
 }
