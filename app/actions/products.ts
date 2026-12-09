@@ -93,22 +93,47 @@ export async function getProducts(): Promise<{
     );
   }
 
+  const { data: currentPrices, error: currentPricesError } =
+    productsResult.data.length > 0
+      ? await supabase.rpc("get_product_prices_as_of", {
+          p_product_ids: productsResult.data.map((product) => product.id),
+        })
+      : { data: [], error: null };
+
+  if (currentPricesError) {
+    throwSupabaseError(
+      "products.current-prices",
+      currentPricesError,
+      "Current product prices could not be loaded. Please try again.",
+    );
+  }
+
   const categoriesById = new Map(
     categoriesResult.data.map((category) => [category.id, category.name]),
   );
   const inventoryByProductId = new Map(
     inventory.map((item) => [item.product_id, item.stock_quantity]),
   );
+  const currentPricesByProductId = new Map(
+    currentPrices.map((price) => [price.product_id, price]),
+  );
 
   return {
     categories: categoriesResult.data,
-    products: productsResult.data.map((product) => ({
-      ...product,
-      category_name: product.category_id
-        ? (categoriesById.get(product.category_id) ?? null)
-        : null,
-      stock_quantity: inventoryByProductId.get(product.id) ?? 0,
-    })),
+    products: productsResult.data.map((product) => {
+      const currentPrice = currentPricesByProductId.get(product.id);
+      return {
+        ...product,
+        unit_price: currentPrice?.unit_price ?? product.unit_price,
+        cost_price: currentPrice
+          ? currentPrice.cost_price
+          : product.cost_price,
+        category_name: product.category_id
+          ? (categoriesById.get(product.category_id) ?? null)
+          : null,
+        stock_quantity: inventoryByProductId.get(product.id) ?? 0,
+      };
+    }),
   };
 }
 
@@ -220,7 +245,10 @@ export async function updateProduct(id: string, formData: FormData) {
   await saveProduct(formData);
 }
 
-export async function getProductById(id: string): Promise<Product | null> {
+export async function getProductById(
+  id: string,
+  asOf?: string,
+): Promise<Product | null> {
   if (!uuidPattern.test(id)) return null;
 
   const { supabase } = await getProductAccess();
@@ -241,21 +269,41 @@ export async function getProductById(id: string): Promise<Product | null> {
   }
   if (!product) return null;
 
-  const { data: inventory, error: inventoryError } = await supabase
-    .from("product_inventory")
-    .select("stock_quantity")
-    .eq("product_id", id)
-    .maybeSingle();
+  const [inventoryResult, priceResult] = await Promise.all([
+    supabase
+      .from("product_inventory")
+      .select("stock_quantity")
+      .eq("product_id", id)
+      .maybeSingle(),
+    supabase.rpc("get_product_prices_as_of", {
+      p_product_ids: [id],
+      p_as_of_date: asOf,
+    }),
+  ]);
 
-  if (inventoryError) {
+  if (inventoryResult.error) {
     throwSupabaseError(
       "products.details-inventory",
-      inventoryError,
+      inventoryResult.error,
       "Product stock could not be loaded. Please try again.",
     );
   }
+  if (priceResult.error) {
+    throwSupabaseError(
+      "products.details-price",
+      priceResult.error,
+      "Current product price could not be loaded. Please try again.",
+    );
+  }
 
-  return { ...product, stock_quantity: inventory?.stock_quantity ?? 0 };
+  const currentPrice = priceResult.data[0];
+
+  return {
+    ...product,
+    unit_price: currentPrice?.unit_price ?? product.unit_price,
+    cost_price: currentPrice ? currentPrice.cost_price : product.cost_price,
+    stock_quantity: inventoryResult.data?.stock_quantity ?? 0,
+  };
 }
 
 export async function archiveProduct(id: string) {
