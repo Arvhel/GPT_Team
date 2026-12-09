@@ -1,0 +1,108 @@
+.audit-logs-app {
+  --dash-accent: #607650;
+  --dash-accent-soft: #eaf0e4;
+  width: 100%;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.audit-logs-page {
+  max-width: 90rem;
+}
+
+.audit-logs-filters {
+  align-items: end;
+}
+
+.audit-logs-filter-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.9rem;
+}
+
+.audit-logs-clear {
+  color: #526647;
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.audit-logs-pagination {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  color: #657166;
+  font-size: 0.85rem;
+}
+
+.audit-logs-pagination a {
+  color: #526647;
+  font-weight: 600;
+  text-underline-offset: 0.2em;
+}
+
+.audit-logs-table {
+  min-width: 58rem;
+}
+
+.audit-logs-table th,
+.audit-logs-table td {
+  overflow-wrap: anywhere;
+}
+
+.audit-logs-table td strong,
+.audit-logs-secondary {
+  display: block;
+}
+
+.audit-logs-secondary {
+  margin-top: 0.2rem;
+  color: #748075;
+  font-size: 0.78rem;
+}
+
+.audit-logs-action {
+  display: inline-flex;
+  padding: 0.2rem 0.45rem;
+  border-radius: 0.3rem;
+  background: #edf2e8;
+  color: #47613f;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.03em;
+}
+
+.audit-logs-table code {
+  overflow-wrap: anywhere;
+  color: #465448;
+  font-size: 0.8rem;
+}
+
+.audit-logs-details summary {
+  color: #526647;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.audit-logs-details pre {
+  max-width: 30rem;
+  max-height: 18rem;
+  overflow: auto;
+  margin: 0.5rem 0 0;
+  padding: 0.75rem;
+  border-radius: 0.4rem;
+  background: #f3f6f0;
+  color: #354137;
+  font-size: 0.75rem;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 620px) {
+  .audit-logs-table {
+    min-width: 58rem;
+  }
+}
