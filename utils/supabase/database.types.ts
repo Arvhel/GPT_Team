@@ -44,6 +44,17 @@ export type ProductRow = {
   updated_at: string;
 };
 
+export type ProductPriceHistoryRow = {
+  id: string;
+  product_id: string;
+  unit_price: number;
+  cost_price: number | null;
+  effective_at: string;
+  notes: string | null;
+  created_by: string | null;
+  created_at: string;
+};
+
 type ProductCategoryRow = {
   id: string;
   name: string;
@@ -196,6 +207,35 @@ export type Database = {
         Update: Partial<ProductRow>;
         Relationships: [];
       };
+      product_price_history: {
+        Row: ProductPriceHistoryRow;
+        Insert: Omit<
+          ProductPriceHistoryRow,
+          "id" | "created_at" | "created_by"
+        > &
+          Partial<
+            Pick<ProductPriceHistoryRow, "id" | "created_at" | "created_by">
+          >;
+        Update: Partial<
+          Omit<ProductPriceHistoryRow, "id" | "product_id" | "created_at">
+        >;
+        Relationships: [
+          {
+            foreignKeyName: "product_price_history_product_id_fkey";
+            columns: ["product_id"];
+            isOneToOne: false;
+            referencedRelation: "products";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "product_price_history_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       product_categories: {
         Row: ProductCategoryRow;
         Insert: {
@@ -339,6 +379,41 @@ export type Database = {
       };
       restore_product: {
         Args: { p_product_id: string };
+        Returns: string | null;
+      };
+      get_product_prices_as_of: {
+        Args: { p_product_ids: string[]; p_as_of_date?: string };
+        Returns: {
+          product_id: string;
+          unit_price: number;
+          cost_price: number | null;
+          effective_at: string;
+          price_source: string;
+        }[];
+      };
+      add_product_price_history: {
+        Args: {
+          p_product_id: string;
+          p_unit_price: number;
+          p_cost_price: number | null;
+          p_effective_at: string;
+          p_notes: string | null;
+        };
+        Returns: string | null;
+      };
+      update_product_price_history: {
+        Args: {
+          p_product_id: string;
+          p_price_history_id: string;
+          p_unit_price: number;
+          p_cost_price: number | null;
+          p_effective_at: string;
+          p_notes: string | null;
+        };
+        Returns: string | null;
+      };
+      delete_product_price_history: {
+        Args: { p_product_id: string; p_price_history_id: string };
         Returns: string | null;
       };
       update_sale_status_transaction: {
