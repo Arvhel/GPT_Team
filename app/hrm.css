@@ -218,6 +218,28 @@
   color: #59615b;
 }
 
+.hrm-status-separated {
+  background: #fff0ed;
+  color: #8d2f21;
+}
+
+.hrm-status-on-leave,
+.hrm-status-suspended {
+  background: #fff4d6;
+  color: #76550a;
+}
+
+.employee-profile-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.employee-profile-statuses .hrm-status {
+  text-transform: none;
+}
+
 .hrm-empty {
   padding: 2rem !important;
   color: #68766d;
