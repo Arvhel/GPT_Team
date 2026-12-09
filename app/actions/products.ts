@@ -13,8 +13,7 @@ import {
 } from "@/app/products/product-form-validation";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import {
-  getProductAccess,
-  requireProductManager,
+  requireProductPermission,
 } from "@/utils/supabase/product-access";
 
 export type ManagedProduct = Pick<
@@ -48,7 +47,7 @@ export async function getProducts(): Promise<{
   products: ManagedProduct[];
   categories: ProductCategory[];
 }> {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("view");
   const [productsResult, categoriesResult] = await Promise.all([
     supabase
       .from("products")
@@ -138,7 +137,7 @@ export async function getProducts(): Promise<{
 }
 
 export async function getProductCategories(): Promise<ProductCategory[]> {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("view");
   const { data, error } = await supabase
     .from("product_categories")
     .select("id, name")
@@ -156,12 +155,14 @@ export async function getProductCategories(): Promise<ProductCategory[]> {
 }
 
 export async function saveProduct(formData: FormData) {
-  const { supabase } = await requireProductManager();
   const rawId = formData.get("id");
   const id = typeof rawId === "string" ? rawId.trim() : "";
   if (id && !uuidPattern.test(id)) {
     redirect("/products?error=not-found");
   }
+  const { supabase, canDeleteProducts } = await requireProductPermission(
+    id ? "edit" : "add",
+  );
   const formPath = id ? `/products/${id}/edit` : "/products/new";
   const readText = (field: keyof ProductFormValues) => {
     const value = formData.get(field);
@@ -184,6 +185,35 @@ export async function saveProduct(formData: FormData) {
     !isProductStatus(values.status)
   ) {
     redirect(`${formPath}?error=invalid-input`);
+  }
+
+  if (!canDeleteProducts && !id && values.status === "archived") {
+    redirect(`${formPath}?error=forbidden-delete`);
+  }
+  if (!canDeleteProducts && id) {
+    const { data: existingProduct, error: existingProductError } =
+      await supabase
+        .from("products")
+        .select("status")
+        .eq("id", id)
+        .maybeSingle();
+
+    if (existingProductError) {
+      console.error(
+        "[products.save.permission] Unable to verify the existing status.",
+        existingProductError,
+      );
+      redirect(`${formPath}?error=save-failed`);
+    }
+    if (!existingProduct) {
+      redirect("/products?error=not-found");
+    }
+    if (
+      existingProduct.status !== values.status &&
+      (existingProduct.status === "archived" || values.status === "archived")
+    ) {
+      redirect(`${formPath}?error=forbidden-delete`);
+    }
   }
 
   const categoryId = values.category_id.trim() || null;
@@ -251,7 +281,7 @@ export async function getProductById(
 ): Promise<Product | null> {
   if (!uuidPattern.test(id)) return null;
 
-  const { supabase } = await getProductAccess();
+  const { supabase } = await requireProductPermission("view");
   const { data: product, error } = await supabase
     .from("products")
     .select(
@@ -307,7 +337,7 @@ export async function getProductById(
 }
 
 export async function archiveProduct(id: string) {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("delete");
   if (!uuidPattern.test(id)) redirect("/products?error=not-found");
 
   const { data: archivedId, error } = await supabase.rpc("archive_product", {
@@ -336,7 +366,7 @@ export async function archiveProduct(id: string) {
 }
 
 export async function restoreProduct(id: string) {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("delete");
   if (!uuidPattern.test(id)) redirect("/products?error=not-found");
 
   const { data: restoredId, error } = await supabase.rpc("restore_product", {

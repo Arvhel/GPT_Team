@@ -26,7 +26,8 @@ type IconName =
 type ProductListProps = {
   products: ManagedProduct[];
   categories: ProductCategory[];
-  canManageProducts: boolean;
+  canAddProducts: boolean;
+  canEditProducts: boolean;
   message?: string;
   error?: string;
 };
@@ -57,6 +58,13 @@ const messages: Record<string, string> = {
 
 const errors: Record<string, string> = {
   forbidden: "You don’t have permission to manage products.",
+  "forbidden-view": "You don’t have permission to view products.",
+  "forbidden-add": "You don’t have permission to add products.",
+  "forbidden-edit": "You don’t have permission to edit products.",
+  "forbidden-delete": "You don’t have permission to archive or restore products.",
+  "forbidden-price-add": "You don’t have permission to add price records.",
+  "forbidden-price-edit": "You don’t have permission to edit price records.",
+  "forbidden-price-delete": "You don’t have permission to delete price records.",
   "invalid-input": "Check the product name, SKU, price, stock, and status, then try again.",
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
@@ -147,7 +155,8 @@ function formatStatus(status: ProductStatus) {
 export default function ProductList({
   products,
   categories,
-  canManageProducts,
+  canAddProducts,
+  canEditProducts,
   message,
   error,
 }: ProductListProps) {
@@ -220,7 +229,7 @@ export default function ProductList({
               </h1>
               <p>Search and organize the products your team works with.</p>
             </div>
-            {canManageProducts && (
+            {canAddProducts && (
               <Link
                 className="products-primary-button add-product-button"
                 href="/products/new"
@@ -377,7 +386,7 @@ export default function ProductList({
                 </span>
                 <h3>No products in the catalog yet.</h3>
                 <p>Add a product to start building your catalog.</p>
-                {canManageProducts && (
+                {canAddProducts && (
                   <Link className="products-primary-button" href="/products/new">
                     <Icon name="plus" />
                     Add product
@@ -483,7 +492,7 @@ export default function ProductList({
                         <td data-label="Actions">
                           <div className="product-row-actions">
                             <Link href={`/products/${product.id}`}>View</Link>
-                            {canManageProducts && (
+                            {canEditProducts && (
                               <Link href={`/products/${product.id}/edit`}>
                                 Edit
                               </Link>

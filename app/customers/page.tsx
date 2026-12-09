@@ -20,20 +20,41 @@ export default async function CustomersPage({
   const query = await searchParams;
 
   if (process.env.NODE_ENV === "development" && query.preview === "empty") {
-    return <CustomerList customers={[]} canManageCustomers />;
+    return (
+      <CustomerList
+        customers={[]}
+        canAddCustomers
+        canEditCustomers
+        canDeleteCustomers
+      />
+    );
   }
 
-  const [customerData, access] = await Promise.all([
-    getCustomers(),
-    getCustomerAccess(),
-  ]);
+  const access = await getCustomerAccess();
+  const error = firstValue(query.error);
+  if (!access.canViewCustomers) {
+    return (
+      <CustomerList
+        customers={[]}
+        canAddCustomers={false}
+        canEditCustomers={false}
+        canDeleteCustomers={false}
+        error={error ?? "forbidden-view"}
+        message={firstValue(query.message)}
+      />
+    );
+  }
+
+  const customerData = await getCustomers();
 
   return (
     <CustomerList
       customers={customerData.customers}
-      canManageCustomers={access.canManageCustomers}
+      canAddCustomers={access.canAddCustomers}
+      canEditCustomers={access.canEditCustomers}
+      canDeleteCustomers={access.canDeleteCustomers}
       setupPending={customerData.setupPending}
-      error={firstValue(query.error)}
+      error={error}
       message={firstValue(query.message)}
     />
   );

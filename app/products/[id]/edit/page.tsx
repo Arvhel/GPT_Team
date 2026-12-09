@@ -6,6 +6,7 @@ import {
   updateProduct,
 } from "@/app/actions/products";
 import ProductRecordForm from "@/app/products/product-record-form";
+import { requireProductPermission } from "@/utils/supabase/product-access";
 
 type EditProductPageProps = {
   params: Promise<{ id: string }>;
@@ -16,6 +17,7 @@ export default async function EditProductPage({
   params,
   searchParams,
 }: EditProductPageProps) {
+  const access = await requireProductPermission("edit");
   const [{ id }, query] = await Promise.all([params, searchParams]);
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
   const categories = await getProductCategories();
@@ -37,6 +39,7 @@ export default async function EditProductPage({
         action={updateProduct.bind(null, product.id)}
         categories={categories}
         error={error}
+        canDeleteProducts={access.canDeleteProducts}
         product={product}
       />
     </main>

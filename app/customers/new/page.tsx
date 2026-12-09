@@ -1,7 +1,7 @@
 import { createCustomer } from "@/app/actions/customers";
 import CustomerRecordForm from "@/app/customers/customer-record-form";
 import CustomerRecordPage from "@/app/customers/customer-record-page";
-import { requireCustomerManager } from "@/utils/supabase/customer-access";
+import { requireCustomerPermission } from "@/utils/supabase/customer-access";
 
 type NewCustomerPageProps = {
   searchParams: Promise<{ error?: string | string[] }>;
@@ -10,7 +10,7 @@ type NewCustomerPageProps = {
 export default async function NewCustomerPage({
   searchParams,
 }: NewCustomerPageProps) {
-  await requireCustomerManager();
+  const access = await requireCustomerPermission("add");
   const params = await searchParams;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
 
@@ -21,7 +21,11 @@ export default async function NewCustomerPage({
       title="Add a customer"
       description="Enter the customer’s profile and contact details."
     >
-      <CustomerRecordForm action={createCustomer} error={error} />
+      <CustomerRecordForm
+        action={createCustomer}
+        canChangeStatus={access.canDeleteCustomers}
+        error={error}
+      />
     </CustomerRecordPage>
   );
 }

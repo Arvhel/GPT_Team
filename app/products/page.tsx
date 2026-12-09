@@ -22,13 +22,13 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
   const message = firstParam(params.message);
   const error = firstParam(params.error);
 
-  if (!access.canManageProducts) {
+  if (!access.canViewProducts) {
     return (
       <main className="products-page">
         <p className="eyebrow">Product management</p>
         <h1>Products</h1>
         <p className="form-message form-error" role="alert">
-          You don’t have permission to manage products. Contact an administrator
+          You don’t have permission to view products. Contact an administrator
           if you need access.
         </p>
         <Link className="back-link" href="/dashboard">
@@ -44,7 +44,8 @@ export default async function ProductsPage({ searchParams }: ProductsPageProps) 
     <ProductList
       products={products}
       categories={categories}
-      canManageProducts={access.canManageProducts}
+      canAddProducts={access.canAddProducts}
+      canEditProducts={access.canEditProducts}
       message={message}
       error={error}
     />
