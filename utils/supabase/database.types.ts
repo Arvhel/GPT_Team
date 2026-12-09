@@ -12,6 +12,12 @@ export type EmploymentStatus =
   | "suspended";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
 export type SaleStatus = "pending" | "completed" | "cancelled";
+export type SalePaymentMethod =
+  | "cash"
+  | "bank_transfer"
+  | "credit_card"
+  | "paypal"
+  | "stripe";
 export type UserRole =
   | "superadmin"
   | "admin"
@@ -170,6 +176,15 @@ export type SaleRow = {
   user_id: string;
   created_at: string;
   updated_at: string;
+};
+
+export type SalePaymentRow = {
+  id: string;
+  sale_id: string;
+  amount: number;
+  payment_method: SalePaymentMethod;
+  recorded_by: string;
+  created_at: string;
 };
 
 export type SaleItemRow = {
@@ -461,6 +476,27 @@ export type Database = {
           },
         ];
       };
+      sale_payments: {
+        Row: SalePaymentRow;
+        Insert: {
+          id?: string;
+          sale_id: string;
+          amount: number;
+          payment_method: SalePaymentMethod;
+          recorded_by: string;
+          created_at?: string;
+        };
+        Update: Partial<SalePaymentRow>;
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "sales";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       sale_items: {
         Row: SaleItemRow;
         Insert: {
@@ -590,6 +626,14 @@ export type Database = {
           p_status: string;
         };
         Returns: string | null;
+      };
+      record_sale_payment: {
+        Args: {
+          p_sale_id: string;
+          p_amount: number;
+          p_payment_method: SalePaymentMethod;
+        };
+        Returns: string;
       };
       save_sale_line_item: {
         Args: {

@@ -490,6 +490,105 @@ $$;
 REVOKE ALL ON FUNCTION public.update_sale_status_transaction(UUID, TEXT) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.update_sale_status_transaction(UUID, TEXT) TO authenticated;
 
+CREATE TABLE IF NOT EXISTS public.sale_payments (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    sale_id UUID NOT NULL
+        REFERENCES public.sales(id) ON DELETE RESTRICT,
+    amount NUMERIC(12, 2) NOT NULL CHECK (amount > 0),
+    payment_method TEXT NOT NULL
+        CHECK (payment_method IN ('cash', 'bank_transfer', 'credit_card', 'paypal', 'stripe')),
+    recorded_by UUID NOT NULL
+        REFERENCES auth.users(id) ON DELETE RESTRICT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS sale_payments_sale_id_created_at_idx
+    ON public.sale_payments(sale_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS sale_payments_recorded_by_idx
+    ON public.sale_payments(recorded_by);
+
+ALTER TABLE public.sale_payments ENABLE ROW LEVEL SECURITY;
+REVOKE ALL ON public.sale_payments FROM anon, authenticated;
+GRANT SELECT ON public.sale_payments TO authenticated;
+
+DROP POLICY IF EXISTS "Sales managers can view sale payments"
+    ON public.sale_payments;
+CREATE POLICY "Sales managers can view sale payments"
+    ON public.sale_payments FOR SELECT
+    TO authenticated
+    USING ((SELECT public.is_sales_manager()));
+
+CREATE OR REPLACE FUNCTION public.record_sale_payment(
+    p_sale_id UUID,
+    p_amount NUMERIC,
+    p_payment_method TEXT
+)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_total_amount NUMERIC(12, 2);
+    v_sale_status TEXT;
+    v_paid_amount NUMERIC(12, 2);
+    v_payment_id UUID;
+BEGIN
+    IF (SELECT auth.uid()) IS NULL OR NOT public.is_sales_manager() THEN
+        RAISE EXCEPTION 'You are not authorized to record sale payments.';
+    END IF;
+
+    IF p_sale_id IS NULL
+       OR p_amount IS NULL
+       OR p_amount <= 0
+       OR p_amount > 9999999999.99
+       OR pg_catalog.scale(p_amount) > 2
+       OR p_payment_method IS NULL
+       OR p_payment_method NOT IN ('cash', 'bank_transfer', 'credit_card', 'paypal', 'stripe') THEN
+        RAISE EXCEPTION 'Enter a valid payment amount and method.';
+    END IF;
+
+    SELECT sale.total_amount, sale.status
+    INTO v_total_amount, v_sale_status
+    FROM public.sales AS sale
+    WHERE sale.id = p_sale_id
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Sale not found.';
+    END IF;
+
+    IF v_sale_status = 'cancelled' THEN
+        RAISE EXCEPTION 'Payments cannot be recorded for cancelled sales.';
+    END IF;
+
+    SELECT COALESCE(SUM(payment.amount), 0)
+    INTO v_paid_amount
+    FROM public.sale_payments AS payment
+    WHERE payment.sale_id = p_sale_id;
+
+    IF p_amount > GREATEST(v_total_amount - v_paid_amount, 0) THEN
+        RAISE EXCEPTION 'Payment exceeds the outstanding sale balance.';
+    END IF;
+
+    INSERT INTO public.sale_payments (
+        sale_id,
+        amount,
+        payment_method,
+        recorded_by
+    )
+    VALUES (p_sale_id, p_amount, p_payment_method, (SELECT auth.uid()))
+    RETURNING id INTO v_payment_id;
+
+    RETURN v_payment_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.record_sale_payment(UUID, NUMERIC, TEXT)
+    FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.record_sale_payment(UUID, NUMERIC, TEXT)
+    TO authenticated;
+
 CREATE OR REPLACE FUNCTION public.save_sale_line_item(
     p_sale_id UUID,
     p_sale_item_id UUID,

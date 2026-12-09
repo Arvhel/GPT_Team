@@ -266,3 +266,136 @@
 @media (prefers-reduced-motion: reduce) {
   .customers-app *, .customers-app *::before, .customers-app *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+.customer-balance {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  border: 1px solid #e7e6dc;
+  border-radius: 5px;
+  background: #fbfaf6;
+}
+.customer-balance-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.customer-balance-heading h2 {
+  margin: 0.4rem 0 0;
+  color: #3a3b36;
+  font-family: Georgia, serif;
+  font-size: 1.4rem;
+  font-weight: 400;
+}
+.customer-balance-heading > span {
+  color: #85877f;
+  font-size: 0.85rem;
+}
+.customer-balance-totals {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0 0 1rem;
+}
+.customer-balance-totals > div {
+  padding: 1rem;
+  border: 1px solid #e9e7dd;
+  border-radius: 5px;
+  background: #fffefa;
+}
+.customer-balance-totals dt {
+  color: #85877f;
+  font-size: 0.8rem;
+}
+.customer-balance-totals dd {
+  margin: 0.5rem 0 0;
+  color: #373833;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+.customer-balance-totals .customer-balance-outstanding {
+  border-color: #eadbd2;
+  background: #f3e8df;
+}
+.customer-balance-outstanding dd {
+  color: #81533f;
+}
+.customer-balance-table-wrap {
+  overflow-x: auto;
+  border: 1px solid #e9e7dd;
+  border-radius: 5px;
+  background: #fffefa;
+}
+.customer-balance-table {
+  width: 100%;
+  min-width: 760px;
+  border-collapse: collapse;
+  text-align: left;
+}
+.customer-balance-table th,
+.customer-balance-table td {
+  padding: 0.8rem;
+  border-bottom: 1px solid #eeede5;
+  font-size: 0.8rem;
+  white-space: nowrap;
+}
+.customer-balance-table th {
+  color: #85877f;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.customer-balance-table tbody tr:last-child td {
+  border-bottom: 0;
+}
+.customer-balance-table a {
+  color: #8f5946;
+  font-weight: 700;
+}
+.customer-payment-status {
+  display: inline-flex;
+  padding: 0.3rem 0.55rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+.customer-payment-paid {
+  background: #e6f4e9;
+  color: #245c3a;
+}
+.customer-payment-partially_paid {
+  background: #fff4d6;
+  color: #76550a;
+}
+.customer-payment-unpaid {
+  background: #f0f0f0;
+  color: #59615b;
+}
+.customer-balance-empty {
+  padding: 2rem 1rem;
+  border: 1px dashed #d9d8ce;
+  color: #68766d;
+  text-align: center;
+}
+.customer-balance-empty h3 {
+  margin: 0;
+  color: #424a3e;
+  font-family: Georgia, serif;
+  font-size: 1.15rem;
+  font-weight: 400;
+}
+.customer-balance-empty p {
+  margin: 0.5rem 0 0;
+  color: #85877f;
+  font-size: 0.85rem;
+}
+@media (max-width: 700px) {
+  .customer-balance-totals {
+    grid-template-columns: 1fr;
+  }
+  .customer-balance-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

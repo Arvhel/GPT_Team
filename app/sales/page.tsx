@@ -17,6 +17,11 @@ const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
+const paymentStatusLabels = {
+  paid: "Paid",
+  partially_paid: "Partially paid",
+  unpaid: "Unpaid",
+} as const;
 
 function firstParam(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
@@ -112,8 +117,11 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
               <th scope="col">Customer</th>
               <th scope="col">Salesperson</th>
               <th scope="col">Transaction date</th>
-              <th scope="col">Total</th>
-              <th scope="col">Status</th>
+              <th scope="col">Total billed</th>
+              <th scope="col">Amount paid</th>
+              <th scope="col">Balance due</th>
+              <th scope="col">Payment status</th>
+              <th scope="col">Sale status</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -152,7 +160,22 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
                     {new Date(sale.created_at).toLocaleDateString()}
                   </time>
                 </td>
-                <td data-label="Total">{currency.format(sale.total_amount)}</td>
+                <td data-label="Total billed">
+                  {currency.format(sale.total_amount)}
+                </td>
+                <td data-label="Amount paid">
+                  {currency.format(sale.amount_paid)}
+                </td>
+                <td data-label="Balance due">
+                  {currency.format(sale.outstanding_balance)}
+                </td>
+                <td data-label="Payment status">
+                  <span
+                    className={`sales-payment-status sales-payment-${sale.payment_status}`}
+                  >
+                    {paymentStatusLabels[sale.payment_status]}
+                  </span>
+                </td>
                 <td data-label="Status">
                   <span className={`hrm-status sales-status-${sale.status}`}>
                     {sale.status}
@@ -165,7 +188,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
             ))}
             {sales.length === 0 && (
               <tr>
-                <td className="hrm-empty" colSpan={7}>
+                <td className="hrm-empty" colSpan={10}>
                   {search || validStatus !== "all" ? (
                     "No sales match these filters."
                   ) : (
