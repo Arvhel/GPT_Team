@@ -8,6 +8,7 @@ type SalesPageProps = {
     search?: string | string[];
     status?: string | string[];
     error?: string | string[];
+    message?: string | string[];
   }>;
 };
 
@@ -26,6 +27,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
   const search = firstParam(params.search)?.trim() ?? "";
   const requestedStatus = firstParam(params.status) ?? "all";
   const error = firstParam(params.error);
+  const message = firstParam(params.message);
   const validStatus =
     requestedStatus === "all" ||
     statuses.some((status) => status === requestedStatus)
@@ -46,11 +48,16 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
         </div>
         {access.canManageSales && (
           <Link className="link-button" href="/sales/new">
-            Create sale
+            New Sale
           </Link>
         )}
       </header>
 
+      {message === "created" && (
+        <p className="form-message form-notice" role="status">
+          Sale created successfully.
+        </p>
+      )}
       {error === "forbidden" && (
         <p className="form-message form-error" role="alert">
           You don’t have permission to manage sales.
@@ -79,7 +86,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
             type="search"
             name="search"
             maxLength={100}
-            placeholder="Search customer name or email"
+            placeholder="Transaction number, customer, salesperson, or status"
             defaultValue={search}
           />
         </label>
@@ -119,10 +126,10 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
                   <Link
                     className="sales-reference"
                     href={`/sales/${sale.id}`}
-                    title={sale.id}
-                    aria-label={`View transaction SALE-${sale.id.slice(0, 12).toUpperCase()}`}
+                    title={sale.transaction_number}
+                    aria-label={`View transaction ${sale.transaction_number}`}
                   >
-                    SALE-{sale.id.slice(0, 12).toUpperCase()}
+                    {sale.transaction_number}
                   </Link>
                 </td>
                 <td data-label="Customer">
@@ -130,9 +137,15 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
                   <span className="hrm-description">{sale.customer.email}</span>
                 </td>
                 <td data-label="Salesperson">
-                  {sale.user_id === access.user.id
-                    ? access.user.email ?? "You"
-                    : "Team member"}
+                  {sale.salesperson?.full_name ??
+                    (sale.user_id === access.user.id
+                      ? access.user.email ?? "You"
+                      : "Team member")}
+                  {sale.salesperson?.email && (
+                    <span className="hrm-description">
+                      {sale.salesperson.email}
+                    </span>
+                  )}
                 </td>
                 <td data-label="Transaction date">
                   <time dateTime={sale.created_at}>

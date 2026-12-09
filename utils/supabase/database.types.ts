@@ -162,7 +162,9 @@ type EmployeeRow = {
 
 export type SaleRow = {
   id: string;
+  transaction_number: string;
   customer_id: string;
+  salesperson_employee_id: string | null;
   total_amount: number;
   status: SaleStatus;
   user_id: string;
@@ -433,6 +435,7 @@ export type Database = {
         Row: SaleRow;
         Insert: {
           id?: string;
+          salesperson_employee_id?: string | null;
           customer_id: string;
           total_amount?: number;
           status?: SaleStatus;
@@ -447,6 +450,13 @@ export type Database = {
             columns: ["customer_id"];
             isOneToOne: false;
             referencedRelation: "customers";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "sales_salesperson_employee_id_fkey";
+            columns: ["salesperson_employee_id"];
+            isOneToOne: false;
+            referencedRelation: "employees";
             referencedColumns: ["id"];
           },
         ];
@@ -501,9 +511,21 @@ export type Database = {
       create_sale_transaction: {
         Args: {
           p_customer_id: string;
+          p_salesperson_employee_id: string;
           p_items: Json;
         };
         Returns: string;
+      };
+      get_salespeople: {
+        Args: {
+          p_search?: string | null;
+          p_employee_ids?: string[] | null;
+        };
+        Returns: {
+          id: string;
+          full_name: string;
+          email: string | null;
+        }[];
       };
       save_product: {
         Args: {

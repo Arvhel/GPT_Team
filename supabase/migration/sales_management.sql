@@ -12,6 +12,19 @@ CREATE TABLE IF NOT EXISTS public.sales (
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
+ALTER TABLE public.sales
+    ADD COLUMN IF NOT EXISTS transaction_number TEXT
+        GENERATED ALWAYS AS (
+            'SALE-' || upper(replace(id::TEXT, '-', ''))
+        ) STORED,
+    ADD COLUMN IF NOT EXISTS salesperson_employee_id UUID
+        REFERENCES public.employees(id) ON DELETE SET NULL;
+
+CREATE UNIQUE INDEX IF NOT EXISTS sales_transaction_number_uidx
+    ON public.sales(transaction_number);
+CREATE INDEX IF NOT EXISTS sales_salesperson_employee_id_idx
+    ON public.sales(salesperson_employee_id);
+
 CREATE TABLE IF NOT EXISTS public.sale_items (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
     sale_id UUID NOT NULL
@@ -49,6 +62,79 @@ AS $$
           AND profile.role::TEXT IN ('superadmin', 'admin', 'sales_rep', 'crm_agent')
     );
 $$;
+
+CREATE OR REPLACE FUNCTION public.get_salespeople(
+    p_search TEXT DEFAULT NULL,
+    p_employee_ids UUID[] DEFAULT NULL
+)
+RETURNS TABLE (
+    id UUID,
+    full_name TEXT,
+    email TEXT
+)
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+    SELECT
+        employee.id,
+        COALESCE(
+            NULLIF(
+                btrim(concat_ws(' ', employee.first_name, employee.last_name)),
+                ''
+            ),
+            NULLIF(btrim(employee.email), ''),
+            'Employee'
+        )::TEXT,
+        employee.email
+    FROM public.employees AS employee
+    WHERE (SELECT auth.uid()) IS NOT NULL
+      AND public.is_sales_manager()
+      AND (
+          (
+              p_employee_ids IS NOT NULL
+              AND employee.id = ANY(p_employee_ids)
+              AND EXISTS (
+                  SELECT 1
+                  FROM public.sales AS sale
+                  WHERE sale.salesperson_employee_id = employee.id
+              )
+          )
+          OR (
+              p_employee_ids IS NULL
+              AND (
+                  (
+                      employee.status = 'active'
+                      AND employee.employment_status::TEXT = 'active'
+                  )
+                  OR (
+                      p_search IS NOT NULL
+                      AND EXISTS (
+                          SELECT 1
+                          FROM public.sales AS sale
+                          WHERE sale.salesperson_employee_id = employee.id
+                      )
+                  )
+              )
+              AND (
+                  p_search IS NULL
+                  OR concat_ws(
+                      ' ',
+                      employee.first_name,
+                      employee.last_name,
+                      employee.email
+                  ) ILIKE '%' || left(p_search, 100) || '%'
+              )
+          )
+      )
+    ORDER BY 2, 1;
+$$;
+
+REVOKE ALL ON FUNCTION public.get_salespeople(TEXT, UUID[])
+    FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.get_salespeople(TEXT, UUID[])
+    TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.is_product_manager()
 RETURNS BOOLEAN
@@ -136,8 +222,11 @@ CREATE POLICY "Sales managers can view sale items"
     TO authenticated
     USING (public.is_sales_manager());
 
+DROP FUNCTION IF EXISTS public.create_sale_transaction(UUID, JSONB);
+
 CREATE OR REPLACE FUNCTION public.create_sale_transaction(
     p_customer_id UUID,
+    p_salesperson_employee_id UUID,
     p_items JSONB
 )
 RETURNS UUID
@@ -173,6 +262,21 @@ BEGIN
 
     IF NOT FOUND THEN
         RAISE EXCEPTION 'Select an active customer.';
+    END IF;
+
+    IF p_salesperson_employee_id IS NULL THEN
+        RAISE EXCEPTION 'Select an active salesperson.';
+    END IF;
+
+    PERFORM employee.id
+    FROM public.employees AS employee
+    WHERE employee.id = p_salesperson_employee_id
+      AND employee.status = 'active'
+      AND employee.employment_status::TEXT = 'active'
+    FOR SHARE;
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Select an active salesperson.';
     END IF;
 
     IF jsonb_typeof(p_items) IS DISTINCT FROM 'array' THEN
@@ -251,8 +355,18 @@ BEGIN
         );
     END LOOP;
 
-    INSERT INTO public.sales (customer_id, total_amount, user_id)
-    VALUES (p_customer_id, v_total, (SELECT auth.uid()))
+    INSERT INTO public.sales (
+        customer_id,
+        salesperson_employee_id,
+        total_amount,
+        user_id
+    )
+    VALUES (
+        p_customer_id,
+        p_salesperson_employee_id,
+        v_total,
+        (SELECT auth.uid())
+    )
     RETURNING id INTO v_sale_id;
 
     INSERT INTO public.sale_items (
@@ -279,8 +393,10 @@ BEGIN
 END;
 $$;
 
-REVOKE ALL ON FUNCTION public.create_sale_transaction(UUID, JSONB) FROM PUBLIC, anon;
-GRANT EXECUTE ON FUNCTION public.create_sale_transaction(UUID, JSONB) TO authenticated;
+REVOKE ALL ON FUNCTION public.create_sale_transaction(UUID, UUID, JSONB)
+    FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.create_sale_transaction(UUID, UUID, JSONB)
+    TO authenticated;
 
 CREATE OR REPLACE FUNCTION public.update_sale_status_transaction(
     p_sale_id UUID,
