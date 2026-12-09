@@ -48,3 +48,13 @@ export async function requireDepartmentManager() {
 
   return access;
 }
+
+export async function requireJobManager() {
+  const access = await getHrAccess();
+
+  if (!access.canManageEmployees) {
+    redirect("/jobs?error=forbidden");
+  }
+
+  return access;
+}

@@ -10,7 +10,7 @@ const employeeStatuses = ["active", "archived"] as const;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const employeeFields =
-  "id, first_name, last_name, email, phone, position, department_id, hire_date, status, created_at, updated_at";
+  "id, first_name, last_name, email, phone, position, department_id, job_id, hire_date, status, created_at, updated_at";
 
 export type Employee = {
   id: string;
@@ -20,6 +20,7 @@ export type Employee = {
   phone: string | null;
   position: string | null;
   department_id: string | null;
+  job_id: string | null;
   department_name: string | null;
   hire_date: string;
   status: EmployeeStatus;
@@ -41,7 +42,7 @@ function parseEmployeeForm(formData: FormData) {
   const lastName = readText(formData, "last_name");
   const email = readText(formData, "email");
   const phone = readText(formData, "phone") ?? "";
-  const position = readText(formData, "position");
+  const jobId = readText(formData, "job_id");
   const departmentId = readText(formData, "department_id");
   const hireDate = readText(formData, "hire_date");
   const requestedStatus = readText(formData, "status") ?? "active";
@@ -59,8 +60,8 @@ function parseEmployeeForm(formData: FormData) {
     email.length > 254 ||
     !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
     phone.length > 30 ||
-    !position ||
-    position.length > 150 ||
+    !jobId ||
+    !uuidPattern.test(jobId) ||
     !departmentId ||
     !uuidPattern.test(departmentId) ||
     !hireDate ||
@@ -77,7 +78,7 @@ function parseEmployeeForm(formData: FormData) {
     last_name: lastName,
     email: email.toLowerCase(),
     phone: phone || null,
-    position,
+    job_id: jobId,
     department_id: departmentId,
     hire_date: hireDate,
     status: requestedStatus,
@@ -112,6 +113,32 @@ async function validateDepartment(
   }
 }
 
+async function validateJob(
+  supabase: Awaited<ReturnType<typeof requireHrManager>>["supabase"],
+  jobId: string,
+  errorPath: string,
+): Promise<{ id: string; title: string }> {
+  const { data, error } = await supabase
+    .from("jobs")
+    .select("id, title")
+    .eq("id", jobId)
+    .maybeSingle();
+
+  if (error) {
+    throwSupabaseError(
+      "employees.job-validation",
+      error,
+      "The job could not be verified. Please try again.",
+    );
+  }
+
+  if (!data) {
+    invalidEmployeeForm(errorPath);
+  }
+
+  return data;
+}
+
 async function addDepartmentNames(
   supabase: Awaited<ReturnType<typeof getHrAccess>>["supabase"],
   employees: Array<{
@@ -122,6 +149,7 @@ async function addDepartmentNames(
     phone: string | null;
     position: string | null;
     department_id: string | null;
+    job_id: string | null;
     hire_date: string;
     status: EmployeeStatus;
     created_at: string;
@@ -166,6 +194,45 @@ async function addDepartmentNames(
   }));
 }
 
+async function addJobTitles(
+  supabase: Awaited<ReturnType<typeof getHrAccess>>["supabase"],
+  employees: Employee[],
+): Promise<Employee[]> {
+  const jobIds = [
+    ...new Set(
+      employees
+        .map((employee) => employee.job_id)
+        .filter((id): id is string => id !== null),
+    ),
+  ];
+
+  if (jobIds.length === 0) {
+    return employees;
+  }
+
+  const { data: jobs, error } = await supabase
+    .from("jobs")
+    .select("id, title")
+    .in("id", jobIds);
+
+  if (error) {
+    throwSupabaseError(
+      "employees.job-titles",
+      error,
+      "Job information could not be loaded. Please try again.",
+    );
+  }
+
+  const jobTitles = new Map(jobs.map((job) => [job.id, job.title]));
+  return employees.map((employee) => ({
+    ...employee,
+    position:
+      employee.job_id === null
+        ? employee.position
+        : (jobTitles.get(employee.job_id) ?? employee.position),
+  }));
+}
+
 export async function createEmployee(formData: FormData) {
   const { supabase } = await requireHrManager();
   const employee = parseEmployeeForm(formData);
@@ -175,13 +242,17 @@ export async function createEmployee(formData: FormData) {
     invalidEmployeeForm(path);
   }
 
-  await validateDepartment(supabase, employee.department_id, path);
+  const [, job] = await Promise.all([
+    validateDepartment(supabase, employee.department_id, path),
+    validateJob(supabase, employee.job_id, path),
+  ]);
 
   const { data, error } = await supabase
     .from("employees")
     .insert({
       ...employee,
-      job_title: employee.position,
+      position: job.title,
+      job_title: job.title,
       employee_code: null,
     })
     .select("id")
@@ -217,13 +288,17 @@ export async function updateEmployee(id: string, formData: FormData) {
     invalidEmployeeForm(path);
   }
 
-  await validateDepartment(supabase, employee.department_id, path);
+  const [, job] = await Promise.all([
+    validateDepartment(supabase, employee.department_id, path),
+    validateJob(supabase, employee.job_id, path),
+  ]);
 
   const { data, error } = await supabase
     .from("employees")
     .update({
       ...employee,
-      job_title: employee.position,
+      position: job.title,
+      job_title: job.title,
     })
     .eq("id", id)
     .select("id")
@@ -300,8 +375,30 @@ export async function getEmployees(
       .replaceAll("%", "\\%")
       .replaceAll("_", "\\_");
     const pattern = `"%${escapedSearch}%"`;
+    const jobSearchPattern = `%${search
+      .replaceAll("\\", "\\\\")
+      .replaceAll("%", "\\%")
+      .replaceAll("_", "\\_")}%`;
+    const { data: matchingJobs, error: matchingJobsError } = await supabase
+      .from("jobs")
+      .select("id")
+      .ilike("title", jobSearchPattern);
+
+    if (matchingJobsError) {
+      throwSupabaseError(
+        "employees.job-search",
+        matchingJobsError,
+        "Employees could not be searched. Please try again.",
+      );
+    }
+
+    const jobIdFilter =
+      matchingJobs.length > 0
+        ? `,job_id.in.(${matchingJobs.map((job) => job.id).join(",")})`
+        : "";
+    const legacyPositionFilter = `,and(job_id.is.null,position.ilike.${pattern})`;
     query.or(
-      `first_name.ilike.${pattern},last_name.ilike.${pattern},email.ilike.${pattern},position.ilike.${pattern}`,
+      `first_name.ilike.${pattern},last_name.ilike.${pattern},email.ilike.${pattern}${jobIdFilter}${legacyPositionFilter}`,
     );
   }
 
@@ -331,7 +428,8 @@ export async function getEmployees(
     );
   }
 
-  return addDepartmentNames(supabase, employees);
+  const employeesWithDepartments = await addDepartmentNames(supabase, employees);
+  return addJobTitles(supabase, employeesWithDepartments);
 }
 
 export async function getEmployeeById(id: string): Promise<Employee | null> {
@@ -359,6 +457,7 @@ export async function getEmployeeById(id: string): Promise<Employee | null> {
     return null;
   }
 
-  const [enrichedEmployee] = await addDepartmentNames(supabase, [employee]);
+  const [employeeWithDepartment] = await addDepartmentNames(supabase, [employee]);
+  const [enrichedEmployee] = await addJobTitles(supabase, [employeeWithDepartment]);
   return enrichedEmployee;
 }

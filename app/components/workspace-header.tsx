@@ -99,6 +99,8 @@ function getWorkspaceContext(pathname: string) {
       return { label: "Employee directory", kicker: "PEOPLE AND CULTURE" };
     case "departments":
       return { label: "Departments", kicker: "PEOPLE AND CULTURE" };
+    case "jobs":
+      return { label: "Jobs", kicker: "PEOPLE AND CULTURE" };
     default:
       return { label: "Workspace", kicker: "HOPE, INC." };
   }
@@ -112,6 +114,7 @@ export default function WorkspaceHeader() {
     "/people",
     "/employees",
     "/departments",
+    "/jobs",
     "/customers",
     "/sales",
     "/dashboard",

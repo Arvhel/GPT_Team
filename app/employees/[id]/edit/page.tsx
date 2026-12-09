@@ -2,6 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getEmployeeById, updateEmployee } from "@/app/actions/employees";
 import { getDepartments } from "@/app/actions/departments";
+import { getJobs } from "@/app/actions/jobs";
 import { requireHrManager } from "@/utils/supabase/hr-access";
 import type { EmployeeStatus } from "@/utils/supabase/database.types";
 
@@ -17,10 +18,11 @@ export default async function EditEmployeePage({
   searchParams,
 }: EditEmployeePageProps) {
   await requireHrManager();
-  const [{ id }, query, departments] = await Promise.all([
+  const [{ id }, query, departments, jobs] = await Promise.all([
     params,
     searchParams,
     getDepartments(),
+    getJobs(),
   ]);
   const error = Array.isArray(query.error) ? query.error[0] : query.error;
   const employee = await getEmployeeById(id);
@@ -41,12 +43,18 @@ export default async function EditEmployeePage({
       </p>
       {error === "invalid-input" && (
         <p className="form-message form-error" role="alert">
-          Check the required fields, email address, hire date, and department.
+          Check the required fields, email address, hire date, department, and job.
         </p>
       )}
       {error === "email-exists" && (
         <p className="form-message form-error" role="alert">
           An employee with that email address already exists.
+        </p>
+      )}
+      {jobs.length === 0 && (
+        <p className="form-message form-error" role="alert">
+          Create a job before assigning an employee.{" "}
+          <Link href="/jobs">Manage jobs</Link>
         </p>
       )}
       <form
@@ -96,13 +104,21 @@ export default async function EditEmployeePage({
             />
           </label>
           <label>
-            Position
-            <input
-              name="position"
+            Job
+            <select
+              name="job_id"
               required
-              maxLength={150}
-              defaultValue={employee.position ?? ""}
-            />
+              defaultValue={employee.job_id ?? ""}
+            >
+              <option value="" disabled>
+                Select a job
+              </option>
+              {jobs.map((job) => (
+                <option key={job.id} value={job.id}>
+                  {job.title}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Department
@@ -142,7 +158,9 @@ export default async function EditEmployeePage({
           </label>
         </div>
         <div className="hrm-actions">
-          <button type="submit">Save changes</button>
+          <button type="submit" disabled={jobs.length === 0}>
+            Save changes
+          </button>
           <Link
             className="link-button secondary-button"
             href={`/employees/${employee.id}`}

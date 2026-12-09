@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createEmployee } from "@/app/actions/employees";
 import { getDepartments } from "@/app/actions/departments";
+import { getJobs } from "@/app/actions/jobs";
 import { requireHrManager } from "@/utils/supabase/hr-access";
 
 type NewEmployeePageProps = {
@@ -11,8 +12,9 @@ export default async function NewEmployeePage({
   searchParams,
 }: NewEmployeePageProps) {
   await requireHrManager();
-  const [departments, params] = await Promise.all([
+  const [departments, jobs, params] = await Promise.all([
     getDepartments(),
+    getJobs(),
     searchParams,
   ]);
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
@@ -27,7 +29,7 @@ export default async function NewEmployeePage({
       <p className="intro">Enter the employee’s profile and assignment.</p>
       {error === "invalid-input" && (
         <p className="form-message form-error" role="alert">
-          Check the required fields, email address, hire date, and department.
+          Check the required fields, email address, hire date, department, and job.
         </p>
       )}
       {error === "email-exists" && (
@@ -39,6 +41,12 @@ export default async function NewEmployeePage({
         <p className="form-message form-error" role="alert">
           Create a department before adding an employee.{" "}
           <Link href="/departments">Manage departments</Link>
+        </p>
+      )}
+      {jobs.length === 0 && (
+        <p className="form-message form-error" role="alert">
+          Create a job before adding an employee.{" "}
+          <Link href="/jobs">Manage jobs</Link>
         </p>
       )}
       <form className="hrm-form" action={createEmployee}>
@@ -66,8 +74,17 @@ export default async function NewEmployeePage({
             <input name="phone" type="tel" maxLength={30} autoComplete="tel" />
           </label>
           <label>
-            Position
-            <input name="position" required maxLength={150} />
+            Job
+            <select name="job_id" required defaultValue="">
+              <option value="" disabled>
+                Select a job
+              </option>
+              {jobs.map((job) => (
+                <option key={job.id} value={job.id}>
+                  {job.title}
+                </option>
+              ))}
+            </select>
           </label>
           <label>
             Department
@@ -93,7 +110,10 @@ export default async function NewEmployeePage({
           </label>
         </div>
         <div className="hrm-actions">
-          <button type="submit" disabled={departments.length === 0}>
+          <button
+            type="submit"
+            disabled={departments.length === 0 || jobs.length === 0}
+          >
             Create employee
           </button>
           <Link className="link-button secondary-button" href="/employees">
