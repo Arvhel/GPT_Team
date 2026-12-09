@@ -10,7 +10,7 @@
 
 ## Visual and responsive direction
 
-The mockup follows the current Hope workspace visual language: dark-green workspace shell and sidebar, moss accents, warm neutral content surfaces, Georgia headings, restrained borders, and compact tables and forms. It is a standalone handoff artifact; it does not change application routes, components, styles, or the live UI.
+The mockup follows the current Hope workspace visual language: dark-green workspace shell and sidebar, moss accents, warm neutral content surfaces, Georgia headings, restrained borders, and compact tables and forms. The HTML preview remains a standalone handoff artifact; the live HR routes are implemented separately in the existing application UI and retain its current branding and component styles.
 
 At narrower widths, the sidebar becomes a horizontally scrollable navigation row, tables remain horizontally scrollable, profile cards stack, and form fields become one column. Keyboard focus is visible, dialog controls have accessible names, and reduced-motion preferences are respected.
 
@@ -61,4 +61,11 @@ At narrower widths, the sidebar becomes a horizontally scrollable navigation row
 - HR access policy: [`utils/supabase/hr-access.ts`](../../utils/supabase/hr-access.ts)
 - Shared workspace tokens and shell: [`app/globals.css`](../../app/globals.css), [`app/hrm.css`](../../app/hrm.css)
 
-This handoff is a reviewable design reference, not a request to change live UI behavior or add database fields. Capture stakeholder feedback before treating illustrative classifications or any new data requirements as production scope.
+## Existing-route development fallback
+
+- The existing `/employees`, `/employees/[id]`, `/employees/new`, and `/jobs` routes show clearly labeled, read-only demo records in development only when a recognized employee-directory or job-catalog schema error is returned.
+- Demo records are local fixtures and are never inserted into Supabase. Management controls are hidden while the fallback is active; salary remains restricted by the existing HR permission check.
+- Production behavior is unchanged: unrelated Supabase errors still surface, and the fallback is disabled outside development. Apply the repository's HR migrations separately before using employee/job CRUD.
+- The employee list exposes contact, employment, separation, record-status, and last-updated details for every listed employee. Selecting a name opens the existing profile and its timeline.
+
+The static handoff remains a reviewable design reference. Demo records do not add database fields or replace production data; capture stakeholder feedback before treating illustrative classifications or other data requirements as production scope.
