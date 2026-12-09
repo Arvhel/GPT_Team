@@ -573,6 +573,18 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      is_current_user_superadmin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      get_audit_log_users: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          email: string;
+          full_name: string | null;
+        }[];
+      };
       is_hr_admin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

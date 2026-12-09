@@ -156,16 +156,16 @@ export async function getAuditLogPageData(
     countQuery = countQuery.lt("created_at", endExclusive);
   }
 
-  const [profilesResult, countResult] = await Promise.all([
-    supabase
-      .from("profiles")
-      .select("id, email, full_name")
-      .order("full_name", { ascending: true }),
+  const [usersResult, countResult] = await Promise.all([
+    supabase.rpc("get_audit_log_users"),
     countQuery,
   ]);
 
-  if (profilesResult.error) {
-    console.error("[audit-logs.users] Unable to load profile options.", profilesResult.error);
+  if (usersResult.error) {
+    console.error(
+      "[audit-logs.users] Unable to load profile options.",
+      usersResult.error,
+    );
     return {
       success: false,
       error: "load-failed",
@@ -183,7 +183,7 @@ export async function getAuditLogPageData(
     };
   }
 
-  const users = profilesResult.data.map((profile) => ({
+  const users = usersResult.data.map((profile) => ({
     id: profile.id,
     email: profile.email,
     name: getUserName(profile),
