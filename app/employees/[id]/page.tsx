@@ -5,12 +5,24 @@ import { getHrAccess } from "@/utils/supabase/hr-access";
 
 type EmployeeDetailsPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ message?: string | string[] }>;
 };
+
+function formatLabel(value: string) {
+  return value
+    .split("_")
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
+    .join(" ");
+}
 
 export default async function EmployeeDetailsPage({
   params,
+  searchParams,
 }: EmployeeDetailsPageProps) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const message = Array.isArray(query.message)
+    ? query.message[0]
+    : query.message;
   const [employee, access] = await Promise.all([
     getEmployeeById(id),
     getHrAccess(),
@@ -38,7 +50,22 @@ export default async function EmployeeDetailsPage({
         </span>
       </header>
 
+      {message === "created" && (
+        <p className="form-message form-notice" role="status">
+          Employee created successfully.
+        </p>
+      )}
+      {message === "updated" && (
+        <p className="form-message form-notice" role="status">
+          Employee details updated successfully.
+        </p>
+      )}
+
       <dl className="hrm-details">
+        <div>
+          <dt>Employee number</dt>
+          <dd>{employee.employee_code ?? "Not provided"}</dd>
+        </div>
         <div>
           <dt>Email</dt>
           <dd>
@@ -70,6 +97,14 @@ export default async function EmployeeDetailsPage({
               {new Date(`${employee.hire_date}T00:00:00`).toLocaleDateString()}
             </time>
           </dd>
+        </div>
+        <div>
+          <dt>Employment type</dt>
+          <dd>{formatLabel(employee.employment_type)}</dd>
+        </div>
+        <div>
+          <dt>Employment status</dt>
+          <dd>{formatLabel(employee.employment_status)}</dd>
         </div>
         <div>
           <dt>Profile created</dt>
