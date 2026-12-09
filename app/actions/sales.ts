@@ -7,6 +7,7 @@ import type {
   Json,
   ProductRow,
   SaleItemRow,
+  SalePaymentRow,
   SaleRow,
   SaleStatus,
 } from "@/utils/supabase/database.types";
@@ -27,6 +28,7 @@ export type SaleLineItem = SaleItemRow & {
 
 export type SaleDetails = SaleRecord & {
   items: SaleLineItem[];
+  payments: SalePaymentRow[];
 };
 
 export type SaleCustomerOption = Pick<
@@ -239,7 +241,7 @@ export async function getSalesRecords(
   let query = supabase
     .from("sales")
     .select(
-      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, paid_amount, payment_status, status, user_id, created_at, updated_at",
     )
     .order("created_at", { ascending: false });
 
@@ -337,7 +339,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
   const { data: sale, error } = await supabase
     .from("sales")
     .select(
-      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, paid_amount, payment_status, status, user_id, created_at, updated_at",
     )
     .eq("id", saleId)
     .maybeSingle();
@@ -354,7 +356,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
     return null;
   }
 
-  const [customerResult, itemsResult, salespeople] = await Promise.all([
+  const [customerResult, itemsResult, paymentsResult, salespeople] = await Promise.all([
     supabase
       .from("customers")
       .select("id, name, email, phone, address")
@@ -365,6 +367,14 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
       .select("id, sale_id, product_id, quantity, unit_price, subtotal")
       .eq("sale_id", sale.id)
       .order("id"),
+    supabase
+      .from("sale_payments")
+      .select(
+        "id, sale_id, amount, payment_date, payment_method, reference, recorded_by, created_at",
+      )
+      .eq("sale_id", sale.id)
+      .order("payment_date", { ascending: true })
+      .order("created_at", { ascending: true }),
     sale.salesperson_employee_id
       ? getSalespeople(supabase, null, [sale.salesperson_employee_id])
       : Promise.resolve([]),
@@ -382,6 +392,13 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
       "sales.details-items",
       itemsResult.error,
       "Sale items could not be loaded. Please try again.",
+    );
+  }
+  if (paymentsResult.error) {
+    throwSupabaseError(
+      "sales.details-payments",
+      paymentsResult.error,
+      "Payment history could not be loaded. Please try again.",
     );
   }
   if (!customerResult.data) {
@@ -423,6 +440,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
     customer: customerResult.data,
     salesperson: salespeople[0] ?? null,
     items: lineItems,
+    payments: paymentsResult.data,
   };
 }
 

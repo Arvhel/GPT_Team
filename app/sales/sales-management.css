@@ -412,6 +412,171 @@
   font-weight: 600;
 }
 
+.sale-payments {
+  margin: 2rem 0;
+  padding: clamp(1rem, 3vw, 1.5rem);
+  border: 1px solid rgba(87, 94, 77, .12);
+  border-radius: 14px;
+  background: rgba(255, 255, 251, .96);
+  box-shadow: 0 8px 24px rgba(39, 43, 34, .04);
+}
+
+.sale-payments-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.sale-payments-heading .eyebrow {
+  margin: 0 0 .35rem;
+  color: #687367;
+  font-size: .75rem;
+  font-weight: 700;
+  letter-spacing: .1em;
+  text-transform: uppercase;
+}
+
+.sale-payments-heading h2 {
+  margin: 0;
+  color: #29312b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+.sale-payment-status {
+  padding: .4rem .7rem;
+  border-radius: 999px;
+  font-size: .8rem;
+  font-weight: 700;
+  text-transform: capitalize;
+}
+
+.payment-status-unpaid {
+  background: #fff4d6;
+  color: #76550a;
+}
+
+.payment-status-partially_paid {
+  background: #e8eef5;
+  color: #38536b;
+}
+
+.payment-status-paid {
+  background: #e6f4e9;
+  color: #245c3a;
+}
+
+.sale-payment-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: .75rem;
+  margin: 0;
+}
+
+.sale-payment-summary > div {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid #e1e7dc;
+  border-radius: 10px;
+  background: #f8faf5;
+}
+
+.sale-payment-summary dt {
+  color: #687367;
+  font-size: .8rem;
+}
+
+.sale-payment-summary dd {
+  margin: .55rem 0 0;
+  color: #29312b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(1.15rem, 3vw, 1.6rem);
+  overflow-wrap: anywhere;
+}
+
+.sale-payment-history,
+.sale-payment-form-section {
+  margin-top: 1.5rem;
+}
+
+.sale-payment-history h3,
+.sale-payment-form-section h3 {
+  margin: 0 0 .75rem;
+  color: #34443a;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.25rem;
+  font-weight: 400;
+}
+
+.sale-payment-history .hrm-table-wrap {
+  margin: 0;
+}
+
+.sale-payment-history .hrm-table td {
+  overflow-wrap: anywhere;
+}
+
+.sale-payment-form {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: 1rem;
+}
+
+.sale-payment-form .sales-field {
+  min-width: 0;
+}
+
+.sale-payment-form .sales-field input,
+.sale-payment-form .sales-field select {
+  min-height: 2.8rem;
+}
+
+.sale-payment-form .sale-payment-help,
+.sale-payment-form .form-message,
+.sale-payment-form button {
+  grid-column: 1 / -1;
+}
+
+.sale-payment-form .sale-payment-help {
+  margin: -.6rem 0 0;
+  color: #687367;
+  font-size: .8rem;
+}
+
+.sale-payment-optional {
+  color: #777e74;
+  font-size: .8rem;
+  font-weight: 400;
+}
+
+.sale-payment-form button:disabled {
+  cursor: wait;
+  opacity: .7;
+}
+
+.sale-payment-note {
+  margin: 1.25rem 0 0;
+  color: #687367;
+  font-size: .9rem;
+}
+
+.sale-payment-loading h2 {
+  margin: 0;
+  color: #29312b;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.8rem;
+  font-weight: 400;
+}
+
+.sale-payment-loading p:last-child {
+  margin-bottom: 0;
+  color: #687367;
+}
+
 @media (max-width: 700px) {
   .sales-page .hrm-header {
     align-items: flex-start;
@@ -440,5 +605,19 @@
   .sales-items-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .sale-payment-summary {
+    grid-template-columns: 1fr;
+  }
+
+  .sale-payment-form {
+    grid-template-columns: 1fr;
+  }
+
+  .sale-payment-form .sale-payment-help,
+  .sale-payment-form .form-message,
+  .sale-payment-form button {
+    grid-column: auto;
   }
 }

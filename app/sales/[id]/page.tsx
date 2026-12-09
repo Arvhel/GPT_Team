@@ -4,6 +4,7 @@ import {
   getSaleDetails,
   updateSaleStatus,
 } from "@/app/actions/sales";
+import PaymentSection from "@/app/sales/[id]/PaymentSection";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
 import type { SaleStatus } from "@/utils/supabase/database.types";
 
@@ -167,6 +168,16 @@ export default async function SaleDetailsPage({
           <strong>{currency.format(sale.total_amount)}</strong>
         </div>
       </section>
+
+      <PaymentSection
+        saleId={sale.id}
+        totalAmount={sale.total_amount}
+        paidAmount={sale.paid_amount}
+        paymentStatus={sale.payment_status}
+        saleStatus={sale.status}
+        payments={sale.payments}
+        canManageSales={access.canManageSales}
+      />
 
       <dl className="sale-history">
         <div>

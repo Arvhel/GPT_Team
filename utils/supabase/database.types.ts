@@ -12,6 +12,13 @@ export type EmploymentStatus =
   | "suspended";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
 export type SaleStatus = "pending" | "completed" | "cancelled";
+export type PaymentStatus = "unpaid" | "partially_paid" | "paid";
+export type PaymentMethod =
+  | "credit_card"
+  | "bank_transfer"
+  | "cash"
+  | "paypal"
+  | "stripe";
 export type UserRole =
   | "superadmin"
   | "admin"
@@ -166,10 +173,23 @@ export type SaleRow = {
   customer_id: string;
   salesperson_employee_id: string | null;
   total_amount: number;
+  paid_amount: number;
+  payment_status: PaymentStatus;
   status: SaleStatus;
   user_id: string;
   created_at: string;
   updated_at: string;
+};
+
+export type SalePaymentRow = {
+  id: string;
+  sale_id: string;
+  amount: number;
+  payment_date: string;
+  payment_method: PaymentMethod | null;
+  reference: string | null;
+  recorded_by: string;
+  created_at: string;
 };
 
 export type SaleItemRow = {
@@ -438,6 +458,8 @@ export type Database = {
           salesperson_employee_id?: string | null;
           customer_id: string;
           total_amount?: number;
+          paid_amount?: number;
+          payment_status?: PaymentStatus;
           status?: SaleStatus;
           user_id: string;
           created_at?: string;
@@ -457,6 +479,29 @@ export type Database = {
             columns: ["salesperson_employee_id"];
             isOneToOne: false;
             referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sale_payments: {
+        Row: SalePaymentRow;
+        Insert: {
+          id?: string;
+          sale_id: string;
+          amount: number;
+          payment_date: string;
+          payment_method?: PaymentMethod | null;
+          reference?: string | null;
+          recorded_by: string;
+          created_at?: string;
+        };
+        Update: Partial<Omit<SalePaymentRow, "id" | "sale_id" | "created_at">>;
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "sales";
             referencedColumns: ["id"];
           },
         ];
@@ -590,6 +635,16 @@ export type Database = {
           p_status: string;
         };
         Returns: string | null;
+      };
+      record_sale_payment: {
+        Args: {
+          p_sale_id: string;
+          p_amount: number;
+          p_payment_date: string;
+          p_payment_method: string | null;
+          p_reference: string | null;
+        };
+        Returns: string;
       };
     };
     Enums: {
