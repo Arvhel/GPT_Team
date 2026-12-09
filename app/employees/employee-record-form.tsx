@@ -6,7 +6,6 @@ import type { Employee } from "@/app/actions/employees";
 import {
   employmentStatuses,
   employmentTypes,
-  employeeRecordStatuses,
   readEmployeeFormValues,
   validateEmployeeForm,
   type EmployeeFormErrors,
@@ -25,9 +24,9 @@ type EmployeeFormRecord = Pick<
   | "job_id"
   | "department_id"
   | "hire_date"
+  | "separation_date"
   | "employment_type"
   | "employment_status"
-  | "status"
 >;
 
 type EmployeeRecordFormProps = {
@@ -44,6 +43,8 @@ const errorMessages: Record<string, string> = {
   "employee-number-exists":
     "An employee with that employee number already exists.",
   "email-exists": "An employee with that email address already exists.",
+  "invalid-separation-date":
+    "Enter a valid separation date that is on or after the hire date.",
   "save-failed": "The employee could not be saved. Please try again.",
 };
 
@@ -71,7 +72,7 @@ export default function EmployeeRecordForm({
     event: ChangeEvent<HTMLInputElement | HTMLSelectElement>,
     field: EmployeeFormField,
   ) {
-    if (!fieldErrors[field]) {
+    if (Object.keys(fieldErrors).length === 0) {
       return;
     }
 
@@ -83,10 +84,16 @@ export default function EmployeeRecordForm({
     const errors = validateEmployeeForm(
       readEmployeeFormValues(new FormData(form)),
     );
-    setFieldErrors((previous) => ({
-      ...previous,
-      [field]: errors[field],
-    }));
+    setFieldErrors((previous) => {
+      const updatedErrors = {
+        ...previous,
+        [field]: errors[field],
+      };
+      if (field === "employment_status" || field === "hire_date") {
+        updatedErrors.separation_date = errors.separation_date;
+      }
+      return updatedErrors;
+    });
   }
 
   function validateBeforeSubmit(event: FormEvent<HTMLFormElement>) {
@@ -273,6 +280,26 @@ export default function EmployeeRecordForm({
           {fieldError("hire_date")}
         </label>
         <label>
+          Separation date{" "}
+          <span className="hrm-hint">(required for terminated employees)</span>
+          <input
+            name="separation_date"
+            type="date"
+            defaultValue={employee?.separation_date ?? ""}
+            required={employee?.employment_status === "terminated"}
+            aria-invalid={Boolean(fieldErrors.separation_date)}
+            aria-describedby={
+              fieldErrors.separation_date
+                ? "separation_date-error"
+                : undefined
+            }
+            onChange={(event) =>
+              validateChangedField(event, "separation_date")
+            }
+          />
+          {fieldError("separation_date")}
+        </label>
+        <label>
           Employment type
           <select
             name="employment_type"
@@ -319,24 +346,6 @@ export default function EmployeeRecordForm({
             ))}
           </select>
           {fieldError("employment_status")}
-        </label>
-        <label>
-          Employee record status
-          <select
-            name="status"
-            required
-            defaultValue={employee?.status ?? "active"}
-            aria-invalid={Boolean(fieldErrors.status)}
-            aria-describedby={fieldErrors.status ? "status-error" : undefined}
-            onChange={(event) => validateChangedField(event, "status")}
-          >
-            {employeeRecordStatuses.map((status) => (
-              <option key={status} value={status}>
-                {getOptionLabel(status)}
-              </option>
-            ))}
-          </select>
-          {fieldError("status")}
         </label>
       </div>
       <div className="hrm-actions">

@@ -124,6 +124,7 @@ type EmployeeRow = {
   employment_type: EmploymentType;
   employment_status: EmploymentStatus;
   hire_date: string;
+  separation_date: string | null;
   salary: number | null;
   manager_id: string | null;
   first_name: string | null;
@@ -210,6 +211,7 @@ export type Database = {
           employment_type?: EmployeeRow["employment_type"];
           employment_status?: EmployeeRow["employment_status"];
           hire_date: string;
+          separation_date?: string | null;
           salary?: number | null;
           manager_id?: string | null;
           first_name: string;

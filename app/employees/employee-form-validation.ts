@@ -30,9 +30,9 @@ export type EmployeeFormValues = {
   job_id: string;
   department_id: string;
   hire_date: string;
+  separation_date: string;
   employment_type: string;
   employment_status: string;
-  status: string;
 };
 
 export type EmployeeFormField = keyof EmployeeFormValues;
@@ -41,12 +41,12 @@ export type EmployeeFormErrors = Partial<
 >;
 export type EmployeeFormRecord = Omit<
   EmployeeFormValues,
-  "phone" | "employment_type" | "employment_status" | "status"
+  "phone" | "employment_type" | "employment_status" | "separation_date"
 > & {
   phone: string | null;
+  separation_date: string | null;
   employment_type: EmploymentType;
   employment_status: EmploymentStatus;
-  status: EmployeeStatus;
 };
 
 const uuidPattern =
@@ -68,6 +68,38 @@ export function isEmploymentType(value: string): value is EmploymentType {
   return employmentTypes.some((type) => type === value);
 }
 
+function isISODate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return (
+    !Number.isNaN(date.getTime()) &&
+    date.toISOString().slice(0, 10) === value
+  );
+}
+
+export function getSeparationDateError(
+  separationDate: string,
+  hireDate: string,
+  required = false,
+): string | null {
+  if (!separationDate) {
+    return required ? "Enter a separation date." : null;
+  }
+
+  if (!isISODate(separationDate)) {
+    return "Enter a valid separation date.";
+  }
+
+  if (isISODate(hireDate) && separationDate < hireDate) {
+    return "Separation date cannot be earlier than the hire date.";
+  }
+
+  return null;
+}
+
 export function readEmployeeFormValues(formData: FormData): EmployeeFormValues {
   const readText = (name: EmployeeFormField) => {
     const value = formData.get(name);
@@ -83,9 +115,9 @@ export function readEmployeeFormValues(formData: FormData): EmployeeFormValues {
     job_id: readText("job_id"),
     department_id: readText("department_id"),
     hire_date: readText("hire_date"),
+    separation_date: readText("separation_date"),
     employment_type: readText("employment_type"),
     employment_status: readText("employment_status"),
-    status: readText("status"),
   };
 }
 
@@ -139,16 +171,17 @@ export function validateEmployeeForm(
   }
 
   const hireDate = values.hire_date;
-  const parsedDate =
-    /^\d{4}-\d{2}-\d{2}$/.test(hireDate)
-      ? new Date(`${hireDate}T00:00:00.000Z`)
-      : null;
-  if (
-    !parsedDate ||
-    Number.isNaN(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== hireDate
-  ) {
+  if (!isISODate(hireDate)) {
     errors.hire_date = "Enter a valid hire date.";
+  }
+
+  const separationDateError = getSeparationDateError(
+    values.separation_date,
+    hireDate,
+    values.employment_status === "terminated",
+  );
+  if (separationDateError) {
+    errors.separation_date = separationDateError;
   }
 
   if (!isEmploymentType(values.employment_type)) {
@@ -157,10 +190,6 @@ export function validateEmployeeForm(
 
   if (!isEmploymentStatus(values.employment_status)) {
     errors.employment_status = "Choose a valid employment status.";
-  }
-
-  if (!isEmployeeRecordStatus(values.status)) {
-    errors.status = "Choose a valid employee record status.";
   }
 
   return errors;
@@ -176,8 +205,7 @@ export function parseEmployeeForm(
 
   if (
     !isEmploymentType(values.employment_type) ||
-    !isEmploymentStatus(values.employment_status) ||
-    !isEmployeeRecordStatus(values.status)
+    !isEmploymentStatus(values.employment_status)
   ) {
     return null;
   }
@@ -186,8 +214,8 @@ export function parseEmployeeForm(
     ...values,
     email: values.email.toLowerCase(),
     phone: values.phone || null,
+    separation_date: values.separation_date || null,
     employment_type: values.employment_type,
     employment_status: values.employment_status,
-    status: values.status,
   };
 }
