@@ -184,6 +184,12 @@ export async function saveProduct(formData: FormData) {
     if (error.code === "23505") {
       redirect(`${formPath}?error=sku-exists`);
     }
+    if (/Use the archive action/i.test(error.message)) {
+      redirect(`${formPath}?error=archive-action-required`);
+    }
+    if (/Use the restore action/i.test(error.message)) {
+      redirect(`${formPath}?error=restore-action-required`);
+    }
     if (
       error.code === "42501" ||
       /not authorized|permission denied/i.test(error.message)
@@ -252,7 +258,7 @@ export async function getProductById(id: string): Promise<Product | null> {
   return { ...product, stock_quantity: inventory?.stock_quantity ?? 0 };
 }
 
-export async function deleteOrArchiveProduct(id: string) {
+export async function archiveProduct(id: string) {
   const { supabase } = await requireProductManager();
   if (!uuidPattern.test(id)) redirect("/products?error=not-found");
 
@@ -261,6 +267,15 @@ export async function deleteOrArchiveProduct(id: string) {
   });
 
   if (error) {
+    if (/pending sale|stock on hand/i.test(error.message)) {
+      redirect("/products?error=dependency-blocked");
+    }
+    if (
+      error.code === "42501" ||
+      /not authorized|permission denied/i.test(error.message)
+    ) {
+      redirect("/products?error=forbidden");
+    }
     console.error("[products.archive] Supabase request failed.", error);
     redirect("/products?error=archive-failed");
   }
@@ -268,5 +283,32 @@ export async function deleteOrArchiveProduct(id: string) {
 
   revalidatePath("/products");
   revalidatePath("/sales/new");
+  revalidatePath(`/products/${id}`);
   redirect("/products?message=archived");
+}
+
+export async function restoreProduct(id: string) {
+  const { supabase } = await requireProductManager();
+  if (!uuidPattern.test(id)) redirect("/products?error=not-found");
+
+  const { data: restoredId, error } = await supabase.rpc("restore_product", {
+    p_product_id: id,
+  });
+
+  if (error) {
+    if (
+      error.code === "42501" ||
+      /not authorized|permission denied/i.test(error.message)
+    ) {
+      redirect("/products?error=forbidden");
+    }
+    console.error("[products.restore] Supabase request failed.", error);
+    redirect("/products?error=restore-failed");
+  }
+  if (!restoredId) redirect("/products?error=not-found");
+
+  revalidatePath("/products");
+  revalidatePath("/sales/new");
+  revalidatePath(`/products/${id}`);
+  redirect("/products?message=restored");
 }

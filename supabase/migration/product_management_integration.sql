@@ -61,6 +61,7 @@ SET search_path = ''
 AS $$
 DECLARE
     v_product_id UUID;
+    v_existing_status public.product_status;
 BEGIN
     IF (SELECT auth.uid()) IS NULL OR NOT public.is_product_manager() THEN
         RAISE EXCEPTION 'You are not authorized to manage products.';
@@ -100,6 +101,24 @@ BEGIN
         )
         RETURNING id INTO v_product_id;
     ELSE
+        SELECT status
+        INTO v_existing_status
+        FROM public.products
+        WHERE id = p_product_id
+        FOR UPDATE;
+
+        IF NOT FOUND THEN
+            RETURN NULL;
+        END IF;
+
+        IF v_existing_status <> 'archived' AND p_status = 'archived' THEN
+            RAISE EXCEPTION 'Use the archive action to archive a product.';
+        END IF;
+
+        IF v_existing_status = 'archived' AND p_status <> 'archived' THEN
+            RAISE EXCEPTION 'Use the restore action to restore a product.';
+        END IF;
+
         UPDATE public.products
         SET
             category_id = p_category_id,
@@ -112,10 +131,6 @@ BEGIN
             updated_at = now()
         WHERE id = p_product_id
         RETURNING id INTO v_product_id;
-
-        IF NOT FOUND THEN
-            RETURN NULL;
-        END IF;
     END IF;
 
     INSERT INTO public.product_inventory (product_id, stock_quantity)
@@ -149,6 +164,37 @@ BEGIN
         RAISE EXCEPTION 'You are not authorized to manage products.';
     END IF;
 
+    PERFORM id
+    FROM public.products
+    WHERE id = p_product_id
+      AND status <> 'archived'
+    FOR UPDATE;
+
+    IF NOT FOUND THEN
+        RETURN NULL;
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.sale_items AS item
+        INNER JOIN public.sales AS sale ON sale.id = item.sale_id
+        WHERE item.product_id = p_product_id
+          AND sale.status = 'pending'
+    ) THEN
+        RAISE EXCEPTION
+            'Product is used in a pending sale. Complete or cancel the sale before archiving it.';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1
+        FROM public.product_inventory AS inventory
+        WHERE inventory.product_id = p_product_id
+          AND inventory.stock_quantity > 0
+    ) THEN
+        RAISE EXCEPTION
+            'Product has stock on hand. Set the inventory quantity to zero before archiving it.';
+    END IF;
+
     UPDATE public.products
     SET status = 'archived', updated_at = now()
     WHERE id = p_product_id
@@ -160,3 +206,29 @@ $$;
 
 REVOKE ALL ON FUNCTION public.archive_product(UUID) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.archive_product(UUID) TO authenticated;
+
+CREATE OR REPLACE FUNCTION public.restore_product(p_product_id UUID)
+RETURNS UUID
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+DECLARE
+    v_product_id UUID;
+BEGIN
+    IF (SELECT auth.uid()) IS NULL OR NOT public.is_product_manager() THEN
+        RAISE EXCEPTION 'You are not authorized to manage products.';
+    END IF;
+
+    UPDATE public.products
+    SET status = 'active', updated_at = now()
+    WHERE id = p_product_id
+      AND status = 'archived'
+    RETURNING id INTO v_product_id;
+
+    RETURN v_product_id;
+END;
+$$;
+
+REVOKE ALL ON FUNCTION public.restore_product(UUID) FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.restore_product(UUID) TO authenticated;

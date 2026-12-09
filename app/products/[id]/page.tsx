@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getProductById } from "@/app/actions/products";
-import ProductArchiveAction from "@/app/products/product-archive-action";
+import ProductStatusAction from "@/app/products/product-status-action";
 import { getProductAccess } from "@/utils/supabase/product-access";
 import type { ProductStatus } from "@/utils/supabase/database.types";
 
@@ -77,12 +77,11 @@ export default async function ProductDetailsPage({
           >
             Edit product
           </Link>
-          {product.status !== "archived" && (
-            <ProductArchiveAction
-              productId={product.id}
-              productName={product.name}
-            />
-          )}
+          <ProductStatusAction
+            productId={product.id}
+            productName={product.name}
+            status={product.status}
+          />
         </div>
       )}
     </main>
