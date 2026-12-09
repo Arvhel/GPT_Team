@@ -101,25 +101,31 @@ export default async function ProductDetailsPage({
         records={priceHistory}
         currentPriceHistoryId={currentPriceRecord?.id ?? null}
         asOf={asOf}
-        canManagePrices={access.canManageProducts}
+        canAddPrices={access.canAddPrices}
+        canEditPrices={access.canEditPrices}
+        canDeletePrices={access.canDeletePrices}
         defaultEffectiveAt={asOf.slice(0, 16)}
         message={firstParam(query.priceMessage)}
         error={firstParam(query.priceError)}
       />
 
-      {access.canManageProducts && (
+      {(access.canEditProducts || access.canDeleteProducts) && (
         <div className="product-form-actions">
-          <Link
-            className="link-button"
-            href={`/products/${product.id}/edit`}
-          >
-            Edit product
-          </Link>
-          <ProductStatusAction
-            productId={product.id}
-            productName={product.name}
-            status={product.status}
-          />
+          {access.canEditProducts && (
+            <Link
+              className="link-button"
+              href={`/products/${product.id}/edit`}
+            >
+              Edit product
+            </Link>
+          )}
+          {access.canDeleteProducts && (
+            <ProductStatusAction
+              productId={product.id}
+              productName={product.name}
+              status={product.status}
+            />
+          )}
         </div>
       )}
     </main>

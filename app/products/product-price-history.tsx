@@ -12,7 +12,9 @@ type ProductPriceHistoryProps = {
   records: ProductPriceHistoryRow[];
   currentPriceHistoryId: string | null;
   asOf: string;
-  canManagePrices: boolean;
+  canAddPrices: boolean;
+  canEditPrices: boolean;
+  canDeletePrices: boolean;
   defaultEffectiveAt: string;
   message?: string;
   error?: string;
@@ -122,7 +124,9 @@ export default function ProductPriceHistory({
   records,
   currentPriceHistoryId,
   asOf,
-  canManagePrices,
+  canAddPrices,
+  canEditPrices,
+  canDeletePrices,
   defaultEffectiveAt,
   message,
   error,
@@ -151,7 +155,7 @@ export default function ProductPriceHistory({
         </p>
       )}
 
-      {canManagePrices && (
+      {canAddPrices && (
         <details className="product-price-add">
           <summary>Add price record</summary>
           <form
@@ -211,39 +215,43 @@ export default function ProductPriceHistory({
                   </div>
                 )}
               </dl>
-              {canManagePrices && (
+              {(canEditPrices || canDeletePrices) && (
                 <div className="product-price-record-actions">
-                  <details className="product-price-edit">
-                    <summary>Edit price record</summary>
-                    <form
-                      action={updateProductPriceHistory.bind(
+                  {canEditPrices && (
+                    <details className="product-price-edit">
+                      <summary>Edit price record</summary>
+                      <form
+                        action={updateProductPriceHistory.bind(
+                          null,
+                          productId,
+                          record.id,
+                        )}
+                        className="product-price-form"
+                      >
+                        <PriceFields
+                          record={record}
+                          defaultEffectiveAt={defaultEffectiveAt}
+                        />
+                        <button className="link-button" type="submit">
+                          Save price changes
+                        </button>
+                      </form>
+                    </details>
+                  )}
+                  {canDeletePrices && (
+                    <RecordActionConfirmation
+                      action={deleteProductPriceHistory.bind(
                         null,
                         productId,
                         record.id,
                       )}
-                      className="product-price-form"
-                    >
-                      <PriceFields
-                        record={record}
-                        defaultEffectiveAt={defaultEffectiveAt}
-                      />
-                      <button className="link-button" type="submit">
-                        Save price changes
-                      </button>
-                    </form>
-                  </details>
-                  <RecordActionConfirmation
-                    action={deleteProductPriceHistory.bind(
-                      null,
-                      productId,
-                      record.id,
-                    )}
-                    triggerClassName="danger-button"
-                    triggerLabel="Delete price record"
-                    title="Delete this price record?"
-                    description="This price entry will be permanently removed from the history. The product and its other price records will remain."
-                    confirmLabel="Delete price record"
-                  />
+                      triggerClassName="danger-button"
+                      triggerLabel="Delete price record"
+                      title="Delete this price record?"
+                      description="This price entry will be permanently removed from the history. The product and its other price records will remain."
+                      confirmLabel="Delete price record"
+                    />
+                  )}
                 </div>
               )}
             </li>

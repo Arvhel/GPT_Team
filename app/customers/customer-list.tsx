@@ -11,7 +11,9 @@ import "../dashboard/dashboard-theme.css";
 
 type CustomerListProps = {
   customers: Customer[];
-  canManageCustomers: boolean;
+  canAddCustomers: boolean;
+  canEditCustomers: boolean;
+  canDeleteCustomers: boolean;
   setupPending?: boolean;
   error?: string;
   message?: string;
@@ -126,6 +128,10 @@ const listMessages: Record<string, string> = {
 
 const listErrors: Record<string, string> = {
   forbidden: "You do not have permission to manage customer records.",
+  "forbidden-view": "You do not have permission to view customer records.",
+  "forbidden-add": "You do not have permission to add customer records.",
+  "forbidden-edit": "You do not have permission to edit customer records.",
+  "forbidden-delete": "You do not have permission to archive or restore customer records.",
   "not-found": "That customer could not be found or its status has changed.",
   "archive-failed": "The customer could not be archived. Please try again.",
   "restore-failed": "The customer could not be restored. Please try again.",
@@ -133,7 +139,9 @@ const listErrors: Record<string, string> = {
 
 export default function CustomerList({
   customers,
-  canManageCustomers,
+  canAddCustomers,
+  canEditCustomers,
+  canDeleteCustomers,
   setupPending = false,
   error,
   message,
@@ -209,7 +217,7 @@ export default function CustomerList({
               </h1>
               <p>A warmer, clearer view of every customer relationship.</p>
             </div>
-            {canManageCustomers && (
+            {canAddCustomers && (
               <Link
                 className="customer-primary-button add-customer-button"
                 href="/customers/new"
@@ -312,11 +320,11 @@ export default function CustomerList({
                 </span>
                 <h3>No customers yet.</h3>
                 <p>
-                  {canManageCustomers
+                  {canAddCustomers
                     ? "Add a customer to start building your relationship list."
                     : "There are no registered customers to show yet."}
                 </p>
-                {canManageCustomers && (
+                {canAddCustomers && (
                   <Link
                     className="customer-primary-button"
                     href="/customers/new"
@@ -352,7 +360,7 @@ export default function CustomerList({
                       <th scope="col">ADDRESS</th>
                       <th scope="col">STATUS</th>
                       <th scope="col">REGISTERED</th>
-                      {canManageCustomers && (
+                      {(canEditCustomers || canDeleteCustomers) && (
                         <th scope="col">
                           <span className="sr-only">Actions</span>
                         </th>
@@ -405,19 +413,23 @@ export default function CustomerList({
                             {formatDate(customer.created_at)}
                           </time>
                         </td>
-                        {canManageCustomers && (
+                        {(canEditCustomers || canDeleteCustomers) && (
                           <td className="customer-actions-cell">
-                            <Link
-                              className="customer-inline-action"
-                              href={`/customers/${customer.id}/edit`}
-                            >
-                              Edit
-                            </Link>
-                            <CustomerStatusAction
-                              customerId={customer.id}
-                              customerName={customer.name}
-                              status={customer.status}
-                            />
+                            {canEditCustomers && (
+                              <Link
+                                className="customer-inline-action"
+                                href={`/customers/${customer.id}/edit`}
+                              >
+                                Edit
+                              </Link>
+                            )}
+                            {canDeleteCustomers && (
+                              <CustomerStatusAction
+                                customerId={customer.id}
+                                customerName={customer.name}
+                                status={customer.status}
+                              />
+                            )}
                           </td>
                         )}
                       </tr>

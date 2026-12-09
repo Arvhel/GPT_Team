@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import type { ProductPriceHistoryRow } from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import {
-  getProductAccess,
-  requireProductManager,
+  requireProductPermission,
 } from "@/utils/supabase/product-access";
 import {
   toEffectiveAtTimestamp,
@@ -64,7 +63,7 @@ export async function getProductPriceHistory(
 ): Promise<ProductPriceHistoryRow[]> {
   if (!uuidPattern.test(productId)) return [];
 
-  const { supabase } = await getProductAccess();
+  const { supabase } = await requireProductPermission("view");
   const { data, error } = await supabase
     .from("product_price_history")
     .select(priceHistoryFields)
@@ -87,7 +86,7 @@ export async function addProductPriceHistory(
   productId: string,
   formData: FormData,
 ) {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("addPrice");
   if (!uuidPattern.test(productId)) redirect("/products?error=not-found");
 
   const price = parsePriceForm(formData);
@@ -124,7 +123,7 @@ export async function updateProductPriceHistory(
   priceHistoryId: string,
   formData: FormData,
 ) {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("editPrice");
   if (
     !uuidPattern.test(productId) ||
     !uuidPattern.test(priceHistoryId)
@@ -166,7 +165,7 @@ export async function deleteProductPriceHistory(
   productId: string,
   priceHistoryId: string,
 ) {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("deletePrice");
   if (
     !uuidPattern.test(productId) ||
     !uuidPattern.test(priceHistoryId)

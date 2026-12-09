@@ -21,6 +21,7 @@ type CustomerFormRecord = Pick<
 type CustomerRecordFormProps = {
   customer?: CustomerFormRecord;
   action: CustomerFormAction;
+  canChangeStatus?: boolean;
   error?: string;
 };
 
@@ -29,6 +30,8 @@ const errorMessages: Record<string, string> = {
     "The customer details did not pass validation. Review the fields and try again.",
   duplicate: "A customer with that email address already exists.",
   "save-failed": "The customer could not be saved. Please try again.",
+  "forbidden-delete":
+    "You do not have permission to change customer archive status.",
 };
 
 function readFormValues(formData: FormData): CustomerFormValues {
@@ -42,13 +45,14 @@ function readFormValues(formData: FormData): CustomerFormValues {
     email: readText("email"),
     phone: readText("phone"),
     address: readText("address"),
-    status: readText("status"),
+    status: readText("status") || "active",
   };
 }
 
 export default function CustomerRecordForm({
   customer,
   action,
+  canChangeStatus = false,
   error,
 }: CustomerRecordFormProps) {
   const [fieldErrors, setFieldErrors] = useState<CustomerFormErrors>({});
@@ -192,23 +196,25 @@ export default function CustomerRecordForm({
           />
           {fieldError("address")}
         </label>
-        <label>
-          Status
-          <select
-            name="status"
-            defaultValue={customer?.status ?? "active"}
-            aria-invalid={Boolean(fieldErrors.status)}
-            aria-describedby={fieldErrors.status ? "status-error" : undefined}
-            onChange={(event) => validateChangedField(event, "status")}
-          >
-            {customerStatuses.map((status) => (
-              <option key={status} value={status}>
-                {status === "active" ? "Active" : "Archived"}
-              </option>
-            ))}
-          </select>
-          {fieldError("status")}
-        </label>
+        {canChangeStatus && (
+          <label>
+            Status
+            <select
+              name="status"
+              defaultValue={customer?.status ?? "active"}
+              aria-invalid={Boolean(fieldErrors.status)}
+              aria-describedby={fieldErrors.status ? "status-error" : undefined}
+              onChange={(event) => validateChangedField(event, "status")}
+            >
+              {customerStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {status === "active" ? "Active" : "Archived"}
+                </option>
+              ))}
+            </select>
+            {fieldError("status")}
+          </label>
+        )}
       </div>
       <div className="hrm-actions customer-form-actions">
         <button className="customer-primary-button" type="submit">
