@@ -4,6 +4,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import { getHrAccess, requireJobManager } from "@/utils/supabase/hr-access";
+import {
+  isMissingJobCatalogSchema,
+  JobCatalogSchemaError,
+} from "@/utils/supabase/job-catalog-schema-error";
 import type { JobRow } from "@/utils/supabase/database.types";
 
 export type Job = JobRow;
@@ -46,6 +50,11 @@ export async function getJobs(): Promise<Job[]> {
     .order("title");
 
   if (error) {
+    if (isMissingJobCatalogSchema(error)) {
+      console.error("[jobs.list] Job catalog schema is missing.", error);
+      throw new JobCatalogSchemaError();
+    }
+
     throwSupabaseError(
       "jobs.list",
       error,

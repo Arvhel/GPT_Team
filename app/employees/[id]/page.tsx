@@ -1,12 +1,28 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { getDepartments } from "@/app/actions/departments";
-import { getEmployeeById, getEmployeeSalary } from "@/app/actions/employees";
+import {
+  getDepartments,
+  type Department,
+} from "@/app/actions/departments";
+import {
+  getEmployeeById,
+  getEmployeeSalary,
+  type Employee,
+} from "@/app/actions/employees";
 import { getEmployeeJobHistory } from "@/app/actions/employee-job-history";
-import { getJobs } from "@/app/actions/jobs";
+import { getJobs, type Job } from "@/app/actions/jobs";
 import EmployeeJobHistory from "@/app/employees/employee-job-history";
 import EmployeeLifecycleActions from "@/app/employees/employee-lifecycle-actions";
+import {
+  demoDepartments,
+  demoEmployees,
+  demoJobHistory,
+  demoJobs,
+} from "@/app/people/demo-data";
+import type { EmployeeJobHistoryRow } from "@/utils/supabase/database.types";
+import { isEmployeeDirectorySchemaError } from "@/utils/supabase/employee-directory-schema-error";
 import { getEmployeeHrAccess } from "@/utils/supabase/hr-access";
+import { isJobCatalogSchemaError } from "@/utils/supabase/job-catalog-schema-error";
 
 type EmployeeDetailsPageProps = {
   params: Promise<{ id: string }>;
@@ -40,25 +56,58 @@ export default async function EmployeeDetailsPage({
   const historyError = Array.isArray(query.historyError)
     ? query.historyError[0]
     : query.historyError;
-  const [employee, access] = await Promise.all([
-    getEmployeeById(id),
-    getEmployeeHrAccess(id),
-  ]);
+  let employee: Employee | null;
+  let isDemoData = false;
+  try {
+    employee = await getEmployeeById(id);
+  } catch (loadError) {
+    if (
+      process.env.NODE_ENV !== "development" ||
+      (!isEmployeeDirectorySchemaError(loadError) &&
+        !isJobCatalogSchemaError(loadError))
+    ) {
+      throw loadError;
+    }
+
+    employee = demoEmployees.find((demoEmployee) => demoEmployee.id === id) ?? null;
+    isDemoData = employee !== null;
+    if (!employee) throw loadError;
+  }
 
   if (!employee) {
     notFound();
   }
 
-  const [history, jobs, departments, salary] = await Promise.all([
-    access.canViewJobHistory
-      ? getEmployeeJobHistory(employee.id)
-      : Promise.resolve([]),
-    getJobs(),
-    getDepartments(),
-    access.canViewSalary
-      ? getEmployeeSalary(employee.id)
-      : Promise.resolve(null),
-  ]);
+  let canManageEmployees = false;
+  let canViewJobHistory = false;
+  let canViewSalary = false;
+  let history: EmployeeJobHistoryRow[] = [];
+  let jobs: Job[] = [];
+  let departments: Department[] = [];
+  let salary: number | null = null;
+
+  if (isDemoData) {
+    canViewJobHistory = true;
+    history = demoJobHistory.filter((record) => record.employee_id === employee.id);
+    jobs = demoJobs;
+    departments = demoDepartments;
+  } else {
+    const access = await getEmployeeHrAccess(employee.id);
+    canManageEmployees = access.canManageEmployees;
+    canViewJobHistory = access.canViewJobHistory;
+    canViewSalary = access.canViewSalary;
+
+    [history, jobs, departments, salary] = await Promise.all([
+      access.canViewJobHistory
+        ? getEmployeeJobHistory(employee.id)
+        : Promise.resolve([]),
+      getJobs(),
+      getDepartments(),
+      access.canViewSalary
+        ? getEmployeeSalary(employee.id)
+        : Promise.resolve(null),
+    ]);
+  }
   const employeeName =
     [employee.first_name, employee.last_name].filter(Boolean).join(" ") ||
     employee.email ||
@@ -100,6 +149,13 @@ export default async function EmployeeDetailsPage({
           </span>
         </div>
       </header>
+
+      {isDemoData && (
+        <p className="hrm-demo-notice" role="status">
+          Demo data: this profile and its timeline are read-only and are not
+          saved to Supabase.
+        </p>
+      )}
 
       {message === "created" && (
         <p className="form-message form-notice" role="status">
@@ -165,7 +221,7 @@ export default async function EmployeeDetailsPage({
         <div>
           <dt>Salary</dt>
           <dd>
-            {access.canViewSalary ? (
+            {canViewSalary ? (
               salary === null ? (
                 "Not recorded"
               ) : (
@@ -214,7 +270,7 @@ export default async function EmployeeDetailsPage({
         </div>
       </dl>
 
-      {access.canManageEmployees && (
+      {canManageEmployees && (
         <div className="hrm-actions">
           <Link
             className="link-button"
@@ -245,8 +301,8 @@ export default async function EmployeeDetailsPage({
         departments={departments.map(({ id, name }) => ({ id, name }))}
         currentJobId={employee.job_id}
         currentDepartmentId={employee.department_id}
-        canViewHistory={access.canViewJobHistory}
-        canManage={access.canManageEmployees}
+        canViewHistory={canViewJobHistory}
+        canManage={canManageEmployees}
         message={historyMessage}
         error={historyError}
       />

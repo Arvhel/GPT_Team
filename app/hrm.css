@@ -805,6 +805,21 @@
   margin: 0;
 }
 
+.hrm-demo-notice {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #c9dbc6;
+  border-radius: 0.5rem;
+  background: #edf5e9;
+  color: #385638;
+  font-size: 0.9rem;
+  line-height: 1.55;
+}
+
+.hrm-employee-table {
+  min-width: 68rem;
+}
+
 @media (max-width: 700px) {
   .hrm-page {
     padding: 2rem 0;
@@ -853,6 +868,10 @@
     clip: rect(0, 0, 0, 0);
     clip-path: inset(50%);
     white-space: nowrap;
+  }
+
+  .hrm-employee-table {
+    min-width: 0;
   }
 
   .hrm-table tr {

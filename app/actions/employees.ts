@@ -15,6 +15,11 @@ import type {
   EmploymentType,
 } from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
+import { EmployeeDirectorySchemaError } from "@/utils/supabase/employee-directory-schema-error";
+import {
+  isMissingJobCatalogSchema,
+  JobCatalogSchemaError,
+} from "@/utils/supabase/job-catalog-schema-error";
 import {
   getHrAccess,
   requireHrManager,
@@ -218,6 +223,14 @@ async function addJobTitles(
     .in("id", jobIds);
 
   if (error) {
+    if (isMissingJobCatalogSchema(error)) {
+      console.error(
+        "[employees.job-titles] Job catalog schema is missing.",
+        error,
+      );
+      throw new JobCatalogSchemaError();
+    }
+
     throwSupabaseError(
       "employees.job-titles",
       error,
@@ -495,6 +508,27 @@ export async function getEmployees(
   const { data: employees, error } = await query;
 
   if (error) {
+    if (
+      error.code === "42P01" ||
+      ((error.code === "42703" ||
+        error.code === "PGRST204" ||
+        error.code === "PGRST205") &&
+        /(?:public\.)?employees/i.test(error.message))
+    ) {
+      console.error(
+        "[employees.list] Employee directory schema is missing required columns.",
+        error,
+      );
+      throw new EmployeeDirectorySchemaError();
+    }
+    if (isMissingJobCatalogSchema(error)) {
+      console.error(
+        "[employees.list] Job catalog schema is missing.",
+        error,
+      );
+      throw new JobCatalogSchemaError();
+    }
+
     throwSupabaseError(
       "employees.list",
       error,
@@ -520,6 +554,27 @@ export async function getEmployeeById(id: string): Promise<Employee | null> {
     .maybeSingle();
 
   if (error) {
+    if (
+      error.code === "42P01" ||
+      ((error.code === "42703" ||
+        error.code === "PGRST204" ||
+        error.code === "PGRST205") &&
+        /(?:public\.)?employees/i.test(error.message))
+    ) {
+      console.error(
+        "[employees.details] Employee directory schema is missing required columns.",
+        error,
+      );
+      throw new EmployeeDirectorySchemaError();
+    }
+    if (isMissingJobCatalogSchema(error)) {
+      console.error(
+        "[employees.details] Job catalog schema is missing.",
+        error,
+      );
+      throw new JobCatalogSchemaError();
+    }
+
     throwSupabaseError(
       "employees.details",
       error,

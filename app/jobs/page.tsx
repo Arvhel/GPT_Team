@@ -2,7 +2,9 @@ import Link from "next/link";
 import { createJob, deleteJob, getJobs, updateJob } from "@/app/actions/jobs";
 import RecordActionConfirmation from "@/app/components/record-action-confirmation";
 import JobRecordForm from "@/app/jobs/job-record-form";
+import { demoJobs } from "@/app/people/demo-data";
 import { getHrAccess } from "@/utils/supabase/hr-access";
+import { isJobCatalogSchemaError } from "@/utils/supabase/job-catalog-schema-error";
 
 type JobsPageProps = {
   searchParams: Promise<{
@@ -32,11 +34,24 @@ const messages: Record<string, string> = {
 };
 
 export default async function JobsPage({ searchParams }: JobsPageProps) {
-  const [jobs, access, params] = await Promise.all([
-    getJobs(),
+  const [jobResult, access, params] = await Promise.all([
+    getJobs()
+      .then((jobs) => ({ jobs, isDemoData: false }))
+      .catch((error: unknown) => {
+        if (
+          process.env.NODE_ENV === "development" &&
+          isJobCatalogSchemaError(error)
+        ) {
+          return { jobs: demoJobs, isDemoData: true };
+        }
+
+        throw error;
+      }),
     getHrAccess(),
     searchParams,
   ]);
+  const { jobs, isDemoData } = jobResult;
+  const canManageJobs = access.canManageEmployees && !isDemoData;
   const error = Array.isArray(params.error) ? params.error[0] : params.error;
   const message = Array.isArray(params.message)
     ? params.message[0]
@@ -71,7 +86,14 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
         </p>
       )}
 
-      {access.canManageEmployees && (
+      {isDemoData && (
+        <p className="hrm-demo-notice" role="status">
+          Demo data: the Supabase jobs table is missing. This list is read-only
+          until the HR job-management migration is applied.
+        </p>
+      )}
+
+      {canManageJobs && (
         <section className="hrm-job-create">
           <h2>Add a job</h2>
           <JobRecordForm action={createJob} />
@@ -92,7 +114,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
             <tr>
               <th scope="col">Job title</th>
               <th scope="col">Description</th>
-              {access.canManageEmployees && (
+              {canManageJobs && (
                 <th scope="col" className="hrm-actions-column">
                   <span className="visually-hidden">Actions</span>
                 </th>
@@ -102,7 +124,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
           <tbody>
             {jobs.map((job) => (
               <tr key={job.id}>
-                {access.canManageEmployees ? (
+                {canManageJobs ? (
                   <td colSpan={2} data-label="Job title">
                     <strong>{job.title}</strong>
                     <span className="hrm-description">
@@ -117,7 +139,7 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
                     </td>
                   </>
                 )}
-                {access.canManageEmployees && (
+                {canManageJobs && (
                   <td className="hrm-job-actions" data-label="Actions">
                     <details className="hrm-job-edit">
                       <summary>Edit</summary>
@@ -143,11 +165,11 @@ export default async function JobsPage({ searchParams }: JobsPageProps) {
               <tr>
                 <td
                   className="hrm-empty"
-                  colSpan={access.canManageEmployees ? 3 : 2}
+                  colSpan={canManageJobs ? 3 : 2}
                 >
                   <strong>No jobs yet.</strong>
                   <span>
-                    {access.canManageEmployees
+                    {canManageJobs
                       ? "Add a job title before assigning jobs to employees."
                       : "Jobs will appear here once they are added."}
                   </span>
