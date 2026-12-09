@@ -8,6 +8,7 @@ type SalesPageProps = {
     search?: string | string[];
     status?: string | string[];
     error?: string | string[];
+    message?: string | string[];
   }>;
 };
 
@@ -31,6 +32,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
   const search = firstParam(params.search)?.trim() ?? "";
   const requestedStatus = firstParam(params.status) ?? "all";
   const error = firstParam(params.error);
+  const message = firstParam(params.message);
   const validStatus =
     requestedStatus === "all" ||
     statuses.some((status) => status === requestedStatus)
@@ -42,7 +44,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
   ]);
 
   return (
-    <main className="hrm-page">
+    <main className="hrm-page sales-page">
       <header className="hrm-header">
         <div>
           <p className="eyebrow">HOPE, Inc.</p>
@@ -51,11 +53,16 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
         </div>
         {access.canManageSales && (
           <Link className="link-button" href="/sales/new">
-            Create sale
+            New Sale
           </Link>
         )}
       </header>
 
+      {message === "created" && (
+        <p className="form-message form-notice" role="status">
+          Sale created successfully.
+        </p>
+      )}
       {error === "forbidden" && (
         <p className="form-message form-error" role="alert">
           You don’t have permission to manage sales.
@@ -84,7 +91,7 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
             type="search"
             name="search"
             maxLength={100}
-            placeholder="Search customer name or email"
+            placeholder="Transaction number, customer, salesperson, or status"
             defaultValue={search}
           />
         </label>
@@ -106,9 +113,10 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
         <table className="hrm-table">
           <thead>
             <tr>
-              <th scope="col">Date</th>
-              <th scope="col">Transaction</th>
+              <th scope="col">Transaction #</th>
               <th scope="col">Customer</th>
+              <th scope="col">Salesperson</th>
+              <th scope="col">Transaction date</th>
               <th scope="col">Total billed</th>
               <th scope="col">Amount paid</th>
               <th scope="col">Balance due</th>
@@ -122,17 +130,35 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           <tbody>
             {sales.map((sale) => (
               <tr key={sale.id}>
-                <td data-label="Date">
-                  <time dateTime={sale.created_at}>
-                    {new Date(sale.created_at).toLocaleDateString()}
-                  </time>
-                </td>
-                <td data-label="Transaction">
-                  SALE-{String(sale.transaction_number).padStart(6, "0")}
+                <td data-label="Transaction #">
+                  <Link
+                    className="sales-reference"
+                    href={`/sales/${sale.id}`}
+                    title={sale.transaction_number}
+                    aria-label={`View transaction ${sale.transaction_number}`}
+                  >
+                    {sale.transaction_number}
+                  </Link>
                 </td>
                 <td data-label="Customer">
                   <Link href={`/sales/${sale.id}`}>{sale.customer.name}</Link>
                   <span className="hrm-description">{sale.customer.email}</span>
+                </td>
+                <td data-label="Salesperson">
+                  {sale.salesperson?.full_name ??
+                    (sale.user_id === access.user.id
+                      ? access.user.email ?? "You"
+                      : "Team member")}
+                  {sale.salesperson?.email && (
+                    <span className="hrm-description">
+                      {sale.salesperson.email}
+                    </span>
+                  )}
+                </td>
+                <td data-label="Transaction date">
+                  <time dateTime={sale.created_at}>
+                    {new Date(sale.created_at).toLocaleDateString()}
+                  </time>
                 </td>
                 <td data-label="Total billed">
                   {currency.format(sale.total_amount)}
@@ -162,8 +188,17 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
             ))}
             {sales.length === 0 && (
               <tr>
-                <td className="hrm-empty" colSpan={9}>
-                  No sales match these filters.
+                <td className="hrm-empty" colSpan={10}>
+                  {search || validStatus !== "all" ? (
+                    "No sales match these filters."
+                  ) : (
+                    <>
+                      No sales yet.{" "}
+                      {access.canManageSales && (
+                        <Link href="/sales/new">Create your first sale.</Link>
+                      )}
+                    </>
+                  )}
                 </td>
               </tr>
             )}

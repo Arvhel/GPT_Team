@@ -13,8 +13,7 @@ import {
 } from "@/app/products/product-form-validation";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import {
-  getProductAccess,
-  requireProductManager,
+  requireProductPermission,
 } from "@/utils/supabase/product-access";
 
 export type ManagedProduct = Pick<
@@ -48,7 +47,7 @@ export async function getProducts(): Promise<{
   products: ManagedProduct[];
   categories: ProductCategory[];
 }> {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("view");
   const [productsResult, categoriesResult] = await Promise.all([
     supabase
       .from("products")
@@ -93,27 +92,52 @@ export async function getProducts(): Promise<{
     );
   }
 
+  const { data: currentPrices, error: currentPricesError } =
+    productsResult.data.length > 0
+      ? await supabase.rpc("get_product_prices_as_of", {
+          p_product_ids: productsResult.data.map((product) => product.id),
+        })
+      : { data: [], error: null };
+
+  if (currentPricesError) {
+    throwSupabaseError(
+      "products.current-prices",
+      currentPricesError,
+      "Current product prices could not be loaded. Please try again.",
+    );
+  }
+
   const categoriesById = new Map(
     categoriesResult.data.map((category) => [category.id, category.name]),
   );
   const inventoryByProductId = new Map(
     inventory.map((item) => [item.product_id, item.stock_quantity]),
   );
+  const currentPricesByProductId = new Map(
+    currentPrices.map((price) => [price.product_id, price]),
+  );
 
   return {
     categories: categoriesResult.data,
-    products: productsResult.data.map((product) => ({
-      ...product,
-      category_name: product.category_id
-        ? (categoriesById.get(product.category_id) ?? null)
-        : null,
-      stock_quantity: inventoryByProductId.get(product.id) ?? 0,
-    })),
+    products: productsResult.data.map((product) => {
+      const currentPrice = currentPricesByProductId.get(product.id);
+      return {
+        ...product,
+        unit_price: currentPrice?.unit_price ?? product.unit_price,
+        cost_price: currentPrice
+          ? currentPrice.cost_price
+          : product.cost_price,
+        category_name: product.category_id
+          ? (categoriesById.get(product.category_id) ?? null)
+          : null,
+        stock_quantity: inventoryByProductId.get(product.id) ?? 0,
+      };
+    }),
   };
 }
 
 export async function getProductCategories(): Promise<ProductCategory[]> {
-  const { supabase } = await requireProductManager();
+  const { supabase } = await requireProductPermission("view");
   const { data, error } = await supabase
     .from("product_categories")
     .select("id, name")
@@ -131,12 +155,14 @@ export async function getProductCategories(): Promise<ProductCategory[]> {
 }
 
 export async function saveProduct(formData: FormData) {
-  const { supabase } = await requireProductManager();
   const rawId = formData.get("id");
   const id = typeof rawId === "string" ? rawId.trim() : "";
   if (id && !uuidPattern.test(id)) {
     redirect("/products?error=not-found");
   }
+  const { supabase, canDeleteProducts } = await requireProductPermission(
+    id ? "edit" : "add",
+  );
   const formPath = id ? `/products/${id}/edit` : "/products/new";
   const readText = (field: keyof ProductFormValues) => {
     const value = formData.get(field);
@@ -161,6 +187,35 @@ export async function saveProduct(formData: FormData) {
     redirect(`${formPath}?error=invalid-input`);
   }
 
+  if (!canDeleteProducts && !id && values.status === "archived") {
+    redirect(`${formPath}?error=forbidden-delete`);
+  }
+  if (!canDeleteProducts && id) {
+    const { data: existingProduct, error: existingProductError } =
+      await supabase
+        .from("products")
+        .select("status")
+        .eq("id", id)
+        .maybeSingle();
+
+    if (existingProductError) {
+      console.error(
+        "[products.save.permission] Unable to verify the existing status.",
+        existingProductError,
+      );
+      redirect(`${formPath}?error=save-failed`);
+    }
+    if (!existingProduct) {
+      redirect("/products?error=not-found");
+    }
+    if (
+      existingProduct.status !== values.status &&
+      (existingProduct.status === "archived" || values.status === "archived")
+    ) {
+      redirect(`${formPath}?error=forbidden-delete`);
+    }
+  }
+
   const categoryId = values.category_id.trim() || null;
   const price = Number(values.unit_price);
   const costPrice = values.cost_price.trim()
@@ -183,6 +238,12 @@ export async function saveProduct(formData: FormData) {
   if (error) {
     if (error.code === "23505") {
       redirect(`${formPath}?error=sku-exists`);
+    }
+    if (/Use the archive action/i.test(error.message)) {
+      redirect(`${formPath}?error=archive-action-required`);
+    }
+    if (/Use the restore action/i.test(error.message)) {
+      redirect(`${formPath}?error=restore-action-required`);
     }
     if (
       error.code === "42501" ||
@@ -214,10 +275,13 @@ export async function updateProduct(id: string, formData: FormData) {
   await saveProduct(formData);
 }
 
-export async function getProductById(id: string): Promise<Product | null> {
+export async function getProductById(
+  id: string,
+  asOf?: string,
+): Promise<Product | null> {
   if (!uuidPattern.test(id)) return null;
 
-  const { supabase } = await getProductAccess();
+  const { supabase } = await requireProductPermission("view");
   const { data: product, error } = await supabase
     .from("products")
     .select(
@@ -235,25 +299,45 @@ export async function getProductById(id: string): Promise<Product | null> {
   }
   if (!product) return null;
 
-  const { data: inventory, error: inventoryError } = await supabase
-    .from("product_inventory")
-    .select("stock_quantity")
-    .eq("product_id", id)
-    .maybeSingle();
+  const [inventoryResult, priceResult] = await Promise.all([
+    supabase
+      .from("product_inventory")
+      .select("stock_quantity")
+      .eq("product_id", id)
+      .maybeSingle(),
+    supabase.rpc("get_product_prices_as_of", {
+      p_product_ids: [id],
+      p_as_of_date: asOf,
+    }),
+  ]);
 
-  if (inventoryError) {
+  if (inventoryResult.error) {
     throwSupabaseError(
       "products.details-inventory",
-      inventoryError,
+      inventoryResult.error,
       "Product stock could not be loaded. Please try again.",
     );
   }
+  if (priceResult.error) {
+    throwSupabaseError(
+      "products.details-price",
+      priceResult.error,
+      "Current product price could not be loaded. Please try again.",
+    );
+  }
 
-  return { ...product, stock_quantity: inventory?.stock_quantity ?? 0 };
+  const currentPrice = priceResult.data[0];
+
+  return {
+    ...product,
+    unit_price: currentPrice?.unit_price ?? product.unit_price,
+    cost_price: currentPrice ? currentPrice.cost_price : product.cost_price,
+    stock_quantity: inventoryResult.data?.stock_quantity ?? 0,
+  };
 }
 
-export async function deleteOrArchiveProduct(id: string) {
-  const { supabase } = await requireProductManager();
+export async function archiveProduct(id: string) {
+  const { supabase } = await requireProductPermission("delete");
   if (!uuidPattern.test(id)) redirect("/products?error=not-found");
 
   const { data: archivedId, error } = await supabase.rpc("archive_product", {
@@ -261,15 +345,48 @@ export async function deleteOrArchiveProduct(id: string) {
   });
 
   if (error) {
-    throwSupabaseError(
-      "products.archive-save",
-      error,
-      "The product could not be archived. Please try again.",
-    );
+    if (/pending sale|stock on hand/i.test(error.message)) {
+      redirect("/products?error=dependency-blocked");
+    }
+    if (
+      error.code === "42501" ||
+      /not authorized|permission denied/i.test(error.message)
+    ) {
+      redirect("/products?error=forbidden");
+    }
+    console.error("[products.archive] Supabase request failed.", error);
+    redirect("/products?error=archive-failed");
   }
   if (!archivedId) redirect("/products?error=not-found");
 
   revalidatePath("/products");
   revalidatePath("/sales/new");
+  revalidatePath(`/products/${id}`);
   redirect("/products?message=archived");
+}
+
+export async function restoreProduct(id: string) {
+  const { supabase } = await requireProductPermission("delete");
+  if (!uuidPattern.test(id)) redirect("/products?error=not-found");
+
+  const { data: restoredId, error } = await supabase.rpc("restore_product", {
+    p_product_id: id,
+  });
+
+  if (error) {
+    if (
+      error.code === "42501" ||
+      /not authorized|permission denied/i.test(error.message)
+    ) {
+      redirect("/products?error=forbidden");
+    }
+    console.error("[products.restore] Supabase request failed.", error);
+    redirect("/products?error=restore-failed");
+  }
+  if (!restoredId) redirect("/products?error=not-found");
+
+  revalidatePath("/products");
+  revalidatePath("/sales/new");
+  revalidatePath(`/products/${id}`);
+  redirect("/products?message=restored");
 }

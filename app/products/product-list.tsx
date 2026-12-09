@@ -26,7 +26,8 @@ type IconName =
 type ProductListProps = {
   products: ManagedProduct[];
   categories: ProductCategory[];
-  canManageProducts: boolean;
+  canAddProducts: boolean;
+  canEditProducts: boolean;
   message?: string;
   error?: string;
 };
@@ -52,13 +53,25 @@ const messages: Record<string, string> = {
   created: "Product created successfully.",
   updated: "Product updated successfully.",
   archived: "Product archived.",
+  restored: "Product restored successfully.",
 };
 
 const errors: Record<string, string> = {
   forbidden: "You don’t have permission to manage products.",
+  "forbidden-view": "You don’t have permission to view products.",
+  "forbidden-add": "You don’t have permission to add products.",
+  "forbidden-edit": "You don’t have permission to edit products.",
+  "forbidden-delete": "You don’t have permission to archive or restore products.",
+  "forbidden-price-add": "You don’t have permission to add price records.",
+  "forbidden-price-edit": "You don’t have permission to edit price records.",
+  "forbidden-price-delete": "You don’t have permission to delete price records.",
   "invalid-input": "Check the product name, SKU, price, stock, and status, then try again.",
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
+  "archive-failed": "The product could not be archived. Please try again.",
+  "restore-failed": "The product could not be restored. Please try again.",
+  "dependency-blocked":
+    "This product has stock on hand or is used in a pending sale. Resolve those dependencies before archiving it.",
   "not-found": "This product could not be found. Refresh the catalog and try again.",
 };
 
@@ -142,7 +155,8 @@ function formatStatus(status: ProductStatus) {
 export default function ProductList({
   products,
   categories,
-  canManageProducts,
+  canAddProducts,
+  canEditProducts,
   message,
   error,
 }: ProductListProps) {
@@ -203,72 +217,7 @@ export default function ProductList({
 
   return (
     <main className="products-app">
-      <aside className="products-sidebar">
-        <Link className="products-brand" href="/" aria-label="Hope home">
-          <span className="products-mark">
-            <Icon name="leaf" />
-          </span>
-          <span>
-            hope<span>, inc.</span>
-          </span>
-        </Link>
-        <div className="sidebar-workspace">
-          <span className="workspace-avatar">H</span>
-          <span>
-            <b>Hope Studio</b>
-            <small>Workspace</small>
-          </span>
-          <Icon name="down" />
-        </div>
-        <span className="sidebar-label">YOUR WORKSPACE</span>
-        <nav className="products-nav" aria-label="Workspace navigation">
-          <Link href="/dashboard">
-            <Icon name="grid" />
-            Overview
-          </Link>
-          <Link className="active" href="/products" aria-current="page">
-            <Icon name="box" />
-            Products
-            <span className="nav-count">{products.length}</span>
-          </Link>
-          <Link href="/people">
-            <Icon name="people" />
-            People
-          </Link>
-          <Link href="/sales">
-            <Icon name="chart" />
-            Sales
-          </Link>
-          <Link href="/customers">
-            <Icon name="sparkle" />
-            Customers
-          </Link>
-        </nav>
-        <div className="sidebar-bottom">
-          <div className="sidebar-note">
-            <span>✳</span>
-            <b>A thoughtful catalog makes every handoff easier.</b>
-            <p>Keep product details and inventory in sync with your team.</p>
-          </div>
-          <Link href="/" className="sidebar-back">
-            ← Back to Hope home
-          </Link>
-        </div>
-      </aside>
-
       <section className="products-main">
-        <header className="products-topbar">
-          <div className="breadcrumb">
-            <span>Workspace</span>
-            <i>/</i>
-            <b>Product management</b>
-          </div>
-          <div className="topbar-right">
-            <span className="topbar-date">CATALOG AND INVENTORY</span>
-            <span className="topbar-avatar">H</span>
-          </div>
-        </header>
-
         <div className="products-content">
           <div className="products-heading">
             <div>
@@ -280,7 +229,7 @@ export default function ProductList({
               </h1>
               <p>Search and organize the products your team works with.</p>
             </div>
-            {canManageProducts && (
+            {canAddProducts && (
               <Link
                 className="products-primary-button add-product-button"
                 href="/products/new"
@@ -437,7 +386,7 @@ export default function ProductList({
                 </span>
                 <h3>No products in the catalog yet.</h3>
                 <p>Add a product to start building your catalog.</p>
-                {canManageProducts && (
+                {canAddProducts && (
                   <Link className="products-primary-button" href="/products/new">
                     <Icon name="plus" />
                     Add product
@@ -543,7 +492,7 @@ export default function ProductList({
                         <td data-label="Actions">
                           <div className="product-row-actions">
                             <Link href={`/products/${product.id}`}>View</Link>
-                            {canManageProducts && (
+                            {canEditProducts && (
                               <Link href={`/products/${product.id}/edit`}>
                                 Edit
                               </Link>

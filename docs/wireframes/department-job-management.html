@@ -1,0 +1,584 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta
+      name="description"
+      content="Interactive Department and Job Management wireframes for the Hope, Inc. HR workspace."
+    >
+    <title>Department &amp; Job Management Wireframes | Hope, Inc.</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #29312b;
+        --muted: #687168;
+        --line: #e6e8df;
+        --canvas: #f4f5ef;
+        --paper: #fbfaf6;
+        --green: #607650;
+        --green-dark: #4c6140;
+        --green-soft: #eaf0e4;
+        --danger: #a63d32;
+        --danger-soft: #f5e7e4;
+        --header: #141a16;
+        --sidebar: #1d2921;
+      }
+
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        background: var(--canvas);
+        color: var(--ink);
+        font-family: Arial, Helvetica, sans-serif;
+        font-size: 13px;
+      }
+      button, input, select, textarea { font: inherit; }
+      button, a { -webkit-tap-highlight-color: transparent; }
+      button { cursor: pointer; }
+      a { color: inherit; text-decoration: none; }
+      :is(button, input, select, textarea, a):focus-visible {
+        outline: 3px solid #a7c58d;
+        outline-offset: 2px;
+      }
+      .guide-head { max-width: 1540px; margin: 0 auto; padding: 21px 34px 18px; }
+      .guide-kicker, .eyebrow {
+        color: var(--green);
+        font-size: 9px;
+        font-weight: 700;
+        letter-spacing: 1.45px;
+      }
+      .guide-head h1 {
+        margin: 7px 0 5px;
+        font: 400 clamp(25px, 3vw, 36px)/1.1 Georgia, "Times New Roman", serif;
+        letter-spacing: -.8px;
+      }
+      .guide-head > p { margin: 0; color: #777e74; font-size: 12px; }
+      .guide-tools { display: flex; flex-wrap: wrap; align-items: end; gap: 18px; margin-top: 18px; }
+      .tool-group { display: grid; gap: 7px; }
+      .tool-label { color: #737c70; font-size: 8px; font-weight: 700; letter-spacing: 1.1px; }
+      .segmented { display: flex; flex-wrap: wrap; gap: 5px; }
+      .segmented button {
+        min-height: 33px;
+        padding: 0 11px;
+        border: 1px solid #d5dbd0;
+        border-radius: 4px;
+        background: var(--paper);
+        color: #566052;
+        font-size: 10px;
+      }
+      .segmented button:hover { border-color: var(--green); color: var(--green-dark); }
+      .segmented button[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: #fff; }
+      .workspace-header {
+        min-height: 68px;
+        display: flex;
+        align-items: center;
+        gap: 25px;
+        padding: 10px clamp(18px, 4vw, 56px);
+        background: var(--header);
+        color: #f0f2e9;
+      }
+      .brand { flex: 0 0 auto; font: 22px Georgia, "Times New Roman", serif; letter-spacing: -.8px; }
+      .brand span { color: #bedf9b; font-style: italic; }
+      .top-nav { display: flex; flex: 1; align-items: center; justify-content: center; gap: 5px; }
+      .top-nav a { padding: 9px 10px; border-radius: 4px; color: #b6c0b6; font-size: 10px; white-space: nowrap; }
+      .top-nav a.active, .top-nav a:hover { background: #283329; color: #bedf9b; }
+      .top-account { color: #bdc6bc; font-size: 9px; white-space: nowrap; }
+      .context-bar {
+        min-height: 66px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 0 clamp(20px, 4vw, 60px);
+        border-bottom: 1px solid rgb(233 239 227 / 13%);
+        background: var(--header);
+        color: #f0f2e9;
+      }
+      .breadcrumb { display: flex; align-items: center; gap: 10px; color: #9da69e; font-size: 9px; }
+      .breadcrumb i { color: #657064; font-style: normal; }
+      .breadcrumb strong { color: #f0f2e9; font-weight: 500; }
+      .account { display: flex; align-items: center; gap: 15px; }
+      .module-kicker { color: #9da69e; font-size: 8px; letter-spacing: 1px; }
+      .account-copy { display: grid; gap: 3px; text-align: right; }
+      .account-copy strong { font-size: 9px; font-weight: 600; }
+      .account-copy small { color: #9da69e; font-size: 8px; }
+      .avatar { width: 28px; height: 28px; display: grid; place-items: center; border: 2px solid rgb(233 239 227 / 20%); border-radius: 50%; background: #b9c9ae; color: #43523d; font-size: 9px; font-weight: 700; }
+      .app-shell { min-height: 650px; display: grid; grid-template-columns: 238px minmax(0, 1fr); }
+      .sidebar { display: flex; flex-direction: column; padding: 26px 17px 18px; background: var(--sidebar); color: #e8eee4; }
+      .sidebar-brand { display: flex; align-items: center; gap: 11px; padding: 0 3px; }
+      .brand-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgb(202 222 181 / 28%); border-radius: 9px; background: rgb(224 235 216 / 7%); color: #c9dcb0; font: 17px Georgia, serif; }
+      .sidebar-brand-copy { display: grid; gap: 4px; }
+      .sidebar-brand-copy strong { font-size: 10px; letter-spacing: 1px; }
+      .sidebar-brand-copy small { color: #98a596; font-size: 8px; }
+      .sidebar-label { margin: 35px 0 11px; padding: 0 10px; color: #879486; font-size: 8px; font-weight: 700; letter-spacing: 1.4px; }
+      .side-nav { display: grid; gap: 5px; }
+      .side-nav a { min-height: 39px; display: flex; align-items: center; gap: 10px; padding: 0 10px; border-radius: 6px; color: #aeb8a9; font-size: 10px; }
+      .side-nav a.active { background: #344135; color: #edf2e7; }
+      .nav-icon { width: 15px; color: #c8dca8; text-align: center; }
+      .side-note { margin-top: auto; padding: 15px 13px; border: 1px solid rgb(215 228 203 / 13%); border-radius: 7px; background: #29372a; }
+      .side-note strong { color: #e6eddf; font: 14px Georgia, "Times New Roman", serif; }
+      .side-note p { margin: 7px 0 0; color: #9eab99; font-size: 9px; line-height: 1.6; }
+      .main { min-width: 0; padding: clamp(24px, 4vw, 48px); background: var(--canvas); }
+      .page-heading { display: flex; align-items: end; justify-content: space-between; gap: 17px; margin-bottom: 22px; }
+      .page-heading h2 { margin: 9px 0 6px; font: 400 clamp(28px, 3vw, 39px)/1.06 Georgia, "Times New Roman", serif; letter-spacing: -.8px; }
+      .page-heading p { max-width: 620px; margin: 0; color: var(--muted); font-size: 11px; line-height: 1.6; }
+      .primary, .secondary {
+        min-height: 37px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 7px;
+        padding: 0 13px;
+        border: 1px solid transparent;
+        border-radius: 4px;
+        font-size: 10px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      .primary { background: var(--green); color: #fff; }
+      .primary:hover { background: var(--green-dark); }
+      .secondary { border-color: #d7ddd1; background: var(--paper); color: #505a4c; }
+      .content-card { border: 1px solid var(--line); border-radius: 7px; background: var(--paper); box-shadow: 0 10px 28px rgb(34 43 33 / 5%); }
+      .list-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 16px; padding: 18px 19px; border-bottom: 1px solid var(--line); }
+      .list-toolbar h3 { margin: 0; font: 400 20px Georgia, "Times New Roman", serif; }
+      .list-toolbar p { margin: 5px 0 0; color: var(--muted); font-size: 10px; }
+      .filters { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; }
+      .filters label, .field { display: grid; gap: 6px; }
+      .filters label > span, .field label { color: #4d574b; font-size: 9px; font-weight: 600; }
+      .filters input, .filters select, .field input, .field select, .field textarea {
+        min-height: 36px;
+        padding: 0 10px;
+        border: 1px solid #d5dbd0;
+        border-radius: 4px;
+        background: #fff;
+        color: #313a30;
+        font-size: 10px;
+      }
+      .filters input { width: min(230px, 30vw); }
+      .filters select { min-width: 120px; }
+      .table-wrap { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th, td { padding: 14px 18px; border-bottom: 1px solid #e8eee9; vertical-align: middle; }
+      th { background: #f7faf8; color: #536359; font-size: 8px; letter-spacing: .8px; text-transform: uppercase; }
+      tbody tr:last-child td { border-bottom: 0; }
+      td { color: #3c463c; font-size: 10px; }
+      td strong, td small { display: block; }
+      td strong { color: #34443a; font-size: 10px; font-weight: 600; }
+      td small { margin-top: 4px; color: var(--muted); font-size: 9px; line-height: 1.45; }
+      .status { display: inline-flex; align-items: center; gap: 6px; padding: 5px 8px; border-radius: 12px; background: #e6f4e9; color: #245c3a; font-size: 8px; font-weight: 700; }
+      .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+      .status.archived { background: #f0f0f0; color: #59615b; }
+      .row-action { border: 0; background: transparent; color: #245c3a; font-size: 9px; font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+      .table-footer { display: flex; justify-content: space-between; gap: 12px; padding: 12px 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 9px; }
+      .empty-state { min-height: 310px; display: grid; place-items: center; padding: 25px; text-align: center; }
+      .empty-content { max-width: 410px; }
+      .empty-icon { width: 46px; height: 46px; display: grid; place-items: center; margin: 0 auto 13px; border: 1px solid #dce5d5; border-radius: 50%; background: var(--green-soft); color: var(--green); font-size: 20px; }
+      .empty-content h3 { margin: 0 0 7px; font: 400 21px Georgia, "Times New Roman", serif; }
+      .empty-content p { margin: 0; color: var(--muted); font-size: 10px; line-height: 1.7; }
+      .empty-content .primary { margin-top: 15px; }
+      .notice { display: flex; align-items: flex-start; gap: 9px; margin-bottom: 16px; padding: 12px 14px; border: 1px solid; border-radius: 5px; font-size: 10px; line-height: 1.55; }
+      .notice.error { border-color: #ead2ce; background: var(--danger-soft); color: #783b32; }
+      .notice.success { border-color: #d6e4cc; background: var(--green-soft); color: #405439; }
+      .notice.info { border-color: #dce2d7; background: #f5f7f2; color: #55604f; }
+      .notice b { font-weight: 700; }
+      .error-mark { font-weight: 700; }
+      .skeleton { display: grid; gap: 13px; padding: 22px; }
+      .skeleton-row { display: grid; grid-template-columns: 1.2fr 1.6fr .6fr .5fr; gap: 14px; padding: 9px 0; border-bottom: 1px solid #edf0e9; }
+      .skeleton i { height: 11px; border-radius: 6px; background: #e8ece4; }
+      .form-card { padding: clamp(20px, 3vw, 30px); }
+      .form-card h3 { margin: 0 0 6px; font: 400 21px Georgia, "Times New Roman", serif; }
+      .form-intro { margin: 0 0 20px; color: var(--muted); font-size: 10px; line-height: 1.6; }
+      .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+      .field.full { grid-column: 1 / -1; }
+      .field textarea { min-height: 94px; padding: 9px 10px; resize: vertical; }
+      .field-hint { color: var(--muted); font-size: 8px; font-weight: 400; }
+      .required { color: var(--danger); }
+      .form-footer { display: flex; justify-content: flex-end; gap: 8px; margin-top: 22px; padding-top: 17px; border-top: 1px solid var(--line); }
+      .form-message { margin: 15px 0 0; color: #405439; font-size: 10px; }
+      .form-message:empty { display: none; }
+      .prototype-note { margin: 16px 0 0; padding-top: 11px; border-top: 1px solid var(--line); color: #858b7e; font-size: 9px; }
+      .guide-footer { max-width: 1540px; margin: 0 auto; padding: 0 34px 25px; color: #858b7e; font-size: 9px; }
+      [hidden] { display: none !important; }
+      @media (max-width: 900px) {
+        .workspace-header { flex-wrap: wrap; gap: 8px 16px; }
+        .top-nav { order: 3; flex-basis: 100%; justify-content: flex-start; overflow-x: auto; }
+        .top-account { margin-left: auto; }
+        .app-shell { grid-template-columns: 205px minmax(0, 1fr); }
+      }
+      @media (max-width: 680px) {
+        .guide-head { padding: 18px 17px 14px; }
+        .workspace-header { padding-inline: 16px; }
+        .top-nav { justify-content: flex-start; }
+        .context-bar { min-height: 54px; padding-inline: 16px; }
+        .module-kicker, .account-copy small { display: none; }
+        .account { gap: 0; }
+        .app-shell { grid-template-columns: minmax(0, 1fr); }
+        .sidebar { padding: 12px 14px; }
+        .sidebar-brand, .sidebar-label, .side-note { display: none; }
+        .side-nav { display: flex; gap: 4px; overflow-x: auto; }
+        .side-nav a { min-height: 35px; flex: 0 0 auto; padding-inline: 9px; }
+        .main { padding: 22px 15px; }
+        .page-heading { align-items: flex-start; flex-direction: column; }
+        .list-toolbar { align-items: flex-start; flex-direction: column; }
+        .filters { width: 100%; }
+        .filters label:first-child { flex: 1 1 100%; }
+        .filters input { width: 100%; }
+        .form-grid { grid-template-columns: minmax(0, 1fr); }
+        .field.full { grid-column: auto; }
+        .skeleton-row { grid-template-columns: 1fr .8fr .5fr; }
+        .skeleton-row i:last-child { display: none; }
+        .guide-footer { padding-inline: 17px; }
+      }
+      @media (max-width: 420px) {
+        .top-nav a { padding-inline: 7px; font-size: 9px; }
+        .top-account { font-size: 8px; }
+        .table-footer { flex-direction: column; }
+        .filters select { min-width: 105px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="guide-head">
+      <span class="guide-kicker">HOPE, INC. · S3-UIX-01</span>
+      <h1>Department &amp; Job Management</h1>
+      <p>Wireframes for organizing teams and the roles that support them.</p>
+      <div class="guide-tools">
+        <div class="tool-group">
+          <span class="tool-label">SCREEN</span>
+          <div class="segmented" role="group" aria-label="Choose a screen">
+            <button type="button" data-screen-button="departments" aria-pressed="true">Department list</button>
+            <button type="button" data-screen-button="department-create" aria-pressed="false">Create department</button>
+            <button type="button" data-screen-button="department-edit" aria-pressed="false">Edit department</button>
+            <button type="button" data-screen-button="jobs" aria-pressed="false">Job list</button>
+            <button type="button" data-screen-button="job-create" aria-pressed="false">Create job</button>
+            <button type="button" data-screen-button="job-edit" aria-pressed="false">Edit job</button>
+          </div>
+        </div>
+        <div class="tool-group" id="list-state-controls">
+          <span class="tool-label">LIST STATE</span>
+          <div class="segmented" role="group" aria-label="Preview a list state">
+            <button type="button" data-list-state="loaded" aria-pressed="true">Loaded</button>
+            <button type="button" data-list-state="loading" aria-pressed="false">Loading</button>
+            <button type="button" data-list-state="empty" aria-pressed="false">Empty</button>
+            <button type="button" data-list-state="error" aria-pressed="false">Error</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <section aria-label="Hope, Inc. HR workspace wireframe">
+      <header class="workspace-header">
+        <a class="brand" href="#preview" aria-label="Hope, Inc.">hope<span>, inc.</span></a>
+        <nav class="top-nav" aria-label="Main navigation">
+          <a href="#preview">Overview</a>
+          <a class="active" href="#preview">People / HR</a>
+          <a href="#preview">Customers</a>
+          <a href="#preview">Sales</a>
+          <a href="#preview">Products</a>
+        </nav>
+        <span class="top-account">● &nbsp;Workspace member</span>
+      </header>
+      <div class="context-bar">
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <span>Workspace</span><i aria-hidden="true">/</i><span>People &amp; culture</span><i aria-hidden="true">/</i><strong id="breadcrumb-current" aria-current="page">Departments</strong>
+        </nav>
+        <div class="account">
+          <span class="module-kicker">PEOPLE AND CULTURE</span>
+          <span class="account-copy"><strong>Workspace member</strong><small>member@hope.studio</small></span>
+          <span class="avatar" aria-hidden="true">HM</span>
+        </div>
+      </div>
+      <div class="app-shell" id="preview">
+        <aside class="sidebar" aria-label="Workspace navigation">
+          <div class="sidebar-brand">
+            <span class="brand-mark" aria-hidden="true">H</span>
+            <span class="sidebar-brand-copy"><strong>HOPE, INC.</strong><small>Enterprise workspace</small></span>
+          </div>
+          <p class="sidebar-label">WORKSPACE</p>
+          <nav class="side-nav">
+            <a href="#preview"><span class="nav-icon">▦</span>Overview</a>
+            <a class="active" href="#preview"><span class="nav-icon">♧</span>People &amp; HR</a>
+            <a href="#preview"><span class="nav-icon">◎</span>Customers</a>
+            <a href="#preview"><span class="nav-icon">↗</span>Sales</a>
+            <a href="#preview"><span class="nav-icon">◇</span>Products</a>
+          </nav>
+          <div class="side-note">
+            <strong>A little more in sync.</strong>
+            <p>Your people, products, and customer work in one place.</p>
+          </div>
+        </aside>
+
+        <main class="main">
+          <section data-screen="departments">
+            <header class="page-heading">
+              <div>
+                <span class="eyebrow">PEOPLE &amp; CULTURE</span>
+                <h2>Departments</h2>
+                <p>Organize your teams and keep department details in one place.</p>
+              </div>
+              <button class="primary" type="button" data-open-screen="department-create">＋ &nbsp;Add department</button>
+            </header>
+            <div class="notice success" role="status" data-notice="departments" hidden><span>✓</span><span><b>Department saved.</b> Your changes are up to date.</span></div>
+            <article class="content-card" data-list-panel="departments">
+              <div data-list-view="loaded">
+                <div class="list-toolbar">
+                  <div><h3>Department directory</h3><p>Browse and maintain organizational teams.</p></div>
+                  <div class="filters">
+                    <label><span>Search departments</span><input type="search" placeholder="Search by name"></label>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th scope="col">Department</th><th scope="col">Description</th><th scope="col">Team members</th><th scope="col">Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td><strong>Design</strong><small>Created 12 Mar 2025</small></td><td>Brand, product, and experience design</td><td>8 members</td><td><button class="row-action" type="button" data-open-screen="department-edit">Edit</button></td></tr>
+                      <tr><td><strong>Engineering</strong><small>Created 4 Apr 2025</small></td><td>Software and platform development</td><td>14 members</td><td><button class="row-action" type="button" data-open-screen="department-edit">Edit</button></td></tr>
+                      <tr><td><strong>People &amp; culture</strong><small>Created 19 Jun 2025</small></td><td>Hiring, employee support, and operations</td><td>5 members</td><td><button class="row-action" type="button" data-open-screen="department-edit">Edit</button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-footer"><span>Showing 3 departments</span><span>Illustrative records for layout review</span></div>
+              </div>
+              <div data-list-view="loading" hidden>
+                <div class="list-toolbar"><div><h3>Loading departments</h3><p>Getting the latest department details…</p></div></div>
+                <div class="skeleton" role="status" aria-label="Loading departments">
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <div data-list-view="empty" hidden>
+                <div class="empty-state"><div class="empty-content">
+                  <span class="empty-icon" aria-hidden="true">♧</span>
+                  <h3>No departments yet</h3>
+                  <p>Create a department to organize people and make team assignments easier to manage.</p>
+                  <button class="primary" type="button" data-open-screen="department-create">＋ &nbsp;Create department</button>
+                </div></div>
+              </div>
+              <div data-list-view="error" hidden>
+                <div class="empty-state"><div class="empty-content">
+                  <span class="empty-icon" aria-hidden="true">!</span>
+                  <h3>Departments couldn’t load</h3>
+                  <p>We couldn’t retrieve the department list. Check your connection and try again.</p>
+                  <button class="secondary" type="button" data-retry="departments">Try again</button>
+                </div></div>
+              </div>
+            </article>
+            <p class="prototype-note">Department list · Search, team size, edit action, and loading/empty/error states</p>
+          </section>
+
+          <section data-screen="department-create" hidden>
+            <header class="page-heading"><div><span class="eyebrow">PEOPLE &amp; CULTURE / DEPARTMENTS</span><h2>Add a department</h2><p>Create a team to keep your organization and employee assignments organized.</p></div></header>
+            <article class="content-card form-card">
+              <h3>Department details</h3><p class="form-intro">Fields marked <span class="required">*</span> are required.</p>
+              <form class="wire-form" data-form-success="departments">
+                <div class="form-grid">
+                  <div class="field"><label for="department-name">Department name <span class="required">*</span></label><input id="department-name" name="name" required maxlength="120" placeholder="e.g. Customer success"></div>
+                  <div class="field"><label for="department-description">Description <span class="field-hint">(optional)</span></label><input id="department-description" name="description" maxlength="2000" placeholder="A short overview of this department"></div>
+                </div>
+                <div class="form-footer"><button class="secondary" type="button" data-open-screen="departments">Cancel</button><button class="primary" type="submit">Create department</button></div>
+              </form>
+              <p class="form-message" role="status" aria-live="polite"></p>
+            </article>
+            <p class="prototype-note">Create department · Name required (120 characters maximum); description optional (2,000 characters maximum)</p>
+          </section>
+
+          <section data-screen="department-edit" hidden>
+            <header class="page-heading"><div><span class="eyebrow">PEOPLE &amp; CULTURE / DEPARTMENTS</span><h2>Edit department</h2><p>Update department details. Changes apply to the existing department record.</p></div></header>
+            <article class="content-card form-card">
+              <h3>Department details</h3><p class="form-intro">Edit the department name or description below.</p>
+              <form class="wire-form" data-form-success="departments">
+                <div class="form-grid">
+                  <div class="field"><label for="edit-department-name">Department name <span class="required">*</span></label><input id="edit-department-name" name="name" required maxlength="120" value="Design"></div>
+                  <div class="field"><label for="edit-department-description">Description <span class="field-hint">(optional)</span></label><input id="edit-department-description" name="description" maxlength="2000" value="Brand, product, and experience design"></div>
+                </div>
+                <div class="form-footer"><button class="secondary" type="button" data-open-screen="departments">Cancel</button><button class="primary" type="submit">Save changes</button></div>
+              </form>
+              <p class="form-message" role="status" aria-live="polite"></p>
+            </article>
+            <p class="prototype-note">Edit department · Pre-populated example; duplicate names and server errors should be announced clearly</p>
+          </section>
+
+          <section data-screen="jobs" hidden>
+            <header class="page-heading">
+              <div><span class="eyebrow">PEOPLE &amp; CULTURE</span><h2>Job management</h2><p>Keep role titles and their department assignments clear and consistent.</p></div>
+              <button class="primary" type="button" data-open-screen="job-create">＋ &nbsp;Add job</button>
+            </header>
+            <div class="notice success" role="status" data-notice="jobs" hidden><span>✓</span><span><b>Job saved.</b> Your changes are up to date.</span></div>
+            <article class="content-card" data-list-panel="jobs">
+              <div data-list-view="loaded">
+                <div class="list-toolbar">
+                  <div><h3>Job directory</h3><p>Review the job titles used across your teams.</p></div>
+                  <div class="filters">
+                    <label><span>Search jobs</span><input type="search" placeholder="Search by job title"></label>
+                    <label><span>Department</span><select><option>All departments</option><option>Design</option><option>Engineering</option><option>People &amp; culture</option></select></label>
+                  </div>
+                </div>
+                <div class="table-wrap">
+                  <table>
+                    <thead><tr><th scope="col">Job title</th><th scope="col">Department</th><th scope="col">People assigned</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+                    <tbody>
+                      <tr><td><strong>Product designer</strong><small>Product experience and design systems</small></td><td>Design</td><td>3 employees</td><td><span class="status">Active</span></td><td><button class="row-action" type="button" data-open-screen="job-edit">Edit</button></td></tr>
+                      <tr><td><strong>Software engineer</strong><small>Build and maintain product features</small></td><td>Engineering</td><td>8 employees</td><td><span class="status">Active</span></td><td><button class="row-action" type="button" data-open-screen="job-edit">Edit</button></td></tr>
+                      <tr><td><strong>People partner</strong><small>Support employee experience and operations</small></td><td>People &amp; culture</td><td>2 employees</td><td><span class="status archived">Archived</span></td><td><button class="row-action" type="button" data-open-screen="job-edit">Edit</button></td></tr>
+                    </tbody>
+                  </table>
+                </div>
+                <div class="table-footer"><span>Showing 3 jobs</span><span>Illustrative records for layout review</span></div>
+              </div>
+              <div data-list-view="loading" hidden>
+                <div class="list-toolbar"><div><h3>Loading jobs</h3><p>Getting the latest job details…</p></div></div>
+                <div class="skeleton" role="status" aria-label="Loading jobs">
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                  <div class="skeleton-row"><i></i><i></i><i></i><i></i></div>
+                </div>
+              </div>
+              <div data-list-view="empty" hidden>
+                <div class="empty-state"><div class="empty-content">
+                  <span class="empty-icon" aria-hidden="true">◇</span>
+                  <h3>No jobs have been added</h3>
+                  <p>Add a job title and connect it to a department to keep role assignments consistent.</p>
+                  <button class="primary" type="button" data-open-screen="job-create">＋ &nbsp;Create job</button>
+                </div></div>
+              </div>
+              <div data-list-view="error" hidden>
+                <div class="empty-state"><div class="empty-content">
+                  <span class="empty-icon" aria-hidden="true">!</span>
+                  <h3>Jobs couldn’t load</h3>
+                  <p>We couldn’t retrieve the job list. Check your connection and try again.</p>
+                  <button class="secondary" type="button" data-retry="jobs">Try again</button>
+                </div></div>
+              </div>
+            </article>
+            <p class="prototype-note">Job list · Search, department filter, employee count, status, and loading/empty/error states</p>
+          </section>
+
+          <section data-screen="job-create" hidden>
+            <header class="page-heading"><div><span class="eyebrow">PEOPLE &amp; CULTURE / JOBS</span><h2>Add a job</h2><p>Define a role and connect it to the department where it belongs.</p></div></header>
+            <article class="content-card form-card">
+              <h3>Job details</h3><p class="form-intro">Fields marked <span class="required">*</span> are required.</p>
+              <form class="wire-form" data-form-success="jobs">
+                <div class="form-grid">
+                  <div class="field"><label for="job-title">Job title <span class="required">*</span></label><input id="job-title" name="title" required maxlength="120" placeholder="e.g. Product designer"></div>
+                  <div class="field"><label for="job-department">Department <span class="required">*</span></label><select id="job-department" name="department" required><option value="">Select a department</option><option>Design</option><option>Engineering</option><option>People &amp; culture</option></select></div>
+                  <div class="field full"><label for="job-description">Description <span class="field-hint">(optional)</span></label><textarea id="job-description" name="description" maxlength="2000" placeholder="Describe the responsibilities and scope of this role"></textarea></div>
+                  <div class="field"><label for="job-status">Status</label><select id="job-status" name="status"><option>Active</option><option>Archived</option></select></div>
+                </div>
+                <div class="form-footer"><button class="secondary" type="button" data-open-screen="jobs">Cancel</button><button class="primary" type="submit">Create job</button></div>
+              </form>
+              <p class="form-message" role="status" aria-live="polite"></p>
+            </article>
+            <p class="prototype-note">Create job · Proposed job catalog fields; confirm the data model before implementation</p>
+          </section>
+
+          <section data-screen="job-edit" hidden>
+            <header class="page-heading"><div><span class="eyebrow">PEOPLE &amp; CULTURE / JOBS</span><h2>Edit job</h2><p>Update role details and department assignment.</p></div></header>
+            <article class="content-card form-card">
+              <h3>Job details</h3><p class="form-intro">Changes affect the job definition, not an employee record.</p>
+              <form class="wire-form" data-form-success="jobs">
+                <div class="form-grid">
+                  <div class="field"><label for="edit-job-title">Job title <span class="required">*</span></label><input id="edit-job-title" name="title" required maxlength="120" value="Product designer"></div>
+                  <div class="field"><label for="edit-job-department">Department <span class="required">*</span></label><select id="edit-job-department" name="department" required><option>Design</option><option>Engineering</option><option>People &amp; culture</option></select></div>
+                  <div class="field full"><label for="edit-job-description">Description <span class="field-hint">(optional)</span></label><textarea id="edit-job-description" name="description" maxlength="2000">Product experience and design systems</textarea></div>
+                  <div class="field"><label for="edit-job-status">Status</label><select id="edit-job-status" name="status"><option>Active</option><option>Archived</option></select></div>
+                </div>
+                <div class="form-footer"><button class="secondary" type="button" data-open-screen="jobs">Cancel</button><button class="primary" type="submit">Save changes</button></div>
+              </form>
+              <p class="form-message" role="status" aria-live="polite"></p>
+            </article>
+            <p class="prototype-note">Edit job · Pre-populated illustrative values; existing employee assignments need a clear archive policy</p>
+          </section>
+        </main>
+      </div>
+    </section>
+    <footer class="guide-footer">Interactive wireframe only. Example records and form submissions are for layout review and do not read or change application data. See the <a href="../handoff/department-job-management.md">developer handoff notes</a>.</footer>
+
+    <script>
+      const screenLabels = {
+        departments: "Departments",
+        "department-create": "Add department",
+        "department-edit": "Edit department",
+        jobs: "Job management",
+        "job-create": "Add job",
+        "job-edit": "Edit job",
+      };
+      let activeScreen = "departments";
+      let activeListState = "loaded";
+
+      function render() {
+        document.querySelectorAll("[data-screen]").forEach((section) => {
+          section.hidden = section.dataset.screen !== activeScreen;
+        });
+        document.querySelectorAll("[data-screen-button]").forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.screenButton === activeScreen),
+          );
+        });
+        document.querySelectorAll("[data-list-state]").forEach((button) => {
+          button.setAttribute(
+            "aria-pressed",
+            String(button.dataset.listState === activeListState),
+          );
+        });
+        const isList = activeScreen === "departments" || activeScreen === "jobs";
+        document.getElementById("list-state-controls").hidden = !isList;
+        const listPanel = document.querySelector(`[data-list-panel="${activeScreen}"]`);
+        if (listPanel) {
+          listPanel.querySelectorAll("[data-list-view]").forEach((view) => {
+            view.hidden = view.dataset.listView !== activeListState;
+          });
+        }
+        document.getElementById("breadcrumb-current").textContent =
+          screenLabels[activeScreen];
+      }
+
+      document.querySelectorAll("[data-screen-button]").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeScreen = button.dataset.screenButton;
+          activeListState = "loaded";
+          render();
+        });
+      });
+      document.querySelectorAll("[data-open-screen]").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeScreen = button.dataset.openScreen;
+          activeListState = "loaded";
+          render();
+        });
+      });
+      document.querySelectorAll("[data-list-state]").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeListState = button.dataset.listState;
+          render();
+        });
+      });
+      document.querySelectorAll("[data-retry]").forEach((button) => {
+        button.addEventListener("click", () => {
+          activeListState = "loaded";
+          render();
+        });
+      });
+      document.querySelectorAll(".wire-form").forEach((form) => {
+        form.addEventListener("submit", (event) => {
+          event.preventDefault();
+          if (!form.reportValidity()) return;
+          const module = form.dataset.formSuccess;
+          const listScreen = module === "departments" ? "departments" : "jobs";
+          const notice = document.querySelector(`[data-notice="${module}"]`);
+          notice.hidden = false;
+          activeScreen = listScreen;
+          activeListState = "loaded";
+          render();
+          notice.scrollIntoView({ block: "nearest", behavior: "smooth" });
+        });
+      });
+      render();
+    </script>
+  </body>
+</html>

@@ -2,7 +2,10 @@
 
 import Link from "next/link";
 import { createSaleTransaction } from "@/app/actions/sales";
-import type { SaleCustomerOption } from "@/app/actions/sales";
+import type {
+  SaleCustomerOption,
+  SaleSalespersonOption,
+} from "@/app/actions/sales";
 import type { ProductRow } from "@/utils/supabase/database.types";
 import { useState, useTransition } from "react";
 
@@ -14,6 +17,8 @@ type SaleProductOption = Pick<
 type SaleFormProps = {
   customers: SaleCustomerOption[];
   products: SaleProductOption[];
+  salespeople: SaleSalespersonOption[];
+  transactionDate: string;
 };
 
 type DraftItem = {
@@ -26,8 +31,14 @@ const currency = new Intl.NumberFormat("en-US", {
   currency: "USD",
 });
 
-export default function SaleForm({ customers, products }: SaleFormProps) {
+export default function SaleForm({
+  customers,
+  products,
+  salespeople,
+  transactionDate,
+}: SaleFormProps) {
   const [customerId, setCustomerId] = useState("");
+  const [salespersonEmployeeId, setSalespersonEmployeeId] = useState("");
   const [items, setItems] = useState<DraftItem[]>([
     { productId: "", quantity: "1" },
   ]);
@@ -50,8 +61,10 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
   }, 0);
   const canSubmit =
     customers.length > 0 &&
+    salespeople.length > 0 &&
     products.length > 0 &&
     Boolean(customerId) &&
+    Boolean(salespersonEmployeeId) &&
     items.length > 0 &&
     items.every(
       (item) =>
@@ -77,7 +90,9 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
 
   function submitSale() {
     if (!canSubmit) {
-      setErrorMessage("Choose a customer, a product, and a valid quantity for each line.");
+      setErrorMessage(
+        "Choose a customer, salesperson, product, and valid quantity for each line.",
+      );
       return;
     }
 
@@ -97,7 +112,11 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
     setErrorMessage("");
     startTransition(async () => {
       try {
-        await createSaleTransaction(customerId, saleItems);
+        await createSaleTransaction(
+          customerId,
+          salespersonEmployeeId,
+          saleItems,
+        );
       } catch (error) {
         setErrorMessage(
           error instanceof Error
@@ -120,6 +139,51 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
           There are no active products available. Add or activate a product first.
         </p>
       )}
+      {salespeople.length === 0 && (
+        <p className="form-message form-error" role="status">
+          There are no active employees available as salespeople.
+        </p>
+      )}
+
+      <dl className="sales-transaction-details" aria-label="Transaction information">
+        <div>
+          <dt>Transaction number</dt>
+          <dd>Assigned on save</dd>
+        </div>
+        <div>
+          <dt>
+            <label htmlFor="sale-salesperson">Salesperson</label>
+          </dt>
+          <dd>
+            <select
+              id="sale-salesperson"
+              name="salesperson_employee_id"
+              required
+              value={salespersonEmployeeId}
+              onChange={(event) => {
+                setSalespersonEmployeeId(event.target.value);
+                setErrorMessage("");
+              }}
+            >
+              <option value="">Select a salesperson</option>
+              {salespeople.map((salesperson) => (
+                <option key={salesperson.id} value={salesperson.id}>
+                  {salesperson.full_name}
+                  {salesperson.email ? ` · ${salesperson.email}` : ""}
+                </option>
+              ))}
+            </select>
+          </dd>
+        </div>
+        <div>
+          <dt>Transaction date</dt>
+          <dd><time dateTime={transactionDate}>{transactionDate}</time></dd>
+        </div>
+        <div>
+          <dt>Status</dt>
+          <dd><span className="hrm-status sales-status-pending">Pending</span></dd>
+        </div>
+      </dl>
 
       <label className="sales-field">
         Customer
@@ -212,7 +276,11 @@ export default function SaleForm({ customers, products }: SaleFormProps) {
                 )}
               </label>
               <div className="sales-subtotal">
-                <span>Subtotal</span>
+                  <span>Unit price</span>
+                  <strong>{currency.format(product?.unit_price ?? 0)}</strong>
+                </div>
+                <div className="sales-subtotal">
+                  <span>Line amount</span>
                 <strong>{currency.format(subtotal)}</strong>
               </div>
               <button

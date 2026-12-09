@@ -1,29 +1,57 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { deleteOrArchiveProduct, getProductById } from "@/app/actions/products";
+import { getProductById } from "@/app/actions/products";
+import { getProductPriceHistory } from "@/app/actions/product-price-history";
+import ProductPriceHistory from "@/app/products/product-price-history";
+import ProductStatusAction from "@/app/products/product-status-action";
 import { getProductAccess } from "@/utils/supabase/product-access";
 import type { ProductStatus } from "@/utils/supabase/database.types";
 
 type ProductDetailsPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    priceMessage?: string | string[];
+    priceError?: string | string[];
+  }>;
 };
 
 function formatStatus(status: ProductStatus) {
   return status.replaceAll("_", " ");
 }
 
+function firstParam(value?: string | string[]) {
+  return Array.isArray(value) ? value[0] : value;
+}
+
 export default async function ProductDetailsPage({
   params,
+  searchParams,
 }: ProductDetailsPageProps) {
   const { id } = await params;
-  const [product, access] = await Promise.all([
-    getProductById(id),
+  const asOf = new Date().toISOString();
+  const [product, priceHistory, access, query] = await Promise.all([
+    getProductById(id, asOf),
+    getProductPriceHistory(id),
     getProductAccess(),
+    searchParams,
   ]);
 
   if (!product) {
     notFound();
   }
+
+  const currentPriceRecord = priceHistory
+    .filter((record) => Date.parse(record.effective_at) <= Date.parse(asOf))
+    .reduce<(typeof priceHistory)[number] | null>((current, record) => {
+      if (!current) return record;
+      const currentTime = Date.parse(current.effective_at);
+      const recordTime = Date.parse(record.effective_at);
+      return recordTime > currentTime ||
+        (recordTime === currentTime &&
+          Date.parse(record.created_at) > Date.parse(current.created_at))
+        ? record
+        : current;
+    }, null);
 
   return (
     <main className="products-page">
@@ -68,20 +96,35 @@ export default async function ProductDetailsPage({
         </div>
       </dl>
 
-      {access.canManageProducts && (
+      <ProductPriceHistory
+        productId={product.id}
+        records={priceHistory}
+        currentPriceHistoryId={currentPriceRecord?.id ?? null}
+        asOf={asOf}
+        canAddPrices={access.canAddPrices}
+        canEditPrices={access.canEditPrices}
+        canDeletePrices={access.canDeletePrices}
+        defaultEffectiveAt={asOf.slice(0, 16)}
+        message={firstParam(query.priceMessage)}
+        error={firstParam(query.priceError)}
+      />
+
+      {(access.canEditProducts || access.canDeleteProducts) && (
         <div className="product-form-actions">
-          <Link
-            className="link-button"
-            href={`/products/${product.id}/edit`}
-          >
-            Edit product
-          </Link>
-          {product.status !== "archived" && (
-            <form action={deleteOrArchiveProduct.bind(null, product.id)}>
-              <button className="danger-button" type="submit">
-                Archive product
-              </button>
-            </form>
+          {access.canEditProducts && (
+            <Link
+              className="link-button"
+              href={`/products/${product.id}/edit`}
+            >
+              Edit product
+            </Link>
+          )}
+          {access.canDeleteProducts && (
+            <ProductStatusAction
+              productId={product.id}
+              productName={product.name}
+              status={product.status}
+            />
           )}
         </div>
       )}

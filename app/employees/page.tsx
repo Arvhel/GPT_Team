@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { getEmployees } from "@/app/actions/employees";
 import { getDepartments } from "@/app/actions/departments";
+import { getJobs } from "@/app/actions/jobs";
 import { getHrAccess } from "@/utils/supabase/hr-access";
 import type { EmployeeStatus } from "@/utils/supabase/database.types";
 
@@ -8,6 +9,7 @@ type EmployeesPageProps = {
   searchParams: Promise<{
     search?: string | string[];
     department?: string | string[];
+    job?: string | string[];
     status?: string | string[];
     error?: string | string[];
     message?: string | string[];
@@ -18,7 +20,19 @@ const statuses = ["active", "archived"] as const satisfies readonly EmployeeStat
 
 const errors: Record<string, string> = {
   forbidden: "You don't have permission to manage employees.",
+  "forbidden-job-history":
+    "You don't have permission to view employee job history.",
+  "forbidden-salary": "Salary information is restricted to HR roles.",
   "not-found": "That employee could not be found.",
+  "archive-failed": "The employee could not be archived. Please try again.",
+  "restore-failed": "The employee could not be restored. Please try again.",
+  "invalid-separation-date":
+    "Enter a valid separation date that is on or after the hire date.",
+};
+
+const messages: Record<string, string> = {
+  archived: "Employee archived successfully.",
+  restored: "Employee restored successfully.",
 };
 
 function firstParam(value?: string | string[]) {
@@ -31,17 +45,23 @@ export default async function EmployeesPage({
   const params = await searchParams;
   const search = firstParam(params.search)?.trim() ?? "";
   const requestedDepartment = firstParam(params.department) ?? "all";
+  const requestedJob = firstParam(params.job) ?? "all";
   const requestedStatus = firstParam(params.status) ?? "all";
   const error = firstParam(params.error);
   const message = firstParam(params.message);
-  const [departments, access] = await Promise.all([
+  const [departments, jobs, access] = await Promise.all([
     getDepartments(),
+    getJobs(),
     getHrAccess(),
   ]);
   const validDepartment =
     requestedDepartment === "all" ||
     departments.some((department) => department.id === requestedDepartment)
       ? requestedDepartment
+      : "all";
+  const validJob =
+    requestedJob === "all" || jobs.some((job) => job.id === requestedJob)
+      ? requestedJob
       : "all";
   const validStatus =
     requestedStatus === "all" ||
@@ -52,7 +72,13 @@ export default async function EmployeesPage({
     search,
     validDepartment,
     validStatus,
+    validJob,
   );
+  const hasActiveFilters =
+    search.length > 0 ||
+    validDepartment !== "all" ||
+    validJob !== "all" ||
+    validStatus !== "all";
 
   return (
     <main className="hrm-page">
@@ -63,6 +89,9 @@ export default async function EmployeesPage({
           <p className="intro">Manage employee profiles and assignments.</p>
         </div>
         <div className="hrm-actions">
+          <Link className="link-button secondary-button" href="/jobs">
+            Jobs
+          </Link>
           <Link className="link-button secondary-button" href="/departments">
             Departments
           </Link>
@@ -79,12 +108,13 @@ export default async function EmployeesPage({
           {errors[error]}
         </p>
       )}
-      {message === "archived" && (
+      {message && messages[message] && (
         <p className="form-message form-notice" role="status">
-          Employee archived.
+          {messages[message]}
         </p>
       )}
       {(requestedDepartment !== validDepartment ||
+        requestedJob !== validJob ||
         requestedStatus !== validStatus) && (
         <p className="form-message form-error" role="alert">
           An unknown filter was ignored.
@@ -98,7 +128,7 @@ export default async function EmployeesPage({
             type="search"
             name="search"
             maxLength={100}
-            placeholder="Search name, email, or position"
+            placeholder="Search name or employee number"
             defaultValue={search}
           />
         </label>
@@ -114,6 +144,17 @@ export default async function EmployeesPage({
           </select>
         </label>
         <label>
+          Job / position
+          <select name="job" defaultValue={validJob}>
+            <option value="all">All jobs</option>
+            {jobs.map((job) => (
+              <option key={job.id} value={job.id}>
+                {job.title}
+              </option>
+            ))}
+          </select>
+        </label>
+        <label>
           Status
           <select name="status" defaultValue={validStatus}>
             <option value="all">All statuses</option>
@@ -124,15 +165,21 @@ export default async function EmployeesPage({
             ))}
           </select>
         </label>
-        <button type="submit">Apply filters</button>
+        <div className="hrm-filter-actions">
+          <button type="submit">Apply filters</button>
+          <Link className="link-button secondary-button" href="/employees">
+            Clear filters
+          </Link>
+        </div>
       </form>
 
       <div className="hrm-table-wrap">
         <table className="hrm-table">
           <thead>
             <tr>
+              <th scope="col">Employee no.</th>
               <th scope="col">Employee</th>
-              <th scope="col">Position</th>
+              <th scope="col">Job / position</th>
               <th scope="col">Department</th>
               <th scope="col">Hire date</th>
               <th scope="col">Status</th>
@@ -144,6 +191,9 @@ export default async function EmployeesPage({
           <tbody>
             {employees.map((employee) => (
               <tr key={employee.id}>
+                <td data-label="Employee no.">
+                  {employee.employee_code ?? "—"}
+                </td>
                 <td data-label="Employee">
                   <Link href={`/employees/${employee.id}`}>
                     {[employee.first_name, employee.last_name]
@@ -179,8 +229,12 @@ export default async function EmployeesPage({
             ))}
             {employees.length === 0 && (
               <tr>
-                <td className="hrm-empty" colSpan={6}>
-                  No employees match these filters.
+                <td className="hrm-empty" colSpan={7}>
+                  {hasActiveFilters
+                    ? "No employees match your search and filters."
+                    : access.canManageEmployees
+                      ? "No employee records have been added yet."
+                      : "No employee records are available to your account."}
                 </td>
               </tr>
             )}

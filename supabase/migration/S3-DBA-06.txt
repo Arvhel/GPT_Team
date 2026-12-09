@@ -1,0 +1,59 @@
+-- =========================================================================
+-- SPRINT 3 — S3-DBA-06: HR DATABASE INDEXES & ANALYZE
+-- Issue: Arvhel/GPT_Team#105
+-- =========================================================================
+
+-- 1. Review existing indexes on HR & user tables first (avoid duplicates)
+SELECT
+    tablename,
+    indexname,
+    indexdef
+FROM pg_indexes
+WHERE schemaname = 'public'
+  AND tablename IN ('departments', 'employees', 'employee_job_history', 'app_user')
+ORDER BY tablename, indexname;
+
+BEGIN;
+
+-- 2. Departments: fast lookups by department name
+CREATE INDEX IF NOT EXISTS idx_departments_name
+    ON public.departments (name);
+
+-- 3. Employees: common filters/lookups by department, status, hire_date, manager, profile
+CREATE INDEX IF NOT EXISTS idx_employees_department_id
+    ON public.employees (department_id);
+
+CREATE INDEX IF NOT EXISTS idx_employees_employment_status
+    ON public.employees (employment_status);
+
+CREATE INDEX IF NOT EXISTS idx_employees_hire_date
+    ON public.employees (hire_date DESC);
+
+CREATE INDEX IF NOT EXISTS idx_employees_manager_id
+    ON public.employees (manager_id)
+    WHERE manager_id IS NOT NULL;
+
+CREATE INDEX IF NOT EXISTS idx_employees_profile_id
+    ON public.employees (profile_id)
+    WHERE profile_id IS NOT NULL;
+
+-- 4. Employee Job History: latest effective_date per employee & department history
+CREATE INDEX IF NOT EXISTS idx_employee_job_history_emp_eff_date
+    ON public.employee_job_history (employee_id, effective_date DESC, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_employee_job_history_department_id
+    ON public.employee_job_history (department_id)
+    WHERE department_id IS NOT NULL;
+
+-- 5. App User: fast lookup by empno
+CREATE INDEX IF NOT EXISTS idx_app_user_empno
+    ON public.app_user (empno)
+    WHERE empno IS NOT NULL;
+
+COMMIT;
+
+-- 6. Refresh planner statistics
+ANALYZE public.departments;
+ANALYZE public.employees;
+ANALYZE public.employee_job_history;
+ANALYZE public.app_user;

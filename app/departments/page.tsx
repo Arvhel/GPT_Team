@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { getDepartments, manageDepartments } from "@/app/actions/departments";
+import {
+  createDepartment,
+  deleteDepartment,
+  getDepartments,
+  updateDepartment,
+} from "@/app/actions/departments";
+import RecordActionConfirmation from "@/app/components/record-action-confirmation";
+import DepartmentRecordForm from "@/app/departments/department-record-form";
 import { getHrAccess } from "@/utils/supabase/hr-access";
 
 type DepartmentsPageProps = {
@@ -7,6 +14,26 @@ type DepartmentsPageProps = {
     error?: string | string[];
     message?: string | string[];
   }>;
+};
+
+const errors: Record<string, string> = {
+  "invalid-input":
+    "Enter a department name and check that all fields are within their limits.",
+  "name-exists": "A department with that name already exists.",
+  "not-found": "That department could not be found.",
+  forbidden: "You don’t have permission to manage departments.",
+  "dependency-blocked":
+    "This department still has employees or job-history records assigned to it. Reassign or remove those records before deleting the department.",
+  "dependency-check-failed":
+    "Employee assignments could not be checked, so the department was not deleted. Please try again.",
+  "delete-failed": "The department could not be deleted. Please try again.",
+  "save-failed": "The department could not be saved. Please try again.",
+};
+
+const messages: Record<string, string> = {
+  created: "Department created successfully.",
+  updated: "Department updated successfully.",
+  deleted: "Department deleted successfully.",
 };
 
 export default async function DepartmentsPage({
@@ -24,9 +51,14 @@ export default async function DepartmentsPage({
 
   return (
     <main className="hrm-page">
-      <Link className="hrm-back-link back-link" href="/employees">
-        ← All employees
-      </Link>
+      <div className="hrm-module-links">
+        <Link className="hrm-back-link back-link" href="/employees">
+          ← All employees
+        </Link>
+        <Link className="hrm-back-link back-link" href="/jobs">
+          Jobs
+        </Link>
+      </div>
       <header className="hrm-header">
         <div>
           <p className="eyebrow">Employee directory</p>
@@ -34,50 +66,34 @@ export default async function DepartmentsPage({
           <p className="intro">Manage the departments in your organization.</p>
         </div>
       </header>
-      {error === "invalid-input" && (
+
+      {error && errors[error] && (
         <p className="form-message form-error" role="alert">
-          Enter a department name and check that all fields are within their limits.
+          {errors[error]}
         </p>
       )}
-      {error === "name-exists" && (
-        <p className="form-message form-error" role="alert">
-          A department with that name already exists.
-        </p>
-      )}
-      {error === "not-found" && (
-        <p className="form-message form-error" role="alert">
-          That department could not be found.
-        </p>
-      )}
-      {error === "forbidden" && (
-        <p className="form-message form-error" role="alert">
-          You don’t have permission to manage departments.
-        </p>
-      )}
-      {message === "saved" && (
+      {message && messages[message] && (
         <p className="form-message form-notice" role="status">
-          Department saved.
+          {messages[message]}
         </p>
       )}
 
       {access.canManageEmployees && (
-        <form className="hrm-form" action={manageDepartments}>
-          <input type="hidden" name="operation" value="create" />
+        <section className="hrm-department-create">
           <h2>Add a department</h2>
-          <div className="hrm-form-grid">
-            <label>
-              Department name
-              <input name="name" required maxLength={120} />
-            </label>
-            <label>
-              Description <span className="hrm-hint">(optional)</span>
-              <input name="description" maxLength={2000} />
-            </label>
-          </div>
-          <button type="submit">Create department</button>
-        </form>
+          <DepartmentRecordForm action={createDepartment} />
+        </section>
       )}
 
+      <div className="hrm-department-list-heading">
+        <div>
+          <h2>Department list</h2>
+          <p>
+            {departments.length}{" "}
+            {departments.length === 1 ? "department" : "departments"}
+          </p>
+        </div>
+      </div>
       <div className="hrm-table-wrap">
         <table className="hrm-table">
           <thead>
@@ -85,7 +101,7 @@ export default async function DepartmentsPage({
               <th scope="col">Department</th>
               <th scope="col">Description</th>
               {access.canManageEmployees && (
-                <th scope="col">
+                <th scope="col" className="hrm-actions-column">
                   <span className="visually-hidden">Actions</span>
                 </th>
               )}
@@ -95,29 +111,11 @@ export default async function DepartmentsPage({
             {departments.map((department) => (
               <tr key={department.id}>
                 {access.canManageEmployees ? (
-                  <td colSpan={3} data-label="Department">
-                    <form className="hrm-department-edit-form" action={manageDepartments}>
-                      <input type="hidden" name="operation" value="update" />
-                      <input type="hidden" name="id" value={department.id} />
-                      <label>
-                        <span className="visually-hidden">Department name</span>
-                        <input
-                          name="name"
-                          required
-                          maxLength={120}
-                          defaultValue={department.name}
-                        />
-                      </label>
-                      <label>
-                        <span className="visually-hidden">Description</span>
-                        <input
-                          name="description"
-                          maxLength={2000}
-                          defaultValue={department.description ?? ""}
-                        />
-                      </label>
-                      <button type="submit">Save</button>
-                    </form>
+                  <td colSpan={2} data-label="Department">
+                    <strong>{department.name}</strong>
+                    <span className="hrm-description">
+                      {department.description ?? "No description"}
+                    </span>
                   </td>
                 ) : (
                   <>
@@ -127,6 +125,26 @@ export default async function DepartmentsPage({
                     </td>
                   </>
                 )}
+                {access.canManageEmployees && (
+                  <td className="hrm-department-actions" data-label="Actions">
+                    <details className="hrm-department-edit">
+                      <summary>Edit</summary>
+                      <DepartmentRecordForm
+                        action={updateDepartment.bind(null, department.id)}
+                        compact
+                        department={department}
+                      />
+                    </details>
+                    <RecordActionConfirmation
+                      action={deleteDepartment.bind(null, department.id)}
+                      triggerClassName="link-button hrm-danger-button"
+                      triggerLabel="Delete"
+                      title={`Delete ${department.name}?`}
+                      description="This department will be permanently removed. Deletion is blocked while employee or job-history records depend on it."
+                      confirmLabel="Delete department"
+                    />
+                  </td>
+                )}
               </tr>
             ))}
             {departments.length === 0 && (
@@ -135,7 +153,12 @@ export default async function DepartmentsPage({
                   className="hrm-empty"
                   colSpan={access.canManageEmployees ? 3 : 2}
                 >
-                  No departments have been created.
+                  <strong>No departments yet.</strong>
+                  <span>
+                    {access.canManageEmployees
+                      ? "Add a department to organize your employee directory."
+                      : "Departments will appear here once they are added."}
+                  </span>
                 </td>
               </tr>
             )}

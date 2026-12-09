@@ -29,6 +29,7 @@ type ProductRecordFormProps = {
   product?: ProductFormRecord;
   categories: { id: string; name: string }[];
   action: ProductFormAction;
+  canDeleteProducts: boolean;
   error?: string;
 };
 
@@ -38,6 +39,11 @@ const errorMessages: Record<string, string> = {
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
   forbidden: "You don't have permission to manage products.",
+  "forbidden-delete": "You don't have permission to archive or restore products.",
+  "archive-action-required":
+    "Use the Archive product action to archive this product.",
+  "restore-action-required":
+    "Use the Restore product action to return this product to the active list.",
 };
 
 function readProductForm(formData: FormData): ProductFormValues {
@@ -66,10 +72,14 @@ export default function ProductRecordForm({
   product,
   categories,
   action,
+  canDeleteProducts,
   error,
 }: ProductRecordFormProps) {
   const [fieldErrors, setFieldErrors] = useState<ProductFormErrors>({});
   const isEditing = product !== undefined;
+  const editableStatuses = canDeleteProducts
+    ? productStatuses
+    : productStatuses.filter((status) => status !== "archived");
 
   function validateChangedField(
     event: ChangeEvent<
@@ -231,19 +241,28 @@ export default function ProductRecordForm({
         </label>
         <label>
           Status
-          <select
-            name="status"
-            defaultValue={product?.status ?? "active"}
-            aria-invalid={Boolean(fieldErrors.status)}
-            aria-describedby={fieldErrors.status ? "status-error" : undefined}
-            onChange={(event) => validateChangedField(event, "status")}
-          >
-            {productStatuses.map((status) => (
-              <option key={status} value={status}>
-                {formatStatus(status)}
-              </option>
-            ))}
-          </select>
+          {product?.status === "archived" && !canDeleteProducts ? (
+            <>
+              <input type="hidden" name="status" value="archived" />
+              <span className="field-hint">
+                Archived; only administrators can restore this product.
+              </span>
+            </>
+          ) : (
+            <select
+              name="status"
+              defaultValue={product?.status ?? "active"}
+              aria-invalid={Boolean(fieldErrors.status)}
+              aria-describedby={fieldErrors.status ? "status-error" : undefined}
+              onChange={(event) => validateChangedField(event, "status")}
+            >
+              {editableStatuses.map((status) => (
+                <option key={status} value={status}>
+                  {formatStatus(status)}
+                </option>
+              ))}
+            </select>
+          )}
           {fieldError("status")}
         </label>
       </div>

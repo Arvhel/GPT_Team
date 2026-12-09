@@ -15,10 +15,6 @@ const paymentStatusLabels = {
   unpaid: "Unpaid",
 } as const;
 
-function formatSaleNumber(transactionNumber: number) {
-  return `SALE-${String(transactionNumber).padStart(6, "0")}`;
-}
-
 export default function CustomerBalanceView({
   balance,
 }: CustomerBalanceViewProps) {
@@ -74,7 +70,7 @@ export default function CustomerBalanceView({
                 <tr key={sale.id}>
                   <td data-label="Transaction">
                     <Link href={`/sales/${sale.id}`}>
-                      {formatSaleNumber(sale.transaction_number)}
+                      {sale.transaction_number}
                     </Link>
                   </td>
                   <td data-label="Date">

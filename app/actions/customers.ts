@@ -5,8 +5,7 @@ import { redirect } from "next/navigation";
 import type { CustomerStatus } from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import {
-  getCustomerAccess,
-  requireCustomerManager,
+  requireCustomerPermission,
 } from "@/utils/supabase/customer-access";
 import {
   customerStatuses,
@@ -68,17 +67,25 @@ function invalidCustomerForm(path: string): never {
 }
 
 export async function createCustomer(formData: FormData) {
-  const { supabase } = await requireCustomerManager();
-  const customer = parseCustomerForm(formData);
+  const { supabase, canDeleteCustomers } =
+    await requireCustomerPermission("add");
   const path = "/customers/new";
 
+  if (!canDeleteCustomers && formData.has("status")) {
+    redirect(`${path}?error=forbidden-delete`);
+  }
+
+  const customer = parseCustomerForm(formData);
   if (!customer) {
     invalidCustomerForm(path);
   }
 
   const { data, error } = await supabase
     .from("customers")
-    .insert(customer)
+    .insert({
+      ...customer,
+      status: canDeleteCustomers ? customer.status : "active",
+    })
     .select("id")
     .single();
 
@@ -97,22 +104,35 @@ export async function createCustomer(formData: FormData) {
 }
 
 export async function updateCustomer(id: string, formData: FormData) {
-  const { supabase } = await requireCustomerManager();
+  const { supabase, canDeleteCustomers } =
+    await requireCustomerPermission("edit");
 
   if (!uuidPattern.test(id)) {
     redirect("/customers?error=not-found");
   }
 
   const path = `/customers/${encodeURIComponent(id)}/edit`;
+  if (!canDeleteCustomers && formData.has("status")) {
+    redirect(`${path}?error=forbidden-delete`);
+  }
+
   const customer = parseCustomerForm(formData);
 
   if (!customer) {
     invalidCustomerForm(path);
   }
 
+  const updateValues = canDeleteCustomers
+    ? customer
+    : {
+        name: customer.name,
+        email: customer.email,
+        phone: customer.phone,
+        address: customer.address,
+      };
   const { data, error } = await supabase
     .from("customers")
-    .update(customer)
+    .update(updateValues)
     .eq("id", id)
     .select("id")
     .maybeSingle();
@@ -141,7 +161,7 @@ async function setCustomerStatus(
   expectedStatus: CustomerStatus,
   operation: "archive" | "restore",
 ) {
-  const { supabase } = await requireCustomerManager();
+  const { supabase } = await requireCustomerPermission("delete");
 
   if (!uuidPattern.test(id)) {
     redirect("/customers?error=not-found");
@@ -181,8 +201,8 @@ export async function restoreCustomer(id: string) {
 export async function getCustomers(
   searchQuery?: string,
   status?: string,
-): Promise<Customer[]> {
-  const { supabase } = await getCustomerAccess();
+): Promise<{ customers: Customer[]; setupPending: boolean }> {
+  const { supabase } = await requireCustomerPermission("view");
   const query = supabase
     .from("customers")
     .select(customerFields)
@@ -212,6 +232,13 @@ export async function getCustomers(
   const { data, error } = await query;
 
   if (error) {
+    if (process.env.NODE_ENV === "development" && error.code === "PGRST205") {
+      console.warn(
+        "[customers.list] Customer table is not configured in development. Showing the empty workspace.",
+      );
+      return { customers: [], setupPending: true };
+    }
+
     throwSupabaseError(
       "customers.list",
       error,
@@ -219,11 +246,11 @@ export async function getCustomers(
     );
   }
 
-  return data;
+  return { customers: data, setupPending: false };
 }
 
 export async function getCustomerById(id: string): Promise<Customer | null> {
-  const { supabase } = await getCustomerAccess();
+  const { supabase } = await requireCustomerPermission("view");
 
   if (!uuidPattern.test(id)) {
     return null;

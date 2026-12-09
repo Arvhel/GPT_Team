@@ -132,20 +132,24 @@ export default async function CustomerDetailsPage({
 
       {balance && <CustomerBalanceView balance={balance} />}
 
-      {access.canManageCustomers && (
+      {(access.canEditCustomers || access.canDeleteCustomers) && (
         <div className="hrm-actions">
-          <Link
-            className="link-button"
-            href={`/customers/${customer.id}/edit`}
-          >
-            Edit customer
-          </Link>
-          <CustomerStatusAction
-            customerId={customer.id}
-            customerName={customer.name}
-            status={customer.status}
-            variant="button"
-          />
+          {access.canEditCustomers && (
+            <Link
+              className="link-button"
+              href={`/customers/${customer.id}/edit`}
+            >
+              Edit customer
+            </Link>
+          )}
+          {access.canDeleteCustomers && (
+            <CustomerStatusAction
+              customerId={customer.id}
+              customerName={customer.name}
+              status={customer.status}
+              variant="button"
+            />
+          )}
         </div>
       )}
     </main>

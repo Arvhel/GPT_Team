@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
+import WorkspaceSidebar from "@/app/components/workspace-sidebar";
 import "./people.css";
 import "../dashboard/dashboard-theme.css";
 
@@ -230,29 +231,9 @@ export default function PeoplePage() {
 
   return (
     <main className="people-app">
-      <aside className="people-sidebar">
-        <a className="people-brand" href="/" aria-label="Hope home"><span className="people-brand-mark"><Icon name="leaf" /></span><span>hope<span>, inc.</span></span></a>
-        <div className="people-workspace"><span className="people-workspace-avatar">H</span><span><b>Hope Studio</b><small>Workspace</small></span><Icon name="down" /></div>
-        <span className="people-sidebar-label">YOUR WORKSPACE</span>
-        <nav className="people-nav" aria-label="Workspace navigation">
-          <a href="/dashboard"><Icon name="grid" />Overview</a>
-          <a href="/products"><Icon name="box" />Products</a>
-          <a className="active" href="/people" aria-current="page"><Icon name="people" />People<span className="people-nav-count">{employees.length}</span></a>
-          <a href="/sales"><Icon name="chart" />Sales</a>
-          <a href="/customers"><Icon name="spark" />Customer management</a>
-        </nav>
-        <div className="people-sidebar-bottom">
-          <div className="people-sidebar-note"><span>✳</span><b>People make it happen.</b><p>A healthier team starts with a little more clarity.</p></div>
-          <a href="/" className="people-sidebar-back">← <span>Back to Hope home</span></a>
-          <div className="people-sidebar-profile"><Initials name="Alex Morgan" color="blue" /><span><b>Alex Morgan</b><small>Workspace owner</small></span><span className="people-profile-dots">···</span></div>
-        </div>
-      </aside>
+      <WorkspaceSidebar active="people" peopleCount={employees.length} />
 
       <section className="people-main">
-        <header className="people-topbar">
-          <div className="people-breadcrumb"><span>Workspace</span><i>/</i><b>People & culture</b></div>
-          <div className="people-topbar-right"><span className="people-topbar-date">TUESDAY, NOVEMBER 5</span><Initials name="Alex Morgan" color="blue" size="small" /></div>
-        </header>
         <div className="people-content">
           <div className="people-welcome">
             <div><span className="people-eyebrow">A THOUGHTFUL VIEW OF YOUR TEAM</span><h1>People & culture<span>.</span></h1><p>Take care of the people who make the good work happen.</p></div>

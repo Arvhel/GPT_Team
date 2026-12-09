@@ -20,6 +20,33 @@
   margin-bottom: 0;
 }
 
+.hrm-module-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+
+.hrm-page > .form-message {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.hrm-page > .form-error {
+  border-color: #e7c9c4;
+  background: #fbefed;
+  color: #842d25;
+}
+
+.hrm-page > .form-notice {
+  border-color: #c9dbc6;
+  background: #edf5e9;
+  color: #385638;
+}
+
 .hrm-filters,
 .hrm-form {
   display: grid;
@@ -32,8 +59,15 @@
 }
 
 .hrm-filters {
-  grid-template-columns: minmax(12rem, 1fr) minmax(10rem, 0.7fr) minmax(8rem, 0.5fr) auto;
+  grid-template-columns: minmax(13rem, 1.5fr) repeat(3, minmax(9rem, 1fr)) auto;
   align-items: end;
+}
+
+.hrm-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .hrm-filters label,
@@ -62,6 +96,26 @@
 
 .hrm-form textarea {
   resize: vertical;
+}
+
+.hrm-field-error {
+  color: #842d25;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.employee-record-form > .form-message {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e7c9c4;
+  border-radius: 0.5rem;
+  background: #fbefed;
+  color: #842d25;
+  font-size: 0.9rem;
+}
+
+.hrm-form [aria-invalid="true"] {
+  border-color: #a63d32;
 }
 
 .hrm-filters input:focus,
@@ -164,10 +218,171 @@
   color: #59615b;
 }
 
+.hrm-status-separated {
+  background: #fff0ed;
+  color: #8d2f21;
+}
+
+.hrm-status-on-leave,
+.hrm-status-suspended {
+  background: #fff4d6;
+  color: #76550a;
+}
+
+.hrm-status-restricted {
+  background: #f0f0f0;
+  color: #59615b;
+}
+
+.hrm-restricted-message {
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #f7faf8;
+  color: #536359;
+}
+
+.employee-profile-statuses {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.employee-profile-statuses .hrm-status {
+  text-transform: none;
+}
+
 .hrm-empty {
   padding: 2rem !important;
   color: #68766d;
   text-align: center;
+}
+
+.hrm-empty strong,
+.hrm-empty span {
+  display: block;
+}
+
+.hrm-empty strong {
+  margin-bottom: 0.35rem;
+  color: #34443a;
+}
+
+.hrm-department-create h2 {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-department-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 2rem 0 0.75rem;
+}
+
+.hrm-job-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 2rem 0 0.75rem;
+}
+
+.hrm-job-list-heading h2,
+.hrm-job-list-heading p {
+  margin: 0;
+}
+
+.hrm-job-list-heading p {
+  margin-top: 0.25rem;
+  color: #68766d;
+  font-size: 0.9rem;
+}
+
+.hrm-department-list-heading h2,
+.hrm-department-list-heading p {
+  margin: 0;
+}
+
+.hrm-department-list-heading p {
+  margin-top: 0.25rem;
+  color: #68766d;
+  font-size: 0.9rem;
+}
+
+.hrm-department-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hrm-job-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hrm-actions-column {
+  width: 10rem;
+}
+
+.hrm-department-edit > summary {
+  width: fit-content;
+  color: #245c3a;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.hrm-job-create h2 {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-job-edit > summary {
+  width: fit-content;
+  color: #245c3a;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.hrm-job-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hrm-job-edit[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-job-edit-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: min(36rem, 70vw);
+  margin: 0 0 1rem;
+  padding: 1rem;
+}
+
+.hrm-job-edit-form .hrm-form-grid {
+  grid-column: 1 / -1;
+}
+
+.hrm-department-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hrm-department-edit[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-department-edit-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: min(36rem, 70vw);
+  margin: 0 0 1rem;
+  padding: 1rem;
+}
+
+.hrm-department-edit-form .hrm-form-grid {
+  grid-column: 1 / -1;
 }
 
 .hrm-hint {
@@ -181,6 +396,45 @@
 
 .hrm-danger-button:hover {
   background: #842d25;
+}
+
+.employee-lifecycle-form {
+  margin: 0;
+}
+
+.employee-lifecycle-dialog .employee-separation-label {
+  display: grid;
+  gap: 0.45rem;
+  margin-top: 1rem;
+  color: #34443a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.employee-lifecycle-dialog input {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #bdcbc1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #17231d;
+  font: inherit;
+}
+
+.employee-lifecycle-dialog input:focus {
+  border-color: #31734b;
+  outline: 3px solid rgb(49 115 75 / 15%);
+}
+
+.employee-lifecycle-dialog input[aria-invalid="true"] {
+  border-color: #a63d32;
+}
+
+.employee-lifecycle-error {
+  margin: 0.5rem 0 0;
+  color: #842d25;
+  font-size: 0.85rem;
 }
 
 .hrm-details {
@@ -383,31 +637,7 @@
 }
 
 .hrm-department-edit-form {
-  display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 1.5fr) auto;
   align-items: end;
-  gap: 0.75rem;
-}
-
-.hrm-department-edit-form label {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.hrm-department-edit-form input {
-  width: 100%;
-  min-height: 2.8rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid #bdcbc1;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #17231d;
-  font: inherit;
-}
-
-.hrm-department-edit-form input:focus {
-  border-color: #31734b;
-  outline: 3px solid rgb(49 115 75 / 15%);
 }
 
 .visually-hidden {
@@ -418,6 +648,161 @@
   clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   clip-path: inset(50%);
+}
+
+.employee-job-history {
+  display: grid;
+  gap: 1rem;
+  margin-top: 2rem;
+}
+
+.employee-job-history-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.employee-job-history-heading h2,
+.employee-job-history-heading p {
+  margin: 0;
+}
+
+.employee-job-history-heading p {
+  color: #68766d;
+  font-size: 0.9rem;
+}
+
+.employee-job-history-add > summary,
+.employee-job-history-edit > summary {
+  width: fit-content;
+  color: #245c3a;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.employee-job-history-add > summary::-webkit-details-marker,
+.employee-job-history-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.employee-job-history-add[open] > summary,
+.employee-job-history-edit[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.employee-job-history-form {
+  display: grid;
+  gap: 1rem;
+  max-width: 58rem;
+  margin: 0.75rem 0 1rem;
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.employee-job-history-fields label {
+  display: grid;
+  gap: 0.45rem;
+  color: #34443a;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.employee-job-history-fields input,
+.employee-job-history-fields select {
+  width: 100%;
+  min-height: 2.8rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px solid #bdcbc1;
+  border-radius: 0.5rem;
+  background: #fff;
+  color: #17231d;
+  font: inherit;
+}
+
+.employee-job-history-fields input:focus,
+.employee-job-history-fields select:focus {
+  border-color: #31734b;
+  outline: 3px solid rgb(49 115 75 / 15%);
+}
+
+.employee-job-history-empty {
+  padding: 1.5rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #fff;
+  color: #68766d;
+  text-align: center;
+}
+
+.employee-job-history-empty h3,
+.employee-job-history-empty p {
+  margin: 0;
+}
+
+.employee-job-history-empty h3 {
+  margin-bottom: 0.35rem;
+  color: #34443a;
+}
+
+.employee-job-history-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.employee-job-history-record {
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.employee-job-history-record-heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.employee-job-history-record-heading time {
+  color: #68766d;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+
+.employee-job-history-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 1rem 0 0;
+}
+
+.employee-job-history-details dt {
+  color: #68766d;
+  font-size: 0.85rem;
+}
+
+.employee-job-history-details dd {
+  margin: 0.25rem 0 0;
+  font-weight: 600;
+}
+
+.employee-job-history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 1rem;
+  margin-top: 1rem;
+}
+
+.employee-job-history-actions form {
+  margin: 0;
 }
 
 @media (max-width: 700px) {
@@ -434,6 +819,16 @@
   .hrm-form-grid,
   .hrm-details,
   .sale-history {
+    grid-template-columns: 1fr;
+  }
+
+  .employee-job-history-heading,
+  .employee-job-history-record-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .employee-job-history-details {
     grid-template-columns: 1fr;
   }
 
@@ -476,6 +871,14 @@
     gap: 0.75rem;
     padding: 0.55rem 1rem;
     border: 0;
+  }
+
+  .hrm-department-edit-form {
+    min-width: 0;
+  }
+
+  .hrm-job-edit-form {
+    min-width: 0;
   }
 
   .hrm-table td::before {
