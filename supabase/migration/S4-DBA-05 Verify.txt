@@ -1,0 +1,103 @@
+-- =========================================================================
+-- SPRINT 4 — S4-DBA-05: VERIFY & ENFORCE SALES DELETE RULES
+-- Issue: Arvhel/GPT_Team#134
+-- =========================================================================
+
+-- 1. Inspect foreign keys & ON DELETE rules involving sales tables
+SELECT
+    tc.table_name AS child_table,
+    kcu.column_name AS child_column,
+    ccu.table_name AS parent_table,
+    ccu.column_name AS parent_column,
+    tc.constraint_name,
+    rc.delete_rule
+FROM information_schema.table_constraints tc
+JOIN information_schema.key_column_usage kcu
+    ON tc.constraint_name = kcu.constraint_name
+   AND tc.table_schema = kcu.table_schema
+JOIN information_schema.constraint_column_usage ccu
+    ON ccu.constraint_name = tc.constraint_name
+   AND ccu.table_schema = tc.table_schema
+JOIN information_schema.referential_constraints rc
+    ON tc.constraint_name = rc.constraint_name
+   AND rc.constraint_schema = tc.table_schema
+WHERE tc.constraint_type = 'FOREIGN KEY'
+  AND tc.table_schema = 'public'
+  AND ccu.table_name IN ('sales', 'sale_items', 'sales_orders', 'sales_order_items', 'sales_transactions')
+ORDER BY ccu.table_name, tc.table_name, kcu.column_name;
+
+BEGIN;
+
+-- 2. Enforce ON DELETE RESTRICT on sales_order_items.order_id -> sales_orders.id
+ALTER TABLE public.sales_order_items
+    DROP CONSTRAINT IF EXISTS fk_sales_order_items_order_id;
+
+ALTER TABLE public.sales_order_items
+    ADD CONSTRAINT fk_sales_order_items_order_id
+    FOREIGN KEY (order_id)
+    REFERENCES public.sales_orders(id)
+    ON DELETE RESTRICT;
+
+-- 3. Enforce ON DELETE RESTRICT on sales_transactions.order_id -> sales_orders.id
+ALTER TABLE public.sales_transactions
+    DROP CONSTRAINT IF EXISTS fk_sales_transactions_order_id;
+
+ALTER TABLE public.sales_transactions
+    ADD CONSTRAINT fk_sales_transactions_order_id
+    FOREIGN KEY (order_id)
+    REFERENCES public.sales_orders(id)
+    ON DELETE RESTRICT;
+
+-- 4. Enforce ON DELETE RESTRICT on sale_items.sale_id -> sales.id (if table exists)
+DO $$
+BEGIN
+    IF to_regclass('public.sale_items') IS NOT NULL
+       AND to_regclass('public.sales') IS NOT NULL THEN
+        ALTER TABLE public.sale_items
+            DROP CONSTRAINT IF EXISTS fk_sale_items_sale_id;
+
+        ALTER TABLE public.sale_items
+            ADD CONSTRAINT fk_sale_items_sale_id
+            FOREIGN KEY (sale_id)
+            REFERENCES public.sales(id)
+            ON DELETE RESTRICT;
+    END IF;
+END $$;
+
+-- 5. Guardrail trigger: block permanent DELETE on a sales_orders row that
+--    has existing sales_order_items or sales_transactions
+CREATE OR REPLACE FUNCTION public.prevent_sales_order_hard_delete()
+RETURNS trigger
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_item_cnt bigint;
+    v_tx_cnt   bigint;
+BEGIN
+    SELECT count(*) INTO v_item_cnt
+    FROM public.sales_order_items
+    WHERE order_id = OLD.id;
+
+    SELECT count(*) INTO v_tx_cnt
+    FROM public.sales_transactions
+    WHERE order_id = OLD.id;
+
+    IF v_item_cnt > 0 OR v_tx_cnt > 0 THEN
+        RAISE EXCEPTION 'Cannot permanently delete sales_order % because % item(s) and % payment/transaction(s) reference it. Use soft delete (deleted_at) instead.',
+            OLD.id, v_item_cnt, v_tx_cnt
+            USING ERRCODE = '23503';
+    END IF;
+
+    RETURN OLD;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_prevent_sales_order_hard_delete
+    ON public.sales_orders;
+
+CREATE TRIGGER trg_prevent_sales_order_hard_delete
+    BEFORE DELETE ON public.sales_orders
+    FOR EACH ROW
+    EXECUTE FUNCTION public.prevent_sales_order_hard_delete();
+
+COMMIT;

@@ -1,0 +1,58 @@
+BEGIN;
+
+-- 1. Soft-delete the first sales_orders record (if one exists)
+UPDATE public.sales_orders
+SET deleted_at = now(),
+    updated_at = now()
+WHERE id = (
+    SELECT id
+    FROM public.sales_orders
+    ORDER BY created_at DESC NULLS LAST, id
+    LIMIT 1
+);
+
+-- 2. Verify soft-deleted order retains related line items & payments
+SELECT
+    so.id AS order_id,
+    so.order_number,
+    so.deleted_at AS order_deleted_at,
+    count(DISTINCT soi.id) AS item_count,
+    count(DISTINCT st.id) AS payment_count
+FROM public.sales_orders so
+LEFT JOIN public.sales_order_items soi
+    ON soi.order_id = so.id
+LEFT JOIN public.sales_transactions st
+    ON st.order_id = so.id
+WHERE so.id = (
+    SELECT id
+    FROM public.sales_orders
+    ORDER BY created_at DESC NULLS LAST, id
+    LIMIT 1
+)
+GROUP BY so.id, so.order_number, so.deleted_at;
+
+-- 3. Restore order (clears deleted_at while keeping relationships intact)
+UPDATE public.sales_orders
+SET deleted_at = NULL,
+    updated_at = now()
+WHERE id = (
+    SELECT id
+    FROM public.sales_orders
+    ORDER BY created_at DESC NULLS LAST, id
+    LIMIT 1
+);
+
+-- 4. Confirm restored state
+SELECT
+    id,
+    order_number,
+    deleted_at
+FROM public.sales_orders
+WHERE id = (
+    SELECT id
+    FROM public.sales_orders
+    ORDER BY created_at DESC NULLS LAST, id
+    LIMIT 1
+);
+
+ROLLBACK;
