@@ -27,7 +27,19 @@ export type SaleLineItem = SaleItemRow & {
 
 export type SaleDetails = SaleRecord & {
   items: SaleLineItem[];
+  availableProducts: SaleLineItemProductOption[];
 };
+
+export type SaleLineItemProductOption = Pick<
+  ProductRow,
+  "id" | "name" | "sku"
+> & {
+  unit_price: number;
+};
+
+export type SaleLineItemMutationResult =
+  | { success: true; message: string }
+  | { success: false; message: string };
 
 export type SaleCustomerOption = Pick<
   CustomerRow,
@@ -92,6 +104,145 @@ async function getSalespeople(
   }
 
   return data;
+}
+
+async function getSaleLineItemProducts(
+  supabase: SalesSupabase,
+  saleCreatedAt: string,
+): Promise<SaleLineItemProductOption[]> {
+  const { data: products, error } = await supabase
+    .from("products")
+    .select("id, name, sku")
+    .eq("status", "active")
+    .order("name");
+
+  if (error) {
+    throwSupabaseError(
+      "sales.line-item-products",
+      error,
+      "Available products could not be loaded. Please try again.",
+    );
+  }
+
+  if (products.length === 0) {
+    return [];
+  }
+
+  const { data: prices, error: pricesError } = await supabase.rpc(
+    "get_product_prices_as_of",
+    {
+      p_product_ids: products.map((product) => product.id),
+      p_as_of_date: saleCreatedAt,
+    },
+  );
+
+  if (pricesError) {
+    throwSupabaseError(
+      "sales.line-item-prices",
+      pricesError,
+      "Product prices for this sale could not be loaded. Please try again.",
+    );
+  }
+
+  const pricesByProductId = new Map(
+    prices.map((price) => [price.product_id, price.unit_price]),
+  );
+
+  return products.map((product) => {
+    const unitPrice = pricesByProductId.get(product.id);
+    if (unitPrice === undefined) {
+      throw new Error("A product price for this sale could not be loaded.");
+    }
+
+    return { ...product, unit_price: unitPrice };
+  });
+}
+
+function parseSaleLineItemForm(formData: FormData) {
+  const productId = formData.get("productId");
+  const rawQuantity = formData.get("quantity");
+  if (
+    typeof productId !== "string" ||
+    !uuidPattern.test(productId) ||
+    typeof rawQuantity !== "string" ||
+    !/^[1-9]\d*$/.test(rawQuantity)
+  ) {
+    return null;
+  }
+
+  const quantity = Number(rawQuantity);
+  if (!Number.isSafeInteger(quantity) || quantity > 2_147_483_647) {
+    return null;
+  }
+
+  return { productId, quantity };
+}
+
+function saleLineItemMutationError(
+  error: { code: string; message: string },
+  operation: "add" | "update" | "delete",
+): SaleLineItemMutationResult {
+  const message = error.message.toLowerCase();
+  if (error.code === "42501") {
+    return {
+      success: false,
+      message: "You do not have permission to change sale line items.",
+    };
+  }
+  if (message.includes("only pending sales")) {
+    return {
+      success: false,
+      message: "Line items can only be changed while the sale is pending.",
+    };
+  }
+  if (message.includes("insufficient stock")) {
+    return {
+      success: false,
+      message: "There is not enough stock for the requested quantity.",
+    };
+  }
+  if (message.includes("stock information")) {
+    return {
+      success: false,
+      message: "Stock information is unavailable for a selected product.",
+    };
+  }
+  if (message.includes("transaction date is unavailable")) {
+    return {
+      success: false,
+      message: "A price for this product is unavailable on the transaction date.",
+    };
+  }
+  if (message.includes("stock amount") || message.includes("stock quantity")) {
+    return {
+      success: false,
+      message: "The stock balance cannot be updated because it exceeds the supported amount.",
+    };
+  }
+  if (message.includes("no more than 100 line items")) {
+    return {
+      success: false,
+      message: "A sale cannot contain more than 100 line items.",
+    };
+  }
+  if (error.code === "22003" || message.includes("sale total exceeds")) {
+    return {
+      success: false,
+      message: "The updated sale total exceeds the supported amount.",
+    };
+  }
+  if (error.code === "22023") {
+    return {
+      success: false,
+      message: "Select an active product and enter a positive whole-number quantity.",
+    };
+  }
+
+  console.error(`[sales.line-item.${operation}] Supabase request failed.`, error);
+  return {
+    success: false,
+    message: `The line item could not be ${operation === "add" ? "added" : operation === "update" ? "updated" : "deleted"}. Please try again.`,
+  };
 }
 
 export async function createSaleTransaction(
@@ -173,6 +324,9 @@ export async function updateSaleStatus(
       throw new Error(
         "This cancelled sale cannot be reopened because there is not enough stock.",
       );
+    }
+    if (error.message.includes("at least one line item")) {
+      throw new Error("Add at least one line item before completing this sale.");
     }
     throw new Error("The sale status could not be updated. Please try again.");
   }
@@ -417,13 +571,125 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
 
     return { ...item, product };
   });
+  const availableProducts =
+    sale.status === "pending"
+      ? await getSaleLineItemProducts(supabase, sale.created_at)
+      : [];
 
   return {
     ...sale,
     customer: customerResult.data,
     salesperson: salespeople[0] ?? null,
     items: lineItems,
+    availableProducts,
   };
+}
+
+export async function addSaleLineItem(
+  saleId: string,
+  formData: FormData,
+): Promise<SaleLineItemMutationResult> {
+  const { supabase } = await requireSalesManager();
+  const lineItem = parseSaleLineItemForm(formData);
+  if (!uuidPattern.test(saleId) || !lineItem) {
+    return {
+      success: false,
+      message: "Choose a product and enter a positive whole-number quantity.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("save_sale_line_item", {
+    p_sale_id: saleId,
+    p_sale_item_id: null,
+    p_product_id: lineItem.productId,
+    p_quantity: lineItem.quantity,
+  });
+
+  if (error) {
+    return saleLineItemMutationError(error, "add");
+  }
+  if (!data) {
+    return {
+      success: false,
+      message: "The sale could not be found. Refresh and try again.",
+    };
+  }
+
+  revalidatePath("/sales");
+  revalidatePath(`/sales/${saleId}`);
+  return { success: true, message: "Line item added successfully." };
+}
+
+export async function updateSaleLineItem(
+  saleId: string,
+  saleItemId: string,
+  formData: FormData,
+): Promise<SaleLineItemMutationResult> {
+  const { supabase } = await requireSalesManager();
+  const lineItem = parseSaleLineItemForm(formData);
+  if (
+    !uuidPattern.test(saleId) ||
+    !uuidPattern.test(saleItemId) ||
+    !lineItem
+  ) {
+    return {
+      success: false,
+      message: "Choose a product and enter a positive whole-number quantity.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("save_sale_line_item", {
+    p_sale_id: saleId,
+    p_sale_item_id: saleItemId,
+    p_product_id: lineItem.productId,
+    p_quantity: lineItem.quantity,
+  });
+
+  if (error) {
+    return saleLineItemMutationError(error, "update");
+  }
+  if (!data) {
+    return {
+      success: false,
+      message: "The sale or line item could not be found. Refresh and try again.",
+    };
+  }
+
+  revalidatePath("/sales");
+  revalidatePath(`/sales/${saleId}`);
+  return { success: true, message: "Line item updated successfully." };
+}
+
+export async function deleteSaleLineItem(
+  saleId: string,
+  saleItemId: string,
+): Promise<SaleLineItemMutationResult> {
+  const { supabase } = await requireSalesManager();
+  if (!uuidPattern.test(saleId) || !uuidPattern.test(saleItemId)) {
+    return {
+      success: false,
+      message: "The sale or line item is invalid. Refresh and try again.",
+    };
+  }
+
+  const { data, error } = await supabase.rpc("delete_sale_line_item", {
+    p_sale_id: saleId,
+    p_sale_item_id: saleItemId,
+  });
+
+  if (error) {
+    return saleLineItemMutationError(error, "delete");
+  }
+  if (!data) {
+    return {
+      success: false,
+      message: "The sale or line item could not be found. Refresh and try again.",
+    };
+  }
+
+  revalidatePath("/sales");
+  revalidatePath(`/sales/${saleId}`);
+  return { success: true, message: "Line item deleted successfully." };
 }
 
 export async function getSaleCreationOptions(): Promise<{
