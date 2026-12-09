@@ -3,8 +3,11 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import {
+  getSeparationDateError,
   isEmployeeRecordStatus,
   parseEmployeeForm,
+  readEmployeeFormValues,
+  validateEmployeeForm,
 } from "@/app/employees/employee-form-validation";
 import type {
   EmployeeStatus,
@@ -17,7 +20,7 @@ import { getHrAccess, requireHrManager } from "@/utils/supabase/hr-access";
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const employeeFields =
-  "id, employee_code, first_name, last_name, email, phone, position, department_id, job_id, hire_date, employment_type, employment_status, status, created_at, updated_at";
+  "id, employee_code, first_name, last_name, email, phone, position, department_id, job_id, hire_date, separation_date, employment_type, employment_status, status, created_at, updated_at";
 
 export type Employee = {
   id: string;
@@ -31,6 +34,7 @@ export type Employee = {
   job_id: string | null;
   department_name: string | null;
   hire_date: string;
+  separation_date: string | null;
   employment_type: EmploymentType;
   employment_status: EmploymentStatus;
   status: EmployeeStatus;
@@ -40,6 +44,20 @@ export type Employee = {
 
 function invalidEmployeeForm(path: string): never {
   redirect(`${path}?error=invalid-input`);
+}
+
+function parseEmployeeFormForAction(formData: FormData, path: string) {
+  const formErrors = validateEmployeeForm(readEmployeeFormValues(formData));
+  if (formErrors.separation_date) {
+    redirect(`${path}?error=invalid-separation-date`);
+  }
+
+  const employee = parseEmployeeForm(formData);
+  if (!employee) {
+    invalidEmployeeForm(path);
+  }
+
+  return employee;
 }
 
 function duplicateEmployeeFormError(error: {
@@ -128,6 +146,7 @@ async function addDepartmentNames(
     department_id: string | null;
     job_id: string | null;
     hire_date: string;
+    separation_date: string | null;
     employment_type: EmploymentType;
     employment_status: EmploymentStatus;
     status: EmployeeStatus;
@@ -214,12 +233,8 @@ async function addJobTitles(
 
 export async function createEmployee(formData: FormData) {
   const { supabase } = await requireHrManager();
-  const employee = parseEmployeeForm(formData);
   const path = "/employees/new";
-
-  if (!employee) {
-    invalidEmployeeForm(path);
-  }
+  const employee = parseEmployeeFormForAction(formData, path);
 
   const [, job] = await Promise.all([
     validateDepartment(supabase, employee.department_id, path),
@@ -230,6 +245,7 @@ export async function createEmployee(formData: FormData) {
     .from("employees")
     .insert({
       ...employee,
+      status: "active",
       position: job.title,
       job_title: job.title,
     })
@@ -262,11 +278,7 @@ export async function updateEmployee(id: string, formData: FormData) {
   }
 
   const path = `/employees/${encodeURIComponent(id)}/edit`;
-  const employee = parseEmployeeForm(formData);
-
-  if (!employee) {
-    invalidEmployeeForm(path);
-  }
+  const employee = parseEmployeeFormForAction(formData, path);
 
   const [, job] = await Promise.all([
     validateDepartment(supabase, employee.department_id, path),
@@ -306,7 +318,67 @@ export async function updateEmployee(id: string, formData: FormData) {
   redirect(`/employees/${id}?message=updated`);
 }
 
-export async function archiveEmployee(id: string) {
+export async function archiveEmployee(id: string, formData: FormData) {
+  const { supabase } = await requireHrManager();
+
+  if (!uuidPattern.test(id)) {
+    redirect("/employees?error=not-found");
+  }
+
+  const employeePath = `/employees/${id}`;
+  const { data: employee, error: employeeError } = await supabase
+    .from("employees")
+    .select("hire_date, status")
+    .eq("id", id)
+    .maybeSingle();
+
+  if (employeeError) {
+    console.error("[employees.archive] Could not load employee.", employeeError);
+    redirect("/employees?error=archive-failed");
+  }
+
+  if (!employee || employee.status !== "active") {
+    redirect("/employees?error=not-found");
+  }
+
+  const separationDateValue = formData.get("separation_date");
+  const separationDate =
+    typeof separationDateValue === "string" ? separationDateValue.trim() : "";
+  if (getSeparationDateError(separationDate, employee.hire_date, true)) {
+    redirect(`${employeePath}?error=invalid-separation-date`);
+  }
+
+  const { data, error } = await supabase
+    .from("employees")
+    .update({
+      status: "archived",
+      employment_status: "terminated",
+      separation_date: separationDate,
+    })
+    .eq("id", id)
+    .eq("status", "active")
+    .select("id")
+    .maybeSingle();
+
+  if (error) {
+    if (error.code === "23514") {
+      redirect(`${employeePath}?error=invalid-separation-date`);
+    }
+
+    console.error("[employees.archive] Supabase request failed.", error);
+    redirect("/employees?error=archive-failed");
+  }
+
+  if (!data) {
+    redirect("/employees?error=not-found");
+  }
+
+  revalidatePath("/employees");
+  revalidatePath(employeePath);
+  redirect("/employees?status=archived&message=archived");
+}
+
+export async function restoreEmployee(id: string) {
   const { supabase } = await requireHrManager();
 
   if (!uuidPattern.test(id)) {
@@ -315,17 +387,19 @@ export async function archiveEmployee(id: string) {
 
   const { data, error } = await supabase
     .from("employees")
-    .update({ status: "archived" })
+    .update({
+      status: "active",
+      employment_status: "active",
+      separation_date: null,
+    })
     .eq("id", id)
+    .eq("status", "archived")
     .select("id")
     .maybeSingle();
 
   if (error) {
-    throwSupabaseError(
-      "employees.archive",
-      error,
-      "The employee could not be archived. Please try again.",
-    );
+    console.error("[employees.restore] Supabase request failed.", error);
+    redirect("/employees?error=restore-failed");
   }
 
   if (!data) {
@@ -334,7 +408,7 @@ export async function archiveEmployee(id: string) {
 
   revalidatePath("/employees");
   revalidatePath(`/employees/${id}`);
-  redirect("/employees?message=archived");
+  redirect("/employees?status=active&message=restored");
 }
 
 export async function getEmployees(

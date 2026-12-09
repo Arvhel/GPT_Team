@@ -1,11 +1,15 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { archiveEmployee, getEmployeeById } from "@/app/actions/employees";
+import { getEmployeeById } from "@/app/actions/employees";
+import EmployeeLifecycleActions from "@/app/employees/employee-lifecycle-actions";
 import { getHrAccess } from "@/utils/supabase/hr-access";
 
 type EmployeeDetailsPageProps = {
   params: Promise<{ id: string }>;
-  searchParams: Promise<{ message?: string | string[] }>;
+  searchParams: Promise<{
+    message?: string | string[];
+    error?: string | string[];
+  }>;
 };
 
 function formatLabel(value: string) {
@@ -23,6 +27,7 @@ export default async function EmployeeDetailsPage({
   const message = Array.isArray(query.message)
     ? query.message[0]
     : query.message;
+  const error = Array.isArray(query.error) ? query.error[0] : query.error;
   const [employee, access] = await Promise.all([
     getEmployeeById(id),
     getHrAccess(),
@@ -58,6 +63,11 @@ export default async function EmployeeDetailsPage({
       {message === "updated" && (
         <p className="form-message form-notice" role="status">
           Employee details updated successfully.
+        </p>
+      )}
+      {error === "invalid-separation-date" && (
+        <p className="form-message form-error" role="alert">
+          Enter a valid separation date that is on or after the hire date.
         </p>
       )}
 
@@ -107,6 +117,20 @@ export default async function EmployeeDetailsPage({
           <dd>{formatLabel(employee.employment_status)}</dd>
         </div>
         <div>
+          <dt>Separation date</dt>
+          <dd>
+            {employee.separation_date ? (
+              <time dateTime={employee.separation_date}>
+                {new Date(
+                  `${employee.separation_date}T00:00:00`,
+                ).toLocaleDateString()}
+              </time>
+            ) : (
+              "Not recorded"
+            )}
+          </dd>
+        </div>
+        <div>
           <dt>Profile created</dt>
           <dd>
             <time dateTime={employee.created_at}>
@@ -124,13 +148,17 @@ export default async function EmployeeDetailsPage({
           >
             Edit employee
           </Link>
-          {employee.status !== "archived" && (
-            <form action={archiveEmployee.bind(null, employee.id)}>
-              <button className="hrm-danger-button" type="submit">
-                Archive employee
-              </button>
-            </form>
-          )}
+          <EmployeeLifecycleActions
+            employeeId={employee.id}
+            employeeName={
+              [employee.first_name, employee.last_name]
+                .filter(Boolean)
+                .join(" ") || employee.email || "This employee"
+            }
+            hireDate={employee.hire_date}
+            separationDate={employee.separation_date}
+            status={employee.status}
+          />
         </div>
       )}
     </main>

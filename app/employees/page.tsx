@@ -21,6 +21,15 @@ const statuses = ["active", "archived"] as const satisfies readonly EmployeeStat
 const errors: Record<string, string> = {
   forbidden: "You don't have permission to manage employees.",
   "not-found": "That employee could not be found.",
+  "archive-failed": "The employee could not be archived. Please try again.",
+  "restore-failed": "The employee could not be restored. Please try again.",
+  "invalid-separation-date":
+    "Enter a valid separation date that is on or after the hire date.",
+};
+
+const messages: Record<string, string> = {
+  archived: "Employee archived successfully.",
+  restored: "Employee restored successfully.",
 };
 
 function firstParam(value?: string | string[]) {
@@ -96,9 +105,9 @@ export default async function EmployeesPage({
           {errors[error]}
         </p>
       )}
-      {message === "archived" && (
+      {message && messages[message] && (
         <p className="form-message form-notice" role="status">
-          Employee archived.
+          {messages[message]}
         </p>
       )}
       {(requestedDepartment !== validDepartment ||
