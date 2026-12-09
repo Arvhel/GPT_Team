@@ -101,6 +101,8 @@ function getWorkspaceContext(pathname: string) {
       return { label: "Departments", kicker: "PEOPLE AND CULTURE" };
     case "jobs":
       return { label: "Jobs", kicker: "PEOPLE AND CULTURE" };
+    case "audit-logs":
+      return { label: "Audit Logs", kicker: "SECURITY AND COMPLIANCE" };
     default:
       return { label: "Workspace", kicker: "HOPE, INC." };
   }
@@ -118,6 +120,7 @@ export default function WorkspaceHeader() {
     "/customers",
     "/sales",
     "/dashboard",
+    "/audit-logs",
   ].some((route) => pathname === route || pathname.startsWith(`${route}/`));
   const context = getWorkspaceContext(pathname);
 

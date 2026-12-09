@@ -210,9 +210,33 @@ export type SaleItemRow = {
   subtotal: number;
 };
 
+export type AuditLogRow = {
+  id: string;
+  user_id: string | null;
+  action_type: string;
+  module: string;
+  record_id: string | null;
+  details: Json | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
+      audit_logs: {
+        Row: AuditLogRow;
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          action_type: string;
+          module: string;
+          record_id?: string | null;
+          details?: Json | null;
+          created_at?: string;
+        };
+        Update: Partial<AuditLogRow>;
+        Relationships: [];
+      };
       customers: {
         Row: CustomerRow;
         Insert: {
