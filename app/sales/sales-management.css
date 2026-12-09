@@ -44,7 +44,8 @@
 .sales-page .link-button,
 .sales-page .sales-filters button,
 .sales-page .hrm-actions > button,
-.sales-page .hrm-actions form button {
+.sales-page .hrm-actions form button,
+.sales-page .sales-row-action {
   min-height: 2.65rem;
   display: inline-flex;
   align-items: center;
@@ -64,7 +65,8 @@
 .sales-page .link-button:hover,
 .sales-page .sales-filters button:hover,
 .sales-page .hrm-actions > button:hover,
-.sales-page .hrm-actions form button:hover {
+.sales-page .hrm-actions form button:hover,
+.sales-page .sales-row-action:hover {
   transform: translateY(-1px);
   background: #4f6442;
   box-shadow: 0 8px 18px rgba(96, 118, 80, .2);
@@ -451,6 +453,62 @@
 .sales-status-cancelled {
   background: #fff0ed;
   color: #8d2f21;
+}
+
+.sales-status-deleted {
+  background: #ecebea;
+  color: #55534f;
+}
+
+.sales-page .sales-row-action {
+  min-height: 2rem;
+  margin-left: 0.5rem;
+  padding: 0 0.65rem;
+  border-radius: 6px;
+  font-size: 0.8rem;
+}
+
+.sales-page .sales-row-action.hrm-danger-button {
+  background: #a63d32;
+  box-shadow: none;
+}
+
+.sales-page .sales-row-action.hrm-danger-button:hover {
+  background: #842d25;
+}
+
+.sale-lifecycle-history {
+  margin: 2rem 0;
+  padding: 1.25rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #fff;
+}
+
+.sale-lifecycle-history h2 {
+  margin: 0 0 1rem;
+}
+
+.sale-lifecycle-events {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sale-lifecycle-events li {
+  display: grid;
+  gap: 0.25rem;
+  padding: 0.85rem;
+  border-radius: 0.5rem;
+  background: #f7f8f4;
+  color: #536052;
+  font-size: 0.875rem;
+}
+
+.sale-lifecycle-events strong {
+  color: #29312b;
 }
 
 .sale-history {
