@@ -337,6 +337,10 @@ export type Database = {
         Args: { p_product_id: string };
         Returns: string | null;
       };
+      restore_product: {
+        Args: { p_product_id: string };
+        Returns: string | null;
+      };
       update_sale_status_transaction: {
         Args: {
           p_sale_id: string;

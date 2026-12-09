@@ -52,6 +52,7 @@ const messages: Record<string, string> = {
   created: "Product created successfully.",
   updated: "Product updated successfully.",
   archived: "Product archived.",
+  restored: "Product restored successfully.",
 };
 
 const errors: Record<string, string> = {
@@ -60,6 +61,9 @@ const errors: Record<string, string> = {
   "sku-exists": "That SKU is already in use. Choose a unique SKU.",
   "save-failed": "The product could not be saved. Please try again.",
   "archive-failed": "The product could not be archived. Please try again.",
+  "restore-failed": "The product could not be restored. Please try again.",
+  "dependency-blocked":
+    "This product has stock on hand or is used in a pending sale. Resolve those dependencies before archiving it.",
   "not-found": "This product could not be found. Refresh the catalog and try again.",
 };
 
