@@ -23,6 +23,7 @@ type EmployeeJobHistoryProps = {
   departments: DepartmentOption[];
   currentJobId: string | null;
   currentDepartmentId: string | null;
+  canViewHistory: boolean;
   canManage: boolean;
   message?: string;
   error?: string;
@@ -174,6 +175,7 @@ export default function EmployeeJobHistory({
   departments,
   currentJobId,
   currentDepartmentId,
+  canViewHistory,
   canManage,
   message,
   error,
@@ -212,6 +214,20 @@ export default function EmployeeJobHistory({
   const departmentName = (id: string | null) =>
     departments.find((department) => department.id === id)?.name ??
     "Not recorded";
+
+  if (!canViewHistory) {
+    return (
+      <section
+        className="employee-job-history"
+        aria-labelledby="employee-job-history-heading"
+      >
+        <h2 id="employee-job-history-heading">Job timeline</h2>
+        <p className="hrm-restricted-message" role="note">
+          Job history is restricted to HR roles and the employee on this profile.
+        </p>
+      </section>
+    );
+  }
 
   return (
     <section

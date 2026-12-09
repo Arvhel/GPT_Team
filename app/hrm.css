@@ -229,6 +229,19 @@
   color: #76550a;
 }
 
+.hrm-status-restricted {
+  background: #f0f0f0;
+  color: #59615b;
+}
+
+.hrm-restricted-message {
+  padding: 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.75rem;
+  background: #f7faf8;
+  color: #536359;
+}
+
 .employee-profile-statuses {
   display: flex;
   flex-wrap: wrap;

@@ -131,6 +131,13 @@ export type EmployeeJobHistoryRow = {
   updated_at: string;
 };
 
+export type EmployeeSalaryRow = {
+  employee_id: string;
+  salary: number;
+  created_at: string;
+  updated_at: string;
+};
+
 type EmployeeRow = {
   id: string;
   profile_id: string | null;
@@ -142,7 +149,6 @@ type EmployeeRow = {
   employment_status: EmploymentStatus;
   hire_date: string;
   separation_date: string | null;
-  salary: number | null;
   manager_id: string | null;
   first_name: string | null;
   last_name: string | null;
@@ -229,7 +235,6 @@ export type Database = {
           employment_status?: EmployeeRow["employment_status"];
           hire_date: string;
           separation_date?: string | null;
-          salary?: number | null;
           manager_id?: string | null;
           first_name: string;
           last_name: string;
@@ -254,6 +259,25 @@ export type Database = {
             columns: ["job_id"];
             isOneToOne: false;
             referencedRelation: "jobs";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      employee_salaries: {
+        Row: EmployeeSalaryRow;
+        Insert: {
+          employee_id: string;
+          salary: number;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: Partial<EmployeeSalaryRow>;
+        Relationships: [
+          {
+            foreignKeyName: "employee_salaries_employee_id_fkey";
+            columns: ["employee_id"];
+            isOneToOne: true;
+            referencedRelation: "employees";
             referencedColumns: ["id"];
           },
         ];

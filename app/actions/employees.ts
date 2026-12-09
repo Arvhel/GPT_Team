@@ -15,7 +15,11 @@ import type {
   EmploymentType,
 } from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
-import { getHrAccess, requireHrManager } from "@/utils/supabase/hr-access";
+import {
+  getHrAccess,
+  requireHrManager,
+  requireHrPermission,
+} from "@/utils/supabase/hr-access";
 
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -530,4 +534,25 @@ export async function getEmployeeById(id: string): Promise<Employee | null> {
   const [employeeWithDepartment] = await addDepartmentNames(supabase, [employee]);
   const [enrichedEmployee] = await addJobTitles(supabase, [employeeWithDepartment]);
   return enrichedEmployee;
+}
+
+export async function getEmployeeSalary(
+  employeeId: string,
+): Promise<number | null> {
+  const { supabase } = await requireHrPermission("viewSalary", employeeId);
+  const { data, error } = await supabase
+    .from("employee_salaries")
+    .select("salary")
+    .eq("employee_id", employeeId)
+    .maybeSingle();
+
+  if (error) {
+    throwSupabaseError(
+      "employees.salary",
+      error,
+      "Salary information could not be loaded. Please try again.",
+    );
+  }
+
+  return data?.salary ?? null;
 }
