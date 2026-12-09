@@ -104,6 +104,16 @@
   font-weight: 500;
 }
 
+.employee-record-form > .form-message {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border: 1px solid #e7c9c4;
+  border-radius: 0.5rem;
+  background: #fbefed;
+  color: #842d25;
+  font-size: 0.9rem;
+}
+
 .hrm-form [aria-invalid="true"] {
   border-color: #a63d32;
 }

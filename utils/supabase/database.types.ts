@@ -1,5 +1,15 @@
 export type CustomerStatus = "active" | "archived";
 export type EmployeeStatus = "active" | "archived";
+export type EmploymentType =
+  | "full_time"
+  | "part_time"
+  | "contractor"
+  | "intern";
+export type EmploymentStatus =
+  | "active"
+  | "on_leave"
+  | "terminated"
+  | "suspended";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
 export type SaleStatus = "pending" | "completed" | "cancelled";
 export type UserRole =
@@ -111,8 +121,8 @@ type EmployeeRow = {
   job_id: string | null;
   employee_code: string | null;
   job_title: string;
-  employment_type: "full_time" | "part_time" | "contractor" | "intern";
-  employment_status: "active" | "on_leave" | "terminated" | "suspended";
+  employment_type: EmploymentType;
+  employment_status: EmploymentStatus;
   hire_date: string;
   salary: number | null;
   manager_id: string | null;

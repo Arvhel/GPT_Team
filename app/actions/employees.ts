@@ -2,15 +2,22 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import type { EmployeeStatus } from "@/utils/supabase/database.types";
+import {
+  isEmployeeRecordStatus,
+  parseEmployeeForm,
+} from "@/app/employees/employee-form-validation";
+import type {
+  EmployeeStatus,
+  EmploymentStatus,
+  EmploymentType,
+} from "@/utils/supabase/database.types";
 import { throwSupabaseError } from "@/utils/supabase/action-errors";
 import { getHrAccess, requireHrManager } from "@/utils/supabase/hr-access";
 
-const employeeStatuses = ["active", "archived"] as const;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const employeeFields =
-  "id, employee_code, first_name, last_name, email, phone, position, department_id, job_id, hire_date, status, created_at, updated_at";
+  "id, employee_code, first_name, last_name, email, phone, position, department_id, job_id, hire_date, employment_type, employment_status, status, created_at, updated_at";
 
 export type Employee = {
   id: string;
@@ -24,70 +31,38 @@ export type Employee = {
   job_id: string | null;
   department_name: string | null;
   hire_date: string;
+  employment_type: EmploymentType;
+  employment_status: EmploymentStatus;
   status: EmployeeStatus;
   created_at: string;
   updated_at: string;
 };
 
-function isEmployeeStatus(value: string): value is EmployeeStatus {
-  return employeeStatuses.some((status) => status === value);
+function invalidEmployeeForm(path: string): never {
+  redirect(`${path}?error=invalid-input`);
 }
 
-function readText(formData: FormData, name: string) {
-  const value = formData.get(name);
-  return typeof value === "string" ? value.trim() : null;
-}
-
-function parseEmployeeForm(formData: FormData) {
-  const firstName = readText(formData, "first_name");
-  const lastName = readText(formData, "last_name");
-  const email = readText(formData, "email");
-  const phone = readText(formData, "phone") ?? "";
-  const jobId = readText(formData, "job_id");
-  const departmentId = readText(formData, "department_id");
-  const hireDate = readText(formData, "hire_date");
-  const requestedStatus = readText(formData, "status") ?? "active";
-  const parsedDate =
-    hireDate && /^\d{4}-\d{2}-\d{2}$/.test(hireDate)
-      ? new Date(`${hireDate}T00:00:00.000Z`)
-      : null;
-
-  if (
-    !firstName ||
-    firstName.length > 100 ||
-    !lastName ||
-    lastName.length > 100 ||
-    !email ||
-    email.length > 254 ||
-    !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ||
-    phone.length > 30 ||
-    !jobId ||
-    !uuidPattern.test(jobId) ||
-    !departmentId ||
-    !uuidPattern.test(departmentId) ||
-    !hireDate ||
-    !parsedDate ||
-    Number.isNaN(parsedDate.getTime()) ||
-    parsedDate.toISOString().slice(0, 10) !== hireDate ||
-    !isEmployeeStatus(requestedStatus)
-  ) {
+function duplicateEmployeeFormError(error: {
+  code: string;
+  details: string;
+  message: string;
+}): "employee-number-exists" | "email-exists" | null {
+  if (error.code !== "23505") {
     return null;
   }
 
-  return {
-    first_name: firstName,
-    last_name: lastName,
-    email: email.toLowerCase(),
-    phone: phone || null,
-    job_id: jobId,
-    department_id: departmentId,
-    hire_date: hireDate,
-    status: requestedStatus,
-  };
-}
+  const description = `${error.message} ${error.details}`.toLowerCase();
+  if (
+    description.includes("employee_code") ||
+    description.includes("employee code")
+  ) {
+    return "employee-number-exists";
+  }
+  if (description.includes("email")) {
+    return "email-exists";
+  }
 
-function invalidEmployeeForm(path: string): never {
-  redirect(`${path}?error=invalid-input`);
+  return null;
 }
 
 async function validateDepartment(
@@ -153,6 +128,8 @@ async function addDepartmentNames(
     department_id: string | null;
     job_id: string | null;
     hire_date: string;
+    employment_type: EmploymentType;
+    employment_status: EmploymentStatus;
     status: EmployeeStatus;
     created_at: string;
     updated_at: string;
@@ -255,14 +232,14 @@ export async function createEmployee(formData: FormData) {
       ...employee,
       position: job.title,
       job_title: job.title,
-      employee_code: null,
     })
     .select("id")
     .single();
 
   if (error) {
-    if (error.code === "23505") {
-      redirect(`${path}?error=email-exists`);
+    const duplicateError = duplicateEmployeeFormError(error);
+    if (duplicateError) {
+      redirect(`${path}?error=${duplicateError}`);
     }
 
     throwSupabaseError(
@@ -273,7 +250,8 @@ export async function createEmployee(formData: FormData) {
   }
 
   revalidatePath("/employees");
-  redirect(`/employees/${data.id}`);
+  revalidatePath(`/employees/${data.id}`);
+  redirect(`/employees/${data.id}?message=created`);
 }
 
 export async function updateEmployee(id: string, formData: FormData) {
@@ -307,8 +285,9 @@ export async function updateEmployee(id: string, formData: FormData) {
     .maybeSingle();
 
   if (error) {
-    if (error.code === "23505") {
-      redirect(`${path}?error=email-exists`);
+    const duplicateError = duplicateEmployeeFormError(error);
+    if (duplicateError) {
+      redirect(`${path}?error=${duplicateError}`);
     }
 
     throwSupabaseError(
@@ -324,7 +303,7 @@ export async function updateEmployee(id: string, formData: FormData) {
 
   revalidatePath("/employees");
   revalidatePath(`/employees/${id}`);
-  redirect(`/employees/${id}`);
+  redirect(`/employees/${id}?message=updated`);
 }
 
 export async function archiveEmployee(id: string) {
@@ -420,7 +399,7 @@ export async function getEmployees(
   }
 
   if (status && status !== "all") {
-    if (!isEmployeeStatus(status)) {
+    if (!isEmployeeRecordStatus(status)) {
       throw new Error("Invalid employee status filter.");
     }
 
