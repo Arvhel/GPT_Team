@@ -1,0 +1,215 @@
+-- =========================================================================
+-- SPRINT 4 — S4-DBA-03: COMBINED DATABASE QUERIES FOR ALL 7 REPORTS
+-- Issue: Arvhel/GPT_Team#132
+-- Reports:
+--   1. Product Master List
+--   2. Active Employees
+--   3. All Employees
+--   4. Employee Job History
+--   5. Top Customers (date range + Top N)
+--   6. Top Products (date range + Top N)
+--   7. Top Sales (date range + Top N)
+-- =========================================================================
+
+-- -------------------------------------------------------------------------
+-- 1. PRODUCT MASTER LIST
+-- -------------------------------------------------------------------------
+SELECT
+    p.id AS product_id,
+    p.sku,
+    p.name AS product_name,
+    p.description,
+    pc.name AS category_name,
+    p.unit,
+    p.unit_price,
+    p.cost_price,
+    p.status,
+    COALESCE(pi.stock_quantity, 0) AS stock_quantity,
+    COALESCE(pi.low_stock_threshold, 0) AS low_stock_threshold,
+    p.created_at,
+    p.updated_at
+FROM public.products p
+LEFT JOIN public.product_categories pc
+    ON pc.id = p.category_id
+LEFT JOIN public.product_inventory pi
+    ON pi.product_id = p.id
+WHERE p.deleted_at IS NULL
+ORDER BY p.sku NULLS LAST, p.name;
+
+-- -------------------------------------------------------------------------
+-- 2. ACTIVE EMPLOYEES
+-- -------------------------------------------------------------------------
+SELECT
+    e.id AS employee_id,
+    e.employee_code,
+    e.job_title,
+    e.employment_type,
+    e.employment_status,
+    d.id AS department_id,
+    d.code AS department_code,
+    d.name AS department_name,
+    mgr.employee_code AS manager_code,
+    e.hire_date,
+    e.salary
+FROM public.employees e
+LEFT JOIN public.departments d
+    ON d.id = e.department_id
+LEFT JOIN public.employees mgr
+    ON mgr.id = e.manager_id
+WHERE lower(e.employment_status::text) IN ('active', 'probationary')
+   OR e.employment_status::text ILIKE '%active%'
+ORDER BY e.employee_code NULLS LAST, e.hire_date DESC;
+
+-- -------------------------------------------------------------------------
+-- 3. ALL EMPLOYEES
+-- -------------------------------------------------------------------------
+SELECT
+    e.id AS employee_id,
+    e.employee_code,
+    e.job_title,
+    e.employment_type,
+    e.employment_status,
+    d.id AS department_id,
+    d.code AS department_code,
+    d.name AS department_name,
+    mgr.employee_code AS manager_code,
+    e.hire_date,
+    e.salary,
+    e.created_at,
+    e.updated_at
+FROM public.employees e
+LEFT JOIN public.departments d
+    ON d.id = e.department_id
+LEFT JOIN public.employees mgr
+    ON mgr.id = e.manager_id
+ORDER BY e.employee_code NULLS LAST, e.created_at DESC;
+
+-- -------------------------------------------------------------------------
+-- 4. EMPLOYEE JOB HISTORY
+-- -------------------------------------------------------------------------
+SELECT
+    h.id AS job_history_id,
+    e.id AS employee_id,
+    e.employee_code,
+    e.job_title AS current_employee_job_title,
+    d.id AS department_id,
+    d.code AS department_code,
+    d.name AS department_name,
+    h.job_title AS history_job_title,
+    h.employment_type,
+    h.effective_date,
+    h.end_date,
+    h.notes,
+    h.created_at
+FROM public.employee_job_history h
+JOIN public.employees e
+    ON e.id = h.employee_id
+LEFT JOIN public.departments d
+    ON d.id = h.department_id
+ORDER BY e.employee_code NULLS LAST, h.effective_date DESC, h.created_at DESC;
+
+-- -------------------------------------------------------------------------
+-- 5. TOP CUSTOMERS (Supports optional start_ts, end_ts, and top_n)
+-- -------------------------------------------------------------------------
+WITH params AS (
+    SELECT
+        NULL::timestamptz AS start_ts,
+        NULL::timestamptz AS end_ts,
+        10::int AS top_n
+)
+SELECT
+    c.id AS customer_id,
+    c.company_name,
+    c.customer_type,
+    c.industry,
+    count(so.id) AS order_count,
+    COALESCE(sum(so.total_amount), 0)::numeric(12,2) AS total_spent,
+    max(so.created_at) AS last_order_at
+FROM public.crm_customers c
+JOIN public.sales_orders so
+    ON so.customer_id = c.id
+   AND so.deleted_at IS NULL
+CROSS JOIN params pr
+WHERE c.deleted_at IS NULL
+  AND (pr.start_ts IS NULL OR so.created_at >= pr.start_ts)
+  AND (pr.end_ts   IS NULL OR so.created_at <= pr.end_ts)
+GROUP BY c.id, c.company_name, c.customer_type, c.industry, pr.top_n
+ORDER BY total_spent DESC, order_count DESC, c.company_name
+LIMIT (SELECT top_n FROM params);
+
+-- -------------------------------------------------------------------------
+-- 6. TOP PRODUCTS (Supports optional start_ts, end_ts, and top_n)
+-- -------------------------------------------------------------------------
+WITH params AS (
+    SELECT
+        NULL::timestamptz AS start_ts,
+        NULL::timestamptz AS end_ts,
+        10::int AS top_n
+)
+SELECT
+    p.id AS product_id,
+    p.sku,
+    p.name AS product_name,
+    pc.name AS category_name,
+    COALESCE(sum(soi.quantity), 0) AS total_quantity_sold,
+    COALESCE(sum(soi.quantity * soi.unit_price), 0)::numeric(12,2) AS total_sales_amount
+FROM public.products p
+JOIN public.sales_order_items soi
+    ON soi.product_id = p.id
+   AND soi.deleted_at IS NULL
+JOIN public.sales_orders so
+    ON so.id = soi.order_id
+   AND so.deleted_at IS NULL
+LEFT JOIN public.product_categories pc
+    ON pc.id = p.category_id
+CROSS JOIN params pr
+WHERE p.deleted_at IS NULL
+  AND (pr.start_ts IS NULL OR so.created_at >= pr.start_ts)
+  AND (pr.end_ts   IS NULL OR so.created_at <= pr.end_ts)
+GROUP BY p.id, p.sku, p.name, pc.name, pr.top_n
+ORDER BY total_sales_amount DESC, total_quantity_sold DESC, p.name
+LIMIT (SELECT top_n FROM params);
+
+-- -------------------------------------------------------------------------
+-- 7. TOP SALES (Supports optional start_ts, end_ts, and top_n)
+-- -------------------------------------------------------------------------
+WITH params AS (
+    SELECT
+        NULL::timestamptz AS start_ts,
+        NULL::timestamptz AS end_ts,
+        10::int AS top_n
+)
+SELECT
+    so.id AS order_id,
+    so.order_number,
+    so.created_at AS order_date,
+    so.status AS order_status,
+    so.payment_status,
+    c.id AS customer_id,
+    c.company_name AS customer_name,
+    e.id AS salesperson_id,
+    e.employee_code AS salesperson_code,
+    e.job_title AS salesperson_role,
+    COALESCE(so.total_amount, 0)::numeric(12,2) AS total_amount
+FROM public.sales_orders so
+LEFT JOIN public.crm_customers c
+    ON c.id = so.customer_id
+LEFT JOIN public.employees e
+    ON e.id = so.sales_rep_id
+CROSS JOIN params pr
+WHERE so.deleted_at IS NULL
+  AND (pr.start_ts IS NULL OR so.created_at >= pr.start_ts)
+  AND (pr.end_ts   IS NULL OR so.created_at <= pr.end_ts)
+ORDER BY so.total_amount DESC, so.created_at DESC
+LIMIT (SELECT top_n FROM params);
+
+-- -------------------------------------------------------------------------
+-- 8. SUPPORTING INDEXES FOR REPORT PERFORMANCE
+-- -------------------------------------------------------------------------
+CREATE INDEX IF NOT EXISTS idx_sales_orders_created_at_active
+    ON public.sales_orders (created_at DESC, total_amount DESC)
+    WHERE deleted_at IS NULL;
+
+CREATE INDEX IF NOT EXISTS idx_sales_order_items_product_active
+    ON public.sales_order_items (product_id, order_id)
+    WHERE deleted_at IS NULL;
