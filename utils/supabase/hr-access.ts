@@ -38,3 +38,13 @@ export async function requireHrManager() {
 
   return access;
 }
+
+export async function requireDepartmentManager() {
+  const access = await getHrAccess();
+
+  if (!access.canManageEmployees) {
+    redirect("/departments?error=forbidden");
+  }
+
+  return access;
+}
