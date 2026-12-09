@@ -59,8 +59,15 @@
 }
 
 .hrm-filters {
-  grid-template-columns: minmax(12rem, 1fr) minmax(10rem, 0.7fr) minmax(8rem, 0.5fr) auto;
+  grid-template-columns: minmax(13rem, 1.5fr) repeat(3, minmax(9rem, 1fr)) auto;
   align-items: end;
+}
+
+.hrm-filter-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
 }
 
 .hrm-filters label,

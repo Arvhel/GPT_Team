@@ -10,10 +10,11 @@ const employeeStatuses = ["active", "archived"] as const;
 const uuidPattern =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const employeeFields =
-  "id, first_name, last_name, email, phone, position, department_id, job_id, hire_date, status, created_at, updated_at";
+  "id, employee_code, first_name, last_name, email, phone, position, department_id, job_id, hire_date, status, created_at, updated_at";
 
 export type Employee = {
   id: string;
+  employee_code: string | null;
   first_name: string | null;
   last_name: string | null;
   email: string | null;
@@ -143,6 +144,7 @@ async function addDepartmentNames(
   supabase: Awaited<ReturnType<typeof getHrAccess>>["supabase"],
   employees: Array<{
     id: string;
+    employee_code: string | null;
     first_name: string | null;
     last_name: string | null;
     email: string | null;
@@ -360,6 +362,7 @@ export async function getEmployees(
   searchQuery?: string,
   departmentId?: string,
   status?: string,
+  jobId?: string,
 ): Promise<Employee[]> {
   const { supabase } = await getHrAccess();
   const query = supabase
@@ -369,12 +372,18 @@ export async function getEmployees(
   const search = searchQuery?.trim().slice(0, 100);
 
   if (search) {
-    const escapedSearch = search
-      .replaceAll("\\", "\\\\")
-      .replaceAll('"', '\\"')
-      .replaceAll("%", "\\%")
-      .replaceAll("_", "\\_");
-    const pattern = `"%${escapedSearch}%"`;
+    const toPattern = (value: string) =>
+      `"%${value
+        .replaceAll("\\", "\\\\")
+        .replaceAll('"', '\\"')
+        .replaceAll("%", "\\%")
+        .replaceAll("_", "\\_")}%"`;
+    const pattern = toPattern(search);
+    const fullNameTerms = search.split(/\s+/).filter(Boolean);
+    const fullNameFilter =
+      fullNameTerms.length > 1
+        ? `,and(first_name.ilike.${toPattern(fullNameTerms[0])},last_name.ilike.${toPattern(fullNameTerms.slice(1).join(" "))})`
+        : "";
     const jobSearchPattern = `%${search
       .replaceAll("\\", "\\\\")
       .replaceAll("%", "\\%")
@@ -398,7 +407,7 @@ export async function getEmployees(
         : "";
     const legacyPositionFilter = `,and(job_id.is.null,position.ilike.${pattern})`;
     query.or(
-      `first_name.ilike.${pattern},last_name.ilike.${pattern},email.ilike.${pattern}${jobIdFilter}${legacyPositionFilter}`,
+      `first_name.ilike.${pattern},last_name.ilike.${pattern},employee_code.ilike.${pattern},email.ilike.${pattern}${jobIdFilter}${legacyPositionFilter}${fullNameFilter}`,
     );
   }
 
@@ -416,6 +425,14 @@ export async function getEmployees(
     }
 
     query.eq("status", status);
+  }
+
+  if (jobId && jobId !== "all") {
+    if (!uuidPattern.test(jobId)) {
+      throw new Error("Invalid job filter.");
+    }
+
+    query.eq("job_id", jobId);
   }
 
   const { data: employees, error } = await query;
