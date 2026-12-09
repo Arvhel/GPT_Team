@@ -8,6 +8,7 @@ import {
   updateSaleStatus,
 } from "@/app/actions/sales";
 import RecordActionConfirmation from "@/app/components/record-action-confirmation";
+import RecordSalePaymentForm from "./RecordSalePaymentForm";
 import SaleLineItems from "./SaleLineItems";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
 import type {
@@ -45,7 +46,7 @@ const paymentMessages: Record<string, string> = {
   "sale-restored": "Sale restored successfully.",
 };
 const paymentErrors: Record<string, string> = {
-  "invalid-payment": "Enter a valid payment amount and method.",
+  "invalid-payment": "Enter a valid payment amount, date, and method.",
   "payment-exceeds-balance":
     "The payment is greater than the outstanding balance. Refresh and try again.",
   "sale-cancelled": "Payments cannot be recorded for a cancelled sale.",
@@ -62,6 +63,10 @@ const paymentErrors: Record<string, string> = {
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString();
+}
+
+function formatPaymentDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString();
 }
 
 export default async function SaleDetailsPage({
@@ -215,42 +220,12 @@ export default async function SaleDetailsPage({
           sale.status !== "cancelled" &&
           sale.status !== "deleted" &&
           sale.outstanding_balance > 0 && (
-            <form
-              className="sales-form sale-payment-form"
+            <RecordSalePaymentForm
               action={recordSalePayment.bind(null, sale.id)}
-            >
-              <h3>Record a payment</h3>
-              <div className="sale-payment-fields">
-                <label className="sales-field">
-                  Amount (USD)
-                  <input
-                    name="amount"
-                    type="number"
-                    min="0.01"
-                    max={sale.outstanding_balance.toFixed(2)}
-                    step="0.01"
-                    required
-                  />
-                </label>
-                <label className="sales-field">
-                  Payment method
-                  <select name="payment_method" defaultValue="cash" required>
-                    {Object.entries(paymentMethodLabels).map(
-                      ([method, label]) => (
-                        <option key={method} value={method}>
-                          {label}
-                        </option>
-                      ),
-                    )}
-                  </select>
-                </label>
-              </div>
-              <div className="sales-form-actions">
-                <button className="sales-primary-button" type="submit">
-                  Record payment
-                </button>
-              </div>
-            </form>
+              outstandingBalance={sale.outstanding_balance}
+              defaultPaymentDate={new Date().toISOString().slice(0, 10)}
+              transactionNumber={sale.transaction_number}
+            />
           )}
         {sale.status === "cancelled" && (
           <p className="sale-payment-note">
@@ -268,7 +243,8 @@ export default async function SaleDetailsPage({
           <table className="hrm-table">
             <thead>
               <tr>
-                <th scope="col">Recorded</th>
+                <th scope="col">Payment date</th>
+                <th scope="col">Recorded at</th>
                 <th scope="col">Method</th>
                 <th scope="col">Amount</th>
               </tr>
@@ -276,7 +252,12 @@ export default async function SaleDetailsPage({
             <tbody>
               {sale.payments.map((payment) => (
                 <tr key={payment.id}>
-                  <td data-label="Recorded">
+                  <td data-label="Payment date">
+                    <time dateTime={payment.payment_date}>
+                      {formatPaymentDate(payment.payment_date)}
+                    </time>
+                  </td>
+                  <td data-label="Recorded at">
                     <time dateTime={payment.created_at}>
                       {formatDate(payment.created_at)}
                     </time>
@@ -289,7 +270,7 @@ export default async function SaleDetailsPage({
               ))}
               {sale.payments.length === 0 && (
                 <tr>
-                  <td className="hrm-empty" colSpan={3}>
+                  <td className="hrm-empty" colSpan={4}>
                     No payments have been recorded for this transaction.
                   </td>
                 </tr>

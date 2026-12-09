@@ -39,7 +39,7 @@ export type SaleDetails = SaleRecord & {
   items: SaleLineItem[];
   payments: Pick<
     SalePaymentRow,
-    "id" | "amount" | "payment_method" | "created_at"
+    "id" | "amount" | "payment_method" | "payment_date" | "created_at"
   >[];
   lifecycleEvents: SaleLifecycleEvent[];
   availableProducts: SaleLineItemProductOption[];
@@ -114,6 +114,18 @@ function isMutableSaleStatus(
 
 function isSalePaymentMethod(value: string): value is SalePaymentMethod {
   return paymentMethods.some((method) => method === value);
+}
+
+function isValidPaymentDate(value: string) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+    return false;
+  }
+
+  const parsedDate = new Date(`${value}T00:00:00.000Z`);
+  return (
+    Number.isFinite(parsedDate.getTime()) &&
+    parsedDate.toISOString().slice(0, 10) === value
+  );
 }
 
 function amountToCents(amount: number) {
@@ -407,13 +419,17 @@ export async function recordSalePayment(
   const paymentPath = `/sales/${saleId}`;
   const rawAmount = formData.get("amount");
   const rawPaymentMethod = formData.get("payment_method");
+  const rawPaymentDate = formData.get("payment_date");
   const amountText = typeof rawAmount === "string" ? rawAmount.trim() : "";
   const paymentMethod =
     typeof rawPaymentMethod === "string" ? rawPaymentMethod : "";
+  const paymentDate =
+    typeof rawPaymentDate === "string" ? rawPaymentDate : "";
 
   if (
     !decimalAmountPattern.test(amountText) ||
-    !isSalePaymentMethod(paymentMethod)
+    !isSalePaymentMethod(paymentMethod) ||
+    !isValidPaymentDate(paymentDate)
   ) {
     redirect(`${paymentPath}?error=invalid-payment`);
   }
@@ -446,6 +462,7 @@ export async function recordSalePayment(
       p_sale_id: saleId,
       p_amount: amount,
       p_payment_method: paymentMethod,
+      p_payment_date: paymentDate,
     },
   );
 
@@ -804,7 +821,9 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
         .order("id"),
       supabase
         .from("sale_payments")
-        .select("id, sale_id, amount, payment_method, created_at")
+        .select(
+          "id, sale_id, amount, payment_method, payment_date, created_at",
+        )
         .eq("sale_id", sale.id)
         .order("created_at", { ascending: false }),
       sale.salesperson_employee_id
