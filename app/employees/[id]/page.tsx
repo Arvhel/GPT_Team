@@ -54,6 +54,20 @@ export default async function EmployeeDetailsPage({
     getJobs(),
     getDepartments(),
   ]);
+  const employeeName =
+    [employee.first_name, employee.last_name].filter(Boolean).join(" ") ||
+    employee.email ||
+    employee.employee_code ||
+    "Employee profile";
+  const isSeparated =
+    employee.employment_status === "terminated" ||
+    employee.separation_date !== null;
+  const employmentStatusLabel = isSeparated
+    ? "Separated"
+    : formatLabel(employee.employment_status);
+  const employmentStatusClass = isSeparated
+    ? "separated"
+    : employee.employment_status.replaceAll("_", "-");
 
   return (
     <main className="hrm-page">
@@ -63,14 +77,23 @@ export default async function EmployeeDetailsPage({
       <header className="hrm-header">
         <div>
           <p className="eyebrow">Employee profile</p>
-          <h1>
-            {[employee.first_name, employee.last_name].filter(Boolean).join(" ")}
-          </h1>
+          <h1>{employeeName}</h1>
           <p className="intro">{employee.position ?? "Position not provided"}</p>
         </div>
-        <span className={`hrm-status hrm-status-${employee.status}`}>
-          {employee.status}
-        </span>
+        <div className="employee-profile-statuses" aria-label="Employee status">
+          <span
+            aria-label={`Record status: ${formatLabel(employee.status)}`}
+            className={`hrm-status hrm-status-${employee.status}`}
+          >
+            Record: {formatLabel(employee.status)}
+          </span>
+          <span
+            aria-label={`Employment status: ${employmentStatusLabel}`}
+            className={`hrm-status hrm-status-${employmentStatusClass}`}
+          >
+            Employment: {employmentStatusLabel}
+          </span>
+        </div>
       </header>
 
       {message === "created" && (
@@ -115,7 +138,11 @@ export default async function EmployeeDetailsPage({
           </dd>
         </div>
         <div>
-          <dt>Department</dt>
+          <dt>Current job</dt>
+          <dd>{employee.position ?? "Not assigned"}</dd>
+        </div>
+        <div>
+          <dt>Current department</dt>
           <dd>{employee.department_name ?? "Not assigned"}</dd>
         </div>
         <div>
@@ -132,7 +159,7 @@ export default async function EmployeeDetailsPage({
         </div>
         <div>
           <dt>Employment status</dt>
-          <dd>{formatLabel(employee.employment_status)}</dd>
+          <dd>{employmentStatusLabel}</dd>
         </div>
         <div>
           <dt>Separation date</dt>
@@ -166,13 +193,15 @@ export default async function EmployeeDetailsPage({
           >
             Edit employee
           </Link>
+          <Link
+            className="link-button secondary-button"
+            href="#employee-job-history-heading"
+          >
+            Manage job timeline
+          </Link>
           <EmployeeLifecycleActions
             employeeId={employee.id}
-            employeeName={
-              [employee.first_name, employee.last_name]
-                .filter(Boolean)
-                .join(" ") || employee.email || "This employee"
-            }
+            employeeName={employeeName}
             hireDate={employee.hire_date}
             separationDate={employee.separation_date}
             status={employee.status}

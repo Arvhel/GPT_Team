@@ -221,9 +221,9 @@ export default function EmployeeJobHistory({
       <div className="employee-job-history-heading">
         <div>
           <p className="eyebrow">EMPLOYEE DEVELOPMENT</p>
-          <h2 id="employee-job-history-heading">Job history</h2>
+          <h2 id="employee-job-history-heading">Job timeline</h2>
         </div>
-        <p>Promotions and transfers are shown by effective date.</p>
+        <p>Promotions and transfers are shown chronologically by effective date.</p>
       </div>
 
       {message && messages[message] && (
@@ -265,7 +265,7 @@ export default function EmployeeJobHistory({
 
       {records.length === 0 ? (
         <div className="employee-job-history-empty">
-          <h3>No job history yet</h3>
+          <h3>No job timeline entries yet</h3>
           <p>Promotions and transfers recorded for this employee will appear here.</p>
         </div>
       ) : (
@@ -286,20 +286,18 @@ export default function EmployeeJobHistory({
               </div>
               <dl className="employee-job-history-details">
                 <div>
-                  <dt>Previous job</dt>
-                  <dd>{jobName(record.previous_job_id)}</dd>
-                </div>
-                <div>
-                  <dt>New job</dt>
-                  <dd>{jobName(record.new_job_id, record.job_title)}</dd>
-                </div>
-                <div>
-                  <dt>Previous department</dt>
-                  <dd>{departmentName(record.previous_department_id)}</dd>
-                </div>
-                <div>
-                  <dt>New department</dt>
+                  <dt>Job change</dt>
                   <dd>
+                    {jobName(record.previous_job_id)}
+                    <span aria-hidden="true"> → </span>
+                    {jobName(record.new_job_id, record.job_title)}
+                  </dd>
+                </div>
+                <div>
+                  <dt>Department change</dt>
+                  <dd>
+                    {departmentName(record.previous_department_id)}
+                    <span aria-hidden="true"> → </span>
                     {departmentName(
                       record.new_department_id ?? record.department_id,
                     )}
