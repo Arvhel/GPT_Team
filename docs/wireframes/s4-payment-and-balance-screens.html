@@ -366,7 +366,7 @@
                     </label>
                     <label class="field" for="paymentDate">Payment date
                       <input id="paymentDate" name="payment_date" type="date" required>
-                      <small>Past dates are allowed; future dates are not.</small>
+                      <small>Enter the date the payment was received.</small>
                     </label>
                     <label class="field" for="paymentMethod">Payment method
                       <select id="paymentMethod" name="payment_method" required>
@@ -646,7 +646,6 @@
           const amountText = document.querySelector("#paymentAmount").value.trim();
           const amount = Number(amountText);
           const paymentDate = document.querySelector("#paymentDate").value;
-          const today = localToday();
           const due = dueCents(activeSale) / 100;
           if (!/^(0|[1-9]\d*)(\.\d{1,2})?$/.test(amountText) || !Number.isFinite(amount) || amount <= 0) {
             setPaymentError("Enter a payment amount greater than $0.00 with no more than two decimal places.");
@@ -654,10 +653,6 @@
           }
           if (amount > due) {
             setPaymentError(`Payment cannot exceed the outstanding balance of ${currency.format(due)}.`);
-            return;
-          }
-          if (paymentDate > today) {
-            setPaymentError("Payment date cannot be in the future.");
             return;
           }
           setPaymentError("");

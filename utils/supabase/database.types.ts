@@ -197,6 +197,7 @@ export type SalePaymentRow = {
   sale_id: string;
   amount: number;
   payment_method: SalePaymentMethod;
+  payment_date: string;
   recorded_by: string;
   created_at: string;
 };
@@ -526,6 +527,7 @@ export type Database = {
           sale_id: string;
           amount: number;
           payment_method: SalePaymentMethod;
+          payment_date?: string;
           recorded_by: string;
           created_at?: string;
         };
@@ -687,6 +689,7 @@ export type Database = {
           p_sale_id: string;
           p_amount: number;
           p_payment_method: SalePaymentMethod;
+          p_payment_date: string;
         };
         Returns: string;
       };

@@ -675,6 +675,53 @@
   font-weight: 400;
 }
 
+.sales-page .sales-payment-confirmation-icon {
+  background: #e6f4e9;
+  color: #245c3a;
+}
+
+.sales-payment-confirmation-summary {
+  display: grid;
+  gap: 0.6rem;
+  margin: 1rem 0 0;
+  padding: 1rem;
+  border-radius: 0.4rem;
+  background: #f3f4ed;
+  font-size: 0.8rem;
+}
+
+.sales-payment-confirmation-summary div {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.sales-payment-confirmation-summary dt {
+  color: #72796f;
+}
+
+.sales-payment-confirmation-summary dd {
+  margin: 0;
+  color: #34443a;
+  font-weight: 600;
+  text-align: right;
+}
+
+.sales-page
+  .record-action-confirmation-actions
+  .sales-payment-confirmation-submit {
+  border-color: #566a48;
+  background: #566a48;
+  color: #fff;
+}
+
+.sales-page
+  .record-action-confirmation-actions
+  .sales-payment-confirmation-submit:hover {
+  border-color: #43563a;
+  background: #43563a;
+}
+
 .sale-payment-fields {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
