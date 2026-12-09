@@ -262,7 +262,23 @@ export default function PeoplePage() {
               </div>
 
               <section className="people-department-strip">
-                <div className="people-department-strip-heading"><div><span className="people-eyebrow">GOOD WORK, DIFFERENT CORNERS</span><h2>Our departments</h2></div><button type="button" className="people-text-link" onClick={() => setView("departments")}>Explore teams <Icon name="arrow" /></button></div>
+                <div className="people-department-strip-heading">
+                  <div>
+                    <span className="people-eyebrow">GOOD WORK, DIFFERENT CORNERS</span>
+                    <h2>Our departments</h2>
+                  </div>
+                  <div className="people-department-strip-actions">
+                    <button type="button" className="people-text-link" onClick={() => setView("departments")}>
+                      Explore teams <Icon name="arrow" />
+                    </button>
+                    {canManageEmployees && (
+                      <Link className="people-button-primary" href="/departments">
+                        <Icon name="plus" />
+                        Add department
+                      </Link>
+                    )}
+                  </div>
+                </div>
                 {departments.length === 0 ? <p className="people-inline-empty">{dataState === "ready" ? "No department records have been added yet." : getEmptyPeopleMessage(dataState)}</p> : <div className="people-department-chips">{departments.map((department) => <button key={department.id} type="button" className="people-department-chip" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}><span className={`department-chip-icon chip-${department.color}`}><Icon name="spark" /></span><span><b>{department.name}</b><small>{employees.filter((employee) => employee.department_name === department.name).length} teammates</small></span><Icon name="arrow" /></button>)}</div>}
               </section>
             </>
