@@ -262,7 +262,23 @@ export default function PeoplePage() {
               </div>
 
               <section className="people-department-strip">
-                <div className="people-department-strip-heading"><div><span className="people-eyebrow">GOOD WORK, DIFFERENT CORNERS</span><h2>Our departments</h2></div><button type="button" className="people-text-link" onClick={() => setView("departments")}>Explore teams <Icon name="arrow" /></button></div>
+                <div className="people-department-strip-heading">
+                  <div>
+                    <span className="people-eyebrow">GOOD WORK, DIFFERENT CORNERS</span>
+                    <h2>Our departments</h2>
+                  </div>
+                  <div className="people-department-strip-actions">
+                    <button type="button" className="people-text-link" onClick={() => setView("departments")}>
+                      Explore teams <Icon name="arrow" />
+                    </button>
+                    {canManageEmployees && (
+                      <Link className="people-button-primary" href="/departments">
+                        <Icon name="plus" />
+                        Add department
+                      </Link>
+                    )}
+                  </div>
+                </div>
                 {departments.length === 0 ? <p className="people-inline-empty">{dataState === "ready" ? "No department records have been added yet." : getEmptyPeopleMessage(dataState)}</p> : <div className="people-department-chips">{departments.map((department) => <button key={department.id} type="button" className="people-department-chip" onClick={() => { setDepartmentFilter(department.name); setView("employees"); }}><span className={`department-chip-icon chip-${department.color}`}><Icon name="spark" /></span><span><b>{department.name}</b><small>{employees.filter((employee) => employee.department_name === department.name).length} teammates</small></span><Icon name="arrow" /></button>)}</div>}
               </section>
             </>
@@ -297,7 +313,7 @@ export default function PeoplePage() {
 
           {view === "departments" && (
             <section className="people-departments-view">
-              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{displayCount(departments.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-primary" href="/departments"><Icon name="plus" />Manage departments</Link>}</div>
+              <div className="people-panel-heading directory-heading"><div><span className="people-eyebrow">SMALL TEAMS, BIG-HEARTED WORK</span><h2>Where the good work happens <span>{displayCount(departments.length)}</span></h2></div>{canManageEmployees && <Link className="people-button-primary" href="/departments"><Icon name="plus" />Add department</Link>}</div>
               <p className="departments-intro">Every department brings its own point of view. Together, they make the whole thing work.</p>
               {departments.length === 0 ? (
                 <div className="people-empty"><span><Icon name="grid" /></span><h3>No department records to show.</h3><p>{dataState === "ready" ? "Departments from Supabase will appear here once they have been added." : getEmptyPeopleMessage(dataState)}</p></div>

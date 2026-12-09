@@ -907,3 +907,185 @@
     font-weight: 700;
   }
 }
+
+.department-management-page {
+  min-height: calc(100svh - 134px);
+  background: #f7f6f1;
+  color: #292a29;
+  color-scheme: light;
+}
+
+.department-management-page .hrm-page {
+  width: min(1190px, 100%);
+  padding: 37px clamp(25px, 5vw, 70px) 48px;
+}
+
+.department-management-page .hrm-module-links {
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.department-management-page .hrm-back-link {
+  color: #78816d;
+  font-size: 9px;
+  font-weight: 500;
+}
+
+.department-management-page .hrm-back-link:hover {
+  color: #465840;
+  text-decoration: underline;
+}
+
+.department-management-page .hrm-header {
+  margin: 0 0 24px;
+  padding: 26px 30px;
+  border: 1px solid #e3e7d9;
+  border-radius: 8px;
+  background: linear-gradient(110deg, #f1f4e9, #e7eddf);
+}
+
+.department-management-page .hrm-header .eyebrow {
+  margin-bottom: 10px;
+  color: #7f846f;
+  font-size: 8px;
+  letter-spacing: 1.35px;
+}
+
+.department-management-page .hrm-header h1 {
+  margin: 0 0 8px;
+  color: #30312e;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: clamp(36px, 3.8vw, 47px);
+  font-weight: 400;
+  letter-spacing: -1.8px;
+  line-height: 1.05;
+}
+
+.department-management-page .hrm-header .intro {
+  color: #77796c;
+  font-size: 10px;
+  line-height: 1.6;
+}
+
+.department-management-page .hrm-department-create h2,
+.department-management-page .hrm-department-list-heading h2 {
+  color: #3a3b36;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 21px;
+  font-weight: 400;
+  letter-spacing: -0.45px;
+}
+
+.department-management-page .hrm-department-list-heading p {
+  color: #85857c;
+  font-size: 9px;
+}
+
+.department-management-page .hrm-form {
+  gap: 14px;
+  margin: 12px 0 0;
+  padding: 18px;
+  border-color: #e8e7de;
+  border-radius: 5px;
+  background: #fbfaf6;
+}
+
+.department-management-page .hrm-form label {
+  color: #66685e;
+  font-size: 9px;
+}
+
+.department-management-page .hrm-form input,
+.department-management-page .hrm-form textarea {
+  min-height: 38px;
+  border-color: #e2e1d7;
+  border-radius: 4px;
+  background: #fffefa;
+  color: #42443d;
+  font-size: 10px;
+}
+
+.department-management-page .hrm-form input:focus,
+.department-management-page .hrm-form textarea:focus {
+  border-color: #9da58e;
+  outline-color: rgb(120 129 109 / 15%);
+}
+
+.department-management-page .hrm-form > .link-button {
+  min-height: 36px;
+  justify-self: start;
+  padding: 0 13px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: #58664f;
+  color: #fff;
+  cursor: pointer;
+  font-size: 9px;
+  font-weight: 600;
+}
+
+.department-management-page .hrm-form > .link-button:hover {
+  background: #465840;
+}
+
+.department-management-page .hrm-table-wrap {
+  border-color: #e8e7de;
+  border-radius: 5px;
+  background: #fbfaf6;
+}
+
+.department-management-page .hrm-table {
+  color: #686a60;
+}
+
+.department-management-page .hrm-table th,
+.department-management-page .hrm-table td {
+  padding: 14px 16px;
+  border-color: #efeee7;
+}
+
+.department-management-page .hrm-table th {
+  background: #f4f3ec;
+  color: #85867c;
+  font-size: 7px;
+  letter-spacing: 0.85px;
+}
+
+.department-management-page .hrm-table tbody tr:hover {
+  background: #f7f6f0;
+}
+
+.department-management-page .hrm-table td strong {
+  color: #4b4d45;
+  font-weight: 600;
+}
+
+.department-management-page .hrm-description {
+  color: #85857c;
+  font-size: 9px;
+}
+
+.department-management-page .hrm-department-actions {
+  gap: 8px;
+}
+
+.department-management-page .hrm-department-edit > summary {
+  color: #78816d;
+  font-size: 9px;
+}
+
+.department-management-page .hrm-danger-button {
+  color: #fff;
+  font-size: 9px;
+}
+
+@media (max-width: 700px) {
+  .department-management-page .hrm-page {
+    width: 100%;
+    padding: 28px 16px 40px;
+  }
+
+  .department-management-page .hrm-header {
+    padding: 22px 18px;
+  }
+}
