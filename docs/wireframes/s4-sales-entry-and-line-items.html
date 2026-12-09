@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Local, interactive wireframe for Hope ERP sales entry and line-item management.">
+    <title>Sales Entry and Line Items — Wireframe</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #26352c;
+        --muted: #6f7a72;
+        --forest: #131c16;
+        --sidebar: #1e2d24;
+        --canvas: #f7f7f1;
+        --surface: #fff;
+        --line: #e2e5dc;
+        --green: #566a48;
+        --green-dark: #43563a;
+        --green-pale: #edf4e9;
+        --amber: #76550a;
+        --amber-pale: #fff4d6;
+        --red: #9c3d35;
+        --red-pale: #fff0ed;
+        --radius: 14px;
+        font-family: Arial, Helvetica, sans-serif;
+        font-synthesis: none;
+        text-rendering: optimizeLegibility;
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; background: #e8ebe4; color: var(--ink); }
+      button, input, select { font: inherit; }
+      button, a { -webkit-tap-highlight-color: transparent; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; clip-path: inset(50%); }
+      button { cursor: pointer; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible {
+        outline: 3px solid #9bb188;
+        outline-offset: 2px;
+      }
+      [hidden] { display: none !important; }
+
+      .prototype-wrap { max-width: 1540px; margin: 0 auto; padding: 18px 22px 30px; }
+      .prototype-bar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        margin-bottom: 14px;
+        padding: 12px 16px;
+        border: 1px solid #dfe4da;
+        border-radius: 12px;
+        background: #fff;
+      }
+      .prototype-title { display: flex; align-items: center; gap: 10px; min-width: 190px; }
+      .prototype-title strong { font-size: 13px; letter-spacing: .02em; }
+      .prototype-tag {
+        padding: 5px 8px;
+        border-radius: 999px;
+        background: var(--green-pale);
+        color: #43563a;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: .08em;
+        text-transform: uppercase;
+        white-space: nowrap;
+      }
+      .screen-picker { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
+      .screen-picker button {
+        padding: 8px 10px;
+        border: 1px solid #dce2d9;
+        border-radius: 7px;
+        background: #fff;
+        color: #465349;
+        font-size: 12px;
+      }
+      .screen-picker button[aria-pressed="true"] { border-color: var(--green); background: var(--green); color: #fff; }
+      .screen-picker button[data-screen-target="error"] { color: var(--red); }
+      .screen-picker button[data-screen-target="error"][aria-pressed="true"] { background: var(--red); color: #fff; }
+
+      .prototype-app { min-height: 800px; overflow: hidden; border: 1px solid #d9ddd5; background: var(--canvas); box-shadow: 0 15px 40px #18251b16; }
+      .topbar {
+        display: flex;
+        height: 74px;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 4%;
+        border-bottom: 1px solid #ffffff25;
+        background: var(--forest);
+        color: #fff;
+      }
+      .brand { color: #fff; font: 28px Georgia, "Times New Roman", serif; letter-spacing: -.05em; text-decoration: none; }
+      .brand em { color: #bfcbac; font-size: .82em; }
+      .top-user { display: flex; align-items: center; gap: 12px; color: #d7dfd6; font-size: 12px; }
+      .online-dot { width: 8px; height: 8px; border-radius: 50%; background: #b9d59a; }
+      .top-user a { color: #d7dfd6; text-decoration: none; }
+      .crumbbar {
+        display: flex;
+        min-height: 72px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 18px;
+        padding: 12px 4%;
+        background: #172019;
+        color: #d7dfd6;
+      }
+      .breadcrumbs { color: #aab5ac; font-size: 11px; }
+      .breadcrumbs strong { margin-left: 12px; color: #fff; font-weight: 500; }
+      .section-user { display: flex; align-items: center; gap: 18px; text-align: right; }
+      .section-label { color: #b5c0b6; font-size: 9px; letter-spacing: .13em; }
+      .profile-copy strong, .profile-copy span { display: block; }
+      .profile-copy strong { color: #fff; font-size: 11px; }
+      .profile-copy span { margin-top: 4px; color: #aab5ac; font-size: 10px; }
+      .avatar { display: grid; width: 34px; height: 34px; place-items: center; border-radius: 50%; background: #dce5d2; color: #344638; font-size: 11px; font-weight: 700; }
+
+      .workspace { display: grid; grid-template-columns: 260px minmax(0, 1fr); min-height: 654px; }
+      .sidebar { display: flex; flex-direction: column; padding: 28px 19px 22px; background: var(--sidebar); color: #d1d9d2; }
+      .workspace-brand { display: flex; align-items: center; gap: 12px; margin: 0 2px 33px; }
+      .workspace-mark { display: grid; width: 38px; height: 38px; place-items: center; border: 1px solid #6c7d6b; border-radius: 12px; color: #e8eee1; font: 20px Georgia, serif; }
+      .workspace-brand strong { display: block; color: #fff; font-size: 12px; letter-spacing: .06em; }
+      .workspace-brand span { display: block; margin-top: 6px; color: #aab5ac; font-size: 10px; }
+      .nav-label { margin: 0 10px 12px; color: #9ca99e; font-size: 9px; font-weight: 700; letter-spacing: .18em; }
+      .side-nav { display: grid; gap: 5px; }
+      .side-nav a { display: flex; min-height: 45px; align-items: center; gap: 12px; padding: 0 11px; border-radius: 9px; color: #c9d2ca; font-size: 12px; text-decoration: none; }
+      .side-nav a.active { position: relative; background: #344639; color: #fff; }
+      .side-nav a.active::before { position: absolute; top: 10px; bottom: 10px; left: 0; width: 3px; border-radius: 4px; background: #bed19f; content: ""; }
+      .nav-icon { display: grid; width: 18px; place-items: center; color: #b7c5b7; font-size: 15px; }
+      .sidebar-note { margin-top: auto; padding: 16px 13px; border: 1px solid #405344; border-radius: 12px; background: #26382c; }
+      .sidebar-note .spark { color: #c6d6ad; font-size: 18px; }
+      .sidebar-note strong { display: block; margin-top: 8px; color: #fff; font-family: Georgia, serif; font-size: 14px; font-weight: 400; }
+      .sidebar-note p { margin: 7px 0 0; color: #b9c5ba; font-size: 10px; line-height: 1.6; }
+
+      main { min-width: 0; padding: 46px 28px 60px; background: var(--canvas); }
+      .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; margin-bottom: 26px; }
+      .eyebrow { margin: 0 0 7px; color: #637361; font: 700 10px Georgia, serif; letter-spacing: .15em; }
+      h1 { margin: 0; color: #17231d; font: 48px/1.05 Georgia, "Times New Roman", serif; letter-spacing: -.055em; }
+      .page-subtitle { margin: 11px 0 0; color: var(--muted); font-size: 16px; }
+      h2 { margin: 0; color: #26352c; font: 24px/1.2 Georgia, "Times New Roman", serif; }
+      h3 { margin: 0; color: #34443a; font: 19px Georgia, "Times New Roman", serif; }
+      .primary-button, .secondary-button, .quiet-button, .danger-button {
+        display: inline-flex;
+        min-height: 42px;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        padding: 0 16px;
+        border: 1px solid transparent;
+        border-radius: 9px;
+        font-size: 13px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .primary-button { background: var(--green); color: #fff; box-shadow: 0 4px 10px #26352c18; }
+      .primary-button:hover { background: var(--green-dark); }
+      .secondary-button { border-color: #d7ded4; background: #fff; color: #435344; }
+      .quiet-button { min-height: 34px; padding: 0 10px; border-color: transparent; background: transparent; color: #506342; }
+      .danger-button { min-height: 34px; padding: 0 10px; border-color: #f0d2cd; background: #fff; color: var(--red); }
+      .button-small { min-height: 34px; padding: 0 12px; font-size: 12px; }
+      .surface { border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+      .filter-card { display: grid; grid-template-columns: minmax(220px, 1.35fr) minmax(170px, .9fr) auto; align-items: end; gap: 17px; margin-bottom: 24px; padding: 22px; }
+      .field { display: grid; gap: 8px; color: #35443a; font-size: 13px; font-weight: 700; }
+      .field input, .field select, .line-control input, .line-control select {
+        width: 100%;
+        min-height: 47px;
+        padding: 0 14px;
+        border: 1px solid #d9ddd5;
+        border-radius: 8px;
+        background: #fff;
+        color: #26352c;
+        font-size: 14px;
+      }
+      input::placeholder { color: #8c938d; }
+      .table-card { overflow: hidden; }
+      .table-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 18px; border-bottom: 1px solid var(--line); color: #69756d; font-size: 12px; }
+      .demo-data { color: #7a856f; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+      .table-scroll { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th { padding: 16px 18px; border-bottom: 1px solid #e8eae4; background: #f7f8f3; color: #707b72; font-size: 10px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+      td { padding: 17px 18px; border-bottom: 1px solid #eceee8; color: #3e4b42; font-size: 13px; white-space: nowrap; }
+      tbody tr:last-child td { border-bottom: 0; }
+      .transaction-link { padding: 0; border: 0; background: transparent; color: #455d3c; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+      .customer-name { color: #26352c; font-weight: 600; }
+      .status { display: inline-flex; min-height: 25px; align-items: center; padding: 0 9px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+      .status-completed { background: #e6f4e9; color: #245c3a; }
+      .status-pending { background: var(--amber-pale); color: var(--amber); }
+      .status-cancelled { background: #f0efed; color: #64645f; }
+      .table-empty { padding: 50px 20px; text-align: center; white-space: normal; }
+      .table-empty strong { display: block; margin-bottom: 7px; color: #26352c; font: 20px Georgia, serif; }
+      .table-empty span { color: var(--muted); font-size: 13px; }
+
+      .breadcrumb-back { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 20px; padding: 0; border: 0; background: transparent; color: #566c4a; font-size: 13px; font-weight: 700; }
+      .transaction-number { margin-top: 8px; color: #707b72; font-size: 13px; }
+      .detail-status { margin-left: 10px; vertical-align: 7px; }
+      .metadata-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1px; overflow: hidden; margin: 24px 0; border: 1px solid var(--line); border-radius: 12px; background: var(--line); }
+      .metadata { min-height: 85px; padding: 18px; background: #fff; }
+      .metadata span { display: block; color: #748077; font-size: 11px; }
+      .metadata strong { display: block; margin-top: 9px; color: #28372d; font-size: 14px; }
+      .section-card { margin-top: 20px; padding: 22px; }
+      .section-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 19px; }
+      .section-heading p { margin: 5px 0 0; color: var(--muted); font-size: 12px; }
+      .line-table th, .line-table td { padding: 14px 12px; }
+      .line-table td { white-space: normal; }
+      .line-actions { display: flex; gap: 2px; white-space: nowrap; }
+      .line-control { min-width: 120px; }
+      .line-control input, .line-control select { min-height: 37px; padding: 0 9px; font-size: 12px; }
+      .line-control.quantity { width: 92px; min-width: 92px; }
+      .inline-feedback { min-height: 0; margin-top: 12px; color: #496142; font-size: 12px; }
+      .add-row { display: grid; grid-template-columns: minmax(190px, 2fr) minmax(85px, .6fr) minmax(100px, .75fr) minmax(110px, .8fr) auto; align-items: end; gap: 12px; margin-top: 17px; padding: 17px; border: 1px solid #e3e7df; border-radius: 10px; background: #fbfcf9; }
+      .add-row .field { gap: 6px; font-size: 11px; }
+      .add-row .field input, .add-row .field select { min-height: 40px; padding: 0 10px; font-size: 12px; }
+      .line-total { display: grid; gap: 6px; align-self: center; color: #748077; font-size: 11px; }
+      .line-total strong { color: #26352c; font-size: 14px; }
+      .order-total { display: flex; align-items: center; justify-content: flex-end; gap: 28px; margin-top: 17px; padding-top: 17px; border-top: 1px solid var(--line); color: #59665d; font-size: 14px; }
+      .order-total strong { color: #25352a; font-size: 22px; }
+      .locked-note { margin: 0 0 15px; padding: 11px 13px; border: 1px solid #e4e6df; border-radius: 8px; background: #f7f8f4; color: #626e64; font-size: 12px; }
+
+      .form-layout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; align-items: start; gap: 20px; }
+      .form-card { padding: 22px; }
+      .form-card + .form-card { margin-top: 18px; }
+      .form-card-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 20px; }
+      .form-card-heading p { margin: 6px 0 0; color: var(--muted); font-size: 12px; }
+      .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+      .field small { color: #7b857d; font-size: 11px; font-weight: 400; line-height: 1.4; }
+      .read-only { display: flex; min-height: 47px; align-items: center; padding: 0 14px; border: 1px solid #e0e4dc; border-radius: 8px; background: #f7f8f4; color: #647168; font-size: 13px; }
+      .form-line-list { display: grid; gap: 10px; }
+      .form-line { display: grid; grid-template-columns: minmax(165px, 1.6fr) 84px minmax(95px, .8fr) minmax(105px, .8fr) 34px; align-items: end; gap: 10px; padding-bottom: 12px; border-bottom: 1px solid #eef0ea; }
+      .form-line:last-child { padding-bottom: 0; border-bottom: 0; }
+      .form-line .field { gap: 6px; font-size: 11px; }
+      .form-line .field input, .form-line .field select { min-height: 40px; padding: 0 9px; font-size: 12px; }
+      .remove-line { width: 34px; height: 38px; border: 1px solid #eadbd7; border-radius: 8px; background: #fff; color: var(--red); font-size: 18px; }
+      .form-actions { display: flex; justify-content: flex-end; gap: 9px; margin-top: 22px; }
+      .summary-card { position: sticky; top: 18px; padding: 20px; }
+      .summary-card h3 { margin-bottom: 15px; }
+      .summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 0; border-bottom: 1px solid #eceee8; color: #657168; font-size: 12px; }
+      .summary-row strong { color: #344238; }
+      .summary-grand { display: flex; align-items: center; justify-content: space-between; padding-top: 16px; color: #28372d; font-size: 14px; font-weight: 700; }
+      .summary-grand strong { font-size: 21px; }
+      .summary-note { margin: 15px 0 0; color: #7a847c; font-size: 11px; line-height: 1.5; }
+      .form-feedback { min-height: 0; margin-top: 13px; color: #435d3b; font-size: 12px; line-height: 1.5; }
+      .form-feedback.error { color: var(--red); }
+
+      .state-wrap { display: grid; min-height: 370px; place-items: center; padding: 34px; }
+      .state-panel { max-width: 490px; text-align: center; }
+      .state-icon { display: grid; width: 48px; height: 48px; place-items: center; margin: 0 auto 17px; border: 1px solid #dfe5da; border-radius: 50%; background: #fff; color: #617455; font-size: 20px; }
+      .state-panel h2 { margin-bottom: 9px; }
+      .state-panel p { margin: 0 auto 19px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+      .state-panel.error .state-icon { border-color: #f0d7d2; background: #fff7f5; color: var(--red); }
+      .alert-note { margin: 0 auto 18px; padding: 11px 13px; border: 1px solid #f0d7d2; border-radius: 8px; background: #fff7f5; color: #83453d; font-size: 12px; }
+      .skeleton { display: grid; gap: 12px; width: 100%; }
+      .skeleton-row { display: grid; grid-template-columns: 1.1fr 1.4fr 1fr 1fr .7fr .8fr; gap: 16px; padding: 20px 18px; border-bottom: 1px solid #eff0ec; }
+      .skeleton-row span { height: 13px; border-radius: 8px; background: linear-gradient(90deg, #edf0ea 25%, #f5f6f3 50%, #edf0ea 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite linear; }
+      @keyframes shimmer { to { background-position: -200% 0; } }
+
+      @media (max-width: 1050px) {
+        .workspace { grid-template-columns: 220px minmax(0, 1fr); }
+        .sidebar { padding-right: 14px; padding-left: 14px; }
+        main { padding: 36px 22px 48px; }
+        .form-layout { grid-template-columns: minmax(0, 1fr) 260px; }
+        .metadata-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .add-row { grid-template-columns: 1.5fr .7fr .8fr .8fr; }
+        .add-row > button { grid-column: 1 / -1; justify-self: end; }
+      }
+      @media (max-width: 780px) {
+        .prototype-wrap { padding: 10px; }
+        .prototype-bar { align-items: flex-start; flex-direction: column; }
+        .screen-picker { justify-content: flex-start; }
+        .workspace { grid-template-columns: 1fr; }
+        .sidebar { padding: 12px; }
+        .workspace-brand, .nav-label, .sidebar-note { display: none; }
+        .side-nav { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .side-nav a { justify-content: center; padding: 0 7px; }
+        .side-nav a:not(.active) { background: #26382c; }
+        .topbar { height: 60px; padding: 0 18px; }
+        .brand { font-size: 24px; }
+        .crumbbar { min-height: 55px; padding: 10px 18px; }
+        .section-label, .profile-copy, .avatar { display: none; }
+        main { padding: 30px 16px 38px; }
+        h1 { font-size: 40px; }
+        .page-heading { align-items: flex-start; flex-direction: column; }
+        .filter-card { grid-template-columns: 1fr; gap: 13px; padding: 17px; }
+        .filter-card > button { justify-self: start; }
+        .table-meta { align-items: flex-start; flex-direction: column; }
+        .form-layout { grid-template-columns: 1fr; }
+        .summary-card { position: static; grid-row: 1; }
+        .add-row { grid-template-columns: 1fr 1fr; }
+        .add-row .field:first-child, .add-row > button { grid-column: 1 / -1; }
+        .line-table { min-width: 640px; }
+        .line-table-wrap { overflow-x: auto; }
+        .form-line { grid-template-columns: minmax(140px, 1.5fr) 72px 92px 96px 34px; gap: 7px; }
+      }
+      @media (max-width: 520px) {
+        .top-user span:not(.online-dot) { display: none; }
+        .side-nav { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .side-nav a { min-height: 38px; font-size: 11px; }
+        .section-user { gap: 0; }
+        .breadcrumbs { font-size: 10px; }
+        main { padding-right: 12px; padding-left: 12px; }
+        h1 { font-size: 36px; }
+        .page-subtitle { font-size: 14px; }
+        .form-grid, .metadata-grid { grid-template-columns: 1fr; }
+        .section-card, .form-card { padding: 16px; }
+        .section-heading { align-items: flex-start; flex-direction: column; }
+        .add-row { padding: 12px; }
+        .form-line { grid-template-columns: minmax(125px, 1fr) 68px 82px 88px 32px; }
+        .screen-picker button { padding: 7px 8px; font-size: 11px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="prototype-wrap">
+      <header class="prototype-bar">
+        <div class="prototype-title">
+          <strong>Sales entry &amp; line items</strong>
+          <span class="prototype-tag">Local wireframe</span>
+        </div>
+        <nav class="screen-picker" aria-label="Wireframe screens">
+          <button type="button" data-screen-target="list" aria-pressed="true">Sales list</button>
+          <button type="button" data-screen-target="new" aria-pressed="false">New sale</button>
+          <button type="button" data-screen-target="details" aria-pressed="false">Sale details</button>
+          <button type="button" data-screen-target="loading" aria-pressed="false">Loading</button>
+          <button type="button" data-screen-target="empty" aria-pressed="false">Empty</button>
+          <button type="button" data-screen-target="error" aria-pressed="false">Error</button>
+        </nav>
+      </header>
+
+      <div class="prototype-app">
+        <header class="topbar">
+          <a class="brand" href="#" aria-label="Hope, Inc. dashboard">hope, <em>inc.</em></a>
+          <div class="top-user"><span class="online-dot"></span><span>jericho.martin@example.test</span><a href="#">Sign out</a></div>
+        </header>
+        <div class="crumbbar">
+          <div class="breadcrumbs">Workspace <strong>/ &nbsp;Sales</strong></div>
+          <div class="section-user">
+            <span class="section-label">SALES AND TRANSACTIONS</span>
+            <div class="profile-copy"><strong>Jericho Martin</strong><span>jericho.martin@example.test</span></div>
+            <span class="avatar">JM</span>
+          </div>
+        </div>
+
+        <div class="workspace">
+          <aside class="sidebar" aria-label="Workspace navigation">
+            <div class="workspace-brand">
+              <span class="workspace-mark">H</span>
+              <div><strong>HOPE, INC.</strong><span>Enterprise workspace</span></div>
+            </div>
+            <p class="nav-label">WORKSPACE</p>
+            <nav class="side-nav">
+              <a href="#"><span class="nav-icon">⌂</span>Overview</a>
+              <a href="#"><span class="nav-icon">♧</span>People &amp; HR</a>
+              <a href="#"><span class="nav-icon">♧</span>Customers</a>
+              <a class="active" href="#" aria-current="page"><span class="nav-icon">♧</span>Sales</a>
+              <a href="#"><span class="nav-icon">◇</span>Products</a>
+              <a href="#"><span class="nav-icon">▤</span>Reports</a>
+            </nav>
+            <div class="sidebar-note">
+              <span class="spark">✳</span>
+              <strong>A little more in sync.</strong>
+              <p>Your people, products, and customer work in one place.</p>
+            </div>
+          </aside>
+
+          <main>
+            <section class="screen" data-screen="list">
+              <div class="page-heading">
+                <div>
+                  <p class="eyebrow">HOPE, INC.</p>
+                  <h1>Sales</h1>
+                  <p class="page-subtitle">Review and manage customer transactions.</p>
+                </div>
+                <button class="primary-button" type="button" data-action="new-sale">New Sale</button>
+              </div>
+              <form class="filter-card surface" id="salesFilter">
+                <label class="field" for="salesSearch">Search sales
+                  <input id="salesSearch" name="search" type="search" placeholder="Transaction number, customer, salesperson, or status">
+                </label>
+                <label class="field" for="salesStatus">Status
+                  <select id="salesStatus" name="status">
+                    <option value="">All statuses</option>
+                    <option value="completed">Completed</option>
+                    <option value="pending">Pending</option>
+                    <option value="cancelled">Cancelled</option>
+                  </select>
+                </label>
+                <button class="primary-button" type="submit">Apply filters</button>
+              </form>
+              <div class="table-card surface">
+                <div class="table-meta"><span id="salesCount" aria-live="polite">3 transactions</span><span class="demo-data">Illustrative records · preview only</span></div>
+                <div class="table-scroll">
+                  <table>
+                    <thead><tr>
+                      <th scope="col">Transaction #</th><th scope="col">Customer</th><th scope="col">Salesperson</th>
+                      <th scope="col">Transaction date</th><th scope="col">Total</th><th scope="col">Status</th>
+                    </tr></thead>
+                    <tbody id="salesRows"></tbody>
+                  </table>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen" data-screen="new" hidden>
+              <button class="breadcrumb-back" type="button" data-action="back-to-list">← Back to sales</button>
+              <div class="page-heading">
+                <div><p class="eyebrow">SALES</p><h1>New Sale</h1><p class="page-subtitle">Enter the transaction details and products.</p></div>
+              </div>
+              <form id="newSaleForm">
+                <div class="form-layout">
+                  <div>
+                    <section class="form-card surface">
+                      <div class="form-card-heading"><div><h3>Transaction details</h3><p>Customer and ownership for this sale.</p></div><span class="status status-pending">Pending</span></div>
+                      <div class="form-grid">
+                        <div class="field">Transaction number<div class="read-only">Assigned when the sale is saved</div><small>A unique number is generated by the system.</small></div>
+                        <label class="field" for="newCustomer">Customer
+                          <select id="newCustomer" name="customer" required>
+                            <option value="">Select a customer</option>
+                            <option>Northstar Supply Co.</option><option>Harbor Market</option><option>Evergreen Office Group</option>
+                          </select>
+                        </label>
+                        <label class="field" for="newSalesperson">Salesperson
+                          <select id="newSalesperson" name="salesperson" required>
+                            <option value="">Select a salesperson</option>
+                            <option>Ava Martinez</option><option>Noah Williams</option><option>Jericho Martin</option>
+                          </select>
+                        </label>
+                        <label class="field" for="newDate">Transaction date
+                          <input id="newDate" name="date" type="date" required>
+                        </label>
+                      </div>
+                    </section>
+                    <section class="form-card surface">
+                      <div class="form-card-heading"><div><h3>Products</h3><p>Unit prices come from the product catalog; line amounts update with quantity.</p></div></div>
+                      <div class="form-line-list" id="newSaleLines"></div>
+                      <button class="secondary-button button-small" type="button" data-action="add-new-line">＋ Add product</button>
+                    </section>
+                    <div class="form-actions">
+                      <button class="secondary-button" type="button" data-action="back-to-list">Cancel</button>
+                      <button class="primary-button" type="submit">Create sale</button>
+                    </div>
+                    <p class="form-feedback" id="newSaleFeedback" role="status" aria-live="polite"></p>
+                  </div>
+                  <aside class="summary-card surface">
+                    <h3>Order summary</h3>
+                    <div class="summary-row"><span>Line items</span><strong id="summaryItemCount">0</strong></div>
+                    <div class="summary-row"><span>Subtotal</span><strong id="summarySubtotal">$0.00</strong></div>
+                    <div class="summary-grand"><span>Total</span><strong id="summaryTotal">$0.00</strong></div>
+                    <p class="summary-note">This wireframe is a local preview. Creating a sale here does not save or change data.</p>
+                  </aside>
+                </div>
+              </form>
+            </section>
+
+            <section class="screen" data-screen="details" hidden>
+              <button class="breadcrumb-back" type="button" data-action="back-to-list">← Back to sales</button>
+              <div class="page-heading">
+                <div><p class="eyebrow">SALES · TRANSACTION DETAILS</p><h1 id="detailHeading">Sale details</h1><p class="transaction-number" id="detailSubheading"></p></div>
+                <span class="status detail-status" id="detailStatus"></span>
+              </div>
+              <div class="metadata-grid" id="detailMetadata"></div>
+              <section class="section-card surface">
+                <div class="section-heading">
+                  <div><h2>Sale line items</h2><p>Products and quantities included in this transaction.</p></div>
+                  <button class="primary-button button-small" type="button" id="addDetailItemButton" data-action="toggle-add-detail">＋ Add product</button>
+                </div>
+                <p class="locked-note" id="lockedNote" hidden>Line items are locked because this sale is completed or cancelled.</p>
+                <div class="line-table-wrap">
+                  <table class="line-table">
+                    <thead><tr><th scope="col">Product</th><th scope="col">SKU</th><th scope="col">Unit price</th><th scope="col">Quantity</th><th scope="col">Line amount</th><th scope="col">Actions</th></tr></thead>
+                    <tbody id="detailLineRows"></tbody>
+                  </table>
+                </div>
+                <div id="detailAddRow" class="add-row" hidden>
+                  <label class="field">Product<select id="detailAddProduct"><option value="">Select a product</option></select></label>
+                  <label class="field">Quantity<input id="detailAddQuantity" type="number" min="1" step="1" value="1"></label>
+                  <div class="line-total"><span>Unit price</span><strong id="detailAddPrice">—</strong></div>
+                  <div class="line-total"><span>Line amount</span><strong id="detailAddAmount">—</strong></div>
+                  <button class="primary-button button-small" type="button" data-action="save-detail-add">Add item</button>
+                </div>
+                <p class="inline-feedback" id="detailFeedback" role="status" aria-live="polite"></p>
+                <div class="order-total"><span>Order total</span><strong id="detailTotal">$0.00</strong></div>
+              </section>
+            </section>
+
+            <section class="screen" data-screen="loading" hidden>
+              <div class="page-heading"><div><p class="eyebrow">HOPE, INC.</p><h1>Sales</h1><p class="page-subtitle">Review and manage customer transactions.</p></div></div>
+              <div class="surface" aria-label="Loading sales" aria-busy="true">
+                <div class="table-meta"><span>Loading transactions…</span></div>
+                <div class="skeleton" aria-hidden="true">
+                  <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                  <div class="skeleton-row"><span></span><span></span><span></span><span></span><span></span><span></span></div>
+                </div>
+              </div>
+            </section>
+
+            <section class="screen" data-screen="empty" hidden>
+              <div class="page-heading"><div><p class="eyebrow">HOPE, INC.</p><h1>Sales</h1><p class="page-subtitle">Review and manage customer transactions.</p></div><button class="primary-button" type="button" data-action="new-sale">New Sale</button></div>
+              <div class="surface state-wrap"><div class="state-panel"><span class="state-icon">＋</span><h2>No sales yet</h2><p>Transactions will appear here after they are created.</p><button class="primary-button" type="button" data-action="new-sale">Create your first sale</button></div></div>
+            </section>
+
+            <section class="screen" data-screen="error" hidden>
+              <div class="page-heading"><div><p class="eyebrow">SALES</p><h1>Sales</h1></div></div>
+              <div class="surface state-wrap"><div class="state-panel error"><span class="state-icon">!</span><h2>Sales couldn’t load</h2><p>Your data is safe. Check your connection and try again.</p><div class="alert-note" role="alert">We couldn’t retrieve the sales list. No transaction data was changed.</div><button class="primary-button" type="button" data-action="retry">Try again</button></div></div>
+            </section>
+          </main>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      (() => {
+        const products = [
+          { id: "p1", name: "Wireless Mouse", sku: "ACC-104", price: 18.5, stock: 25 },
+          { id: "p2", name: "Desk Organizer", sku: "OFF-208", price: 24, stock: 12 },
+          { id: "p3", name: "USB-C Hub", sku: "TEC-315", price: 42.75, stock: 8 },
+          { id: "p4", name: "Notebook Set", sku: "OFF-411", price: 12.25, stock: 40 }
+        ];
+        const sales = [
+          {
+            id: "sale-18", number: "SALE-2026-0018", customer: "Northstar Supply Co.", salesperson: "Ava Martinez",
+            date: "2026-04-14", status: "Pending", items: [
+              { id: "line-1", productId: "p1", quantity: 3 },
+              { id: "line-2", productId: "p3", quantity: 2 }
+            ]
+          },
+          {
+            id: "sale-17", number: "SALE-2026-0017", customer: "Harbor Market", salesperson: "Noah Williams",
+            date: "2026-04-12", status: "Completed", items: [
+              { id: "line-3", productId: "p2", quantity: 4 },
+              { id: "line-4", productId: "p4", quantity: 6 }
+            ]
+          },
+          {
+            id: "sale-16", number: "SALE-2026-0016", customer: "Evergreen Office Group", salesperson: "Jericho Martin",
+            date: "2026-04-10", status: "Cancelled", items: [
+              { id: "line-5", productId: "p4", quantity: 5 }
+            ]
+          }
+        ];
+        const currency = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
+        const dateFormat = new Intl.DateTimeFormat("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: "UTC" });
+        const screens = [...document.querySelectorAll("[data-screen]")];
+        let currentSaleId = "sale-18";
+        let editingLineId = null;
+        let nextLineNumber = 20;
+
+        const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        })[char]);
+        const getProduct = (id) => products.find((product) => product.id === id);
+        const saleTotal = (sale) => sale.items.reduce((sum, item) => {
+          const product = getProduct(item.productId);
+          return sum + (product ? product.price * item.quantity : 0);
+        }, 0);
+        const statusClass = (status) => `status-${status.toLowerCase()}`;
+        const currentSale = () => sales.find((sale) => sale.id === currentSaleId);
+
+        function setScreen(name) {
+          const target = name === "details" ? "details" : name;
+          screens.forEach((screen) => { screen.hidden = screen.dataset.screen !== target; });
+          document.querySelectorAll("[data-screen-target]").forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.screenTarget === target));
+          });
+          if (target === "details") renderDetails();
+          if (target === "new") {
+            if (!document.querySelector("#newSaleLines .form-line")) addNewLine();
+            updateNewSaleTotals();
+          }
+          window.scrollTo({ top: 0, behavior: "smooth" });
+        }
+
+        function renderSales() {
+          const query = document.querySelector("#salesSearch").value.trim().toLowerCase();
+          const selectedStatus = document.querySelector("#salesStatus").value.toLowerCase();
+          const filtered = sales.filter((sale) => {
+            const matchesQuery = [sale.number, sale.customer, sale.salesperson, sale.status]
+              .some((value) => value.toLowerCase().includes(query));
+            return matchesQuery && (!selectedStatus || sale.status.toLowerCase() === selectedStatus);
+          });
+          const rows = document.querySelector("#salesRows");
+          document.querySelector("#salesCount").textContent = `${filtered.length} ${filtered.length === 1 ? "transaction" : "transactions"}`;
+          if (filtered.length === 0) {
+            rows.innerHTML = `<tr><td class="table-empty" colspan="6"><strong>No sales match these filters</strong><span>Try another search or choose a different status.</span></td></tr>`;
+            return;
+          }
+          rows.innerHTML = filtered.map((sale) => `
+            <tr>
+              <td><button class="transaction-link" type="button" data-action="view-sale" data-sale-id="${escapeHtml(sale.id)}">${escapeHtml(sale.number)}</button></td>
+              <td class="customer-name">${escapeHtml(sale.customer)}</td>
+              <td>${escapeHtml(sale.salesperson)}</td>
+              <td>${dateFormat.format(new Date(`${sale.date}T00:00:00Z`))}</td>
+              <td>${currency.format(saleTotal(sale))}</td>
+              <td><span class="status ${statusClass(sale.status)}">${escapeHtml(sale.status)}</span></td>
+            </tr>`).join("");
+        }
+
+        function productOptions(selectedId) {
+          return `<option value="">Select a product</option>${products.map((product) =>
+            `<option value="${product.id}" ${product.id === selectedId ? "selected" : ""}>${escapeHtml(product.name)} · ${escapeHtml(product.sku)} (${currency.format(product.price)})</option>`
+          ).join("")}`;
+        }
+
+        function addNewLine(productId = "", quantity = 1) {
+          const line = document.createElement("div");
+          line.className = "form-line";
+          line.innerHTML = `
+            <label class="field">Product<select class="new-product" required>${productOptions(productId)}</select></label>
+            <label class="field">Quantity<input class="new-quantity" type="number" min="1" step="1" value="${quantity}" required></label>
+            <div class="line-total"><span>Unit price</span><strong class="new-unit-price">—</strong></div>
+            <div class="line-total"><span>Line amount</span><strong class="new-line-total">—</strong></div>
+            <button class="remove-line" type="button" data-action="remove-new-line" aria-label="Remove product line">×</button>`;
+          document.querySelector("#newSaleLines").append(line);
+          updateNewLine(line);
+        }
+
+        function updateNewLine(line) {
+          const product = getProduct(line.querySelector(".new-product").value);
+          const quantityInput = line.querySelector(".new-quantity");
+          const quantity = Number(quantityInput.value);
+          quantityInput.max = product ? String(product.stock) : "";
+          line.querySelector(".new-unit-price").textContent = product ? currency.format(product.price) : "—";
+          line.querySelector(".new-line-total").textContent = product && quantity > 0 ? currency.format(product.price * quantity) : "—";
+          updateNewSaleTotals();
+        }
+
+        function updateNewSaleTotals() {
+          const lines = [...document.querySelectorAll("#newSaleLines .form-line")];
+          const subtotal = lines.reduce((sum, line) => {
+            const product = getProduct(line.querySelector(".new-product").value);
+            const quantity = Number(line.querySelector(".new-quantity").value);
+            return sum + (product && quantity > 0 ? product.price * quantity : 0);
+          }, 0);
+          document.querySelector("#summaryItemCount").textContent = String(lines.length);
+          document.querySelector("#summarySubtotal").textContent = currency.format(subtotal);
+          document.querySelector("#summaryTotal").textContent = currency.format(subtotal);
+        }
+
+        function renderDetails() {
+          const sale = currentSale();
+          if (!sale) return;
+          const canEdit = sale.status.toLowerCase() === "pending";
+          document.querySelector("#detailHeading").textContent = "Sale details";
+          document.querySelector("#detailSubheading").textContent = sale.number;
+          const status = document.querySelector("#detailStatus");
+          status.className = `status detail-status ${statusClass(sale.status)}`;
+          status.textContent = sale.status;
+          document.querySelector("#detailMetadata").innerHTML = [
+            ["Transaction number", sale.number], ["Customer", sale.customer],
+            ["Salesperson", sale.salesperson], ["Transaction date", dateFormat.format(new Date(`${sale.date}T00:00:00Z`))]
+          ].map(([label, value]) => `<div class="metadata"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join("");
+          document.querySelector("#lockedNote").hidden = canEdit;
+          document.querySelector("#addDetailItemButton").hidden = !canEdit;
+          document.querySelector("#detailAddRow").hidden = true;
+          document.querySelector("#detailFeedback").textContent = "";
+          document.querySelector("#detailLineRows").innerHTML = sale.items.map((item) => {
+            const product = getProduct(item.productId);
+            if (!product) return "";
+            if (editingLineId === item.id && canEdit) {
+              return `<tr data-line-id="${escapeHtml(item.id)}">
+                <td><label class="line-control"><span class="sr-only">Product</span><select data-edit-product>${productOptions(item.productId)}</select></label></td>
+                <td data-edit-sku>${escapeHtml(product.sku)}</td>
+                <td data-edit-price>${currency.format(product.price)}</td>
+                <td><label class="line-control quantity"><span class="sr-only">Quantity</span><input data-edit-quantity type="number" min="1" max="${product.stock}" step="1" value="${item.quantity}"></label></td>
+                <td data-edit-total>${currency.format(product.price * item.quantity)}</td>
+                <td><div class="line-actions"><button class="quiet-button" type="button" data-action="save-edit">Save</button><button class="quiet-button" type="button" data-action="cancel-edit">Cancel</button></div></td>
+              </tr>`;
+            }
+            return `<tr data-line-id="${escapeHtml(item.id)}">
+              <td>${escapeHtml(product.name)}</td><td>${escapeHtml(product.sku)}</td>
+              <td>${currency.format(product.price)}</td><td>${item.quantity}</td><td>${currency.format(product.price * item.quantity)}</td>
+              <td>${canEdit ? `<div class="line-actions"><button class="quiet-button" type="button" data-action="edit-line">Edit</button><button class="danger-button" type="button" data-action="delete-line">Delete</button></div>` : `<span class="muted">—</span>`}</td>
+            </tr>`;
+          }).join("") || `<tr><td class="table-empty" colspan="6"><strong>No line items</strong><span>Add a product to get started.</span></td></tr>`;
+          document.querySelector("#detailTotal").textContent = currency.format(saleTotal(sale));
+        }
+
+        function updateDetailAddPreview() {
+          const product = getProduct(document.querySelector("#detailAddProduct").value);
+          const quantity = Number(document.querySelector("#detailAddQuantity").value);
+          document.querySelector("#detailAddQuantity").max = product ? String(product.stock) : "";
+          document.querySelector("#detailAddPrice").textContent = product ? currency.format(product.price) : "—";
+          document.querySelector("#detailAddAmount").textContent = product && quantity > 0 ? currency.format(product.price * quantity) : "—";
+        }
+
+        document.querySelector("#salesFilter").addEventListener("submit", (event) => {
+          event.preventDefault();
+          renderSales();
+        });
+        document.querySelector("#salesSearch").addEventListener("input", renderSales);
+        document.querySelector("#salesStatus").addEventListener("change", renderSales);
+        document.querySelector("#newDate").value = new Date().toISOString().slice(0, 10);
+        document.querySelector("#detailAddProduct").innerHTML = productOptions("");
+        document.querySelector("#detailAddProduct").addEventListener("change", updateDetailAddPreview);
+        document.querySelector("#detailAddQuantity").addEventListener("input", updateDetailAddPreview);
+
+        document.addEventListener("input", (event) => {
+          const target = event.target;
+          if (target.matches(".new-product, .new-quantity")) updateNewLine(target.closest(".form-line"));
+          if (target.matches("[data-edit-product], [data-edit-quantity]")) {
+            const row = target.closest("tr");
+            const product = getProduct(row.querySelector("[data-edit-product]").value);
+            const quantityInput = row.querySelector("[data-edit-quantity]");
+            const quantity = Number(quantityInput.value);
+            if (product) {
+              quantityInput.max = String(product.stock);
+            row.querySelector("[data-edit-sku]").textContent = product.sku;
+              row.querySelector("[data-edit-price]").textContent = currency.format(product.price);
+              row.querySelector("[data-edit-total]").textContent = quantity > 0 ? currency.format(product.price * quantity) : "—";
+            }
+          }
+        });
+
+        document.querySelector("#newSaleForm").addEventListener("submit", (event) => {
+          event.preventDefault();
+          const feedback = document.querySelector("#newSaleFeedback");
+          const form = event.currentTarget;
+          if (!form.reportValidity()) return;
+          const lines = [...document.querySelectorAll("#newSaleLines .form-line")];
+          if (lines.some((line) => {
+            const product = getProduct(line.querySelector(".new-product").value);
+            const quantity = Number(line.querySelector(".new-quantity").value);
+            return !product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock;
+          })) {
+            feedback.className = "form-feedback error";
+            feedback.textContent = "Choose a product and enter a whole-number quantity within available stock for every line.";
+            return;
+          }
+          feedback.className = "form-feedback";
+          feedback.textContent = "Preview only — no sale was saved. In the application, the transaction number is assigned when this form is submitted.";
+        });
+
+        document.addEventListener("click", (event) => {
+          const button = event.target.closest("button");
+          if (!button) return;
+          if (button.dataset.screenTarget) { setScreen(button.dataset.screenTarget); return; }
+          const action = button.dataset.action;
+          if (!action) return;
+          if (action === "new-sale") setScreen("new");
+          if (action === "back-to-list") setScreen("list");
+          if (action === "retry") setScreen("loading");
+          if (action === "view-sale") {
+            currentSaleId = button.dataset.saleId;
+            editingLineId = null;
+            setScreen("details");
+          }
+          if (action === "add-new-line") addNewLine();
+          if (action === "remove-new-line") {
+            button.closest(".form-line").remove();
+            updateNewSaleTotals();
+          }
+          if (action === "edit-line") {
+            editingLineId = button.closest("tr").dataset.lineId;
+            renderDetails();
+          }
+          if (action === "cancel-edit") {
+            editingLineId = null;
+            renderDetails();
+          }
+          if (action === "save-edit") {
+            const row = button.closest("tr");
+            const product = getProduct(row.querySelector("[data-edit-product]").value);
+            const quantity = Number(row.querySelector("[data-edit-quantity]").value);
+            const feedback = document.querySelector("#detailFeedback");
+            if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
+              feedback.textContent = "Choose a product and a whole-number quantity within available stock.";
+              return;
+            }
+            const line = currentSale().items.find((item) => item.id === editingLineId);
+            line.productId = product.id;
+            line.quantity = quantity;
+            editingLineId = null;
+            renderDetails();
+            document.querySelector("#detailFeedback").textContent = "Line item updated in this local preview only.";
+          }
+          if (action === "delete-line") {
+            const sale = currentSale();
+            const line = sale.items.find((item) => item.id === button.closest("tr").dataset.lineId);
+            const product = line && getProduct(line.productId);
+            if (!line || !product || !window.confirm(`Remove ${product.name} from this sale preview? The order total will be recalculated.`)) return;
+            sale.items = sale.items.filter((item) => item.id !== button.closest("tr").dataset.lineId);
+            renderDetails();
+            document.querySelector("#detailFeedback").textContent = "Line item removed from this local preview only.";
+          }
+          if (action === "toggle-add-detail") {
+            document.querySelector("#detailAddRow").hidden = !document.querySelector("#detailAddRow").hidden;
+            updateDetailAddPreview();
+          }
+          if (action === "save-detail-add") {
+            const product = getProduct(document.querySelector("#detailAddProduct").value);
+            const quantity = Number(document.querySelector("#detailAddQuantity").value);
+            const feedback = document.querySelector("#detailFeedback");
+            if (!product || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stock) {
+              feedback.textContent = "Choose a product and a whole-number quantity within available stock.";
+              return;
+            }
+            currentSale().items.push({ id: `line-${nextLineNumber++}`, productId: product.id, quantity });
+            renderDetails();
+            document.querySelector("#detailFeedback").textContent = "Line item added to this local preview only.";
+          }
+        });
+
+        renderSales();
+        renderDetails();
+      })();
+    </script>
+  </body>
+</html>
