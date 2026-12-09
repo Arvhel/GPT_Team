@@ -20,6 +20,26 @@
   margin-bottom: 0;
 }
 
+.hrm-page > .form-message {
+  margin: 0 0 1rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid #dce7df;
+  border-radius: 0.5rem;
+  font-size: 0.9rem;
+}
+
+.hrm-page > .form-error {
+  border-color: #e7c9c4;
+  background: #fbefed;
+  color: #842d25;
+}
+
+.hrm-page > .form-notice {
+  border-color: #c9dbc6;
+  background: #edf5e9;
+  color: #385638;
+}
+
 .hrm-filters,
 .hrm-form {
   display: grid;
@@ -62,6 +82,16 @@
 
 .hrm-form textarea {
   resize: vertical;
+}
+
+.hrm-field-error {
+  color: #842d25;
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.hrm-form [aria-invalid="true"] {
+  border-color: #a63d32;
 }
 
 .hrm-filters input:focus,
@@ -168,6 +198,76 @@
   padding: 2rem !important;
   color: #68766d;
   text-align: center;
+}
+
+.hrm-empty strong,
+.hrm-empty span {
+  display: block;
+}
+
+.hrm-empty strong {
+  margin-bottom: 0.35rem;
+  color: #34443a;
+}
+
+.hrm-department-create h2 {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-department-list-heading {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin: 2rem 0 0.75rem;
+}
+
+.hrm-department-list-heading h2,
+.hrm-department-list-heading p {
+  margin: 0;
+}
+
+.hrm-department-list-heading p {
+  margin-top: 0.25rem;
+  color: #68766d;
+  font-size: 0.9rem;
+}
+
+.hrm-department-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.hrm-actions-column {
+  width: 10rem;
+}
+
+.hrm-department-edit > summary {
+  width: fit-content;
+  color: #245c3a;
+  cursor: pointer;
+  font-weight: 600;
+  list-style: none;
+}
+
+.hrm-department-edit > summary::-webkit-details-marker {
+  display: none;
+}
+
+.hrm-department-edit[open] > summary {
+  margin-bottom: 0.75rem;
+}
+
+.hrm-department-edit-form {
+  grid-template-columns: minmax(0, 1fr) auto;
+  min-width: min(36rem, 70vw);
+  margin: 0 0 1rem;
+  padding: 1rem;
+}
+
+.hrm-department-edit-form .hrm-form-grid {
+  grid-column: 1 / -1;
 }
 
 .hrm-hint {
@@ -383,31 +483,7 @@
 }
 
 .hrm-department-edit-form {
-  display: grid;
-  grid-template-columns: minmax(10rem, 1fr) minmax(12rem, 1.5fr) auto;
   align-items: end;
-  gap: 0.75rem;
-}
-
-.hrm-department-edit-form label {
-  display: grid;
-  gap: 0.4rem;
-}
-
-.hrm-department-edit-form input {
-  width: 100%;
-  min-height: 2.8rem;
-  padding: 0.7rem 0.8rem;
-  border: 1px solid #bdcbc1;
-  border-radius: 0.5rem;
-  background: #fff;
-  color: #17231d;
-  font: inherit;
-}
-
-.hrm-department-edit-form input:focus {
-  border-color: #31734b;
-  outline: 3px solid rgb(49 115 75 / 15%);
 }
 
 .visually-hidden {
@@ -476,6 +552,10 @@
     gap: 0.75rem;
     padding: 0.55rem 1rem;
     border: 0;
+  }
+
+  .hrm-department-edit-form {
+    min-width: 0;
   }
 
   .hrm-table td::before {

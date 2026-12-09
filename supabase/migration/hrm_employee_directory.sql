@@ -62,7 +62,7 @@ REVOKE ALL ON FUNCTION public.is_hr_admin() FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.is_hr_admin() TO authenticated;
 
 REVOKE ALL ON public.departments FROM PUBLIC, anon, authenticated;
-GRANT SELECT, INSERT, UPDATE ON public.departments TO authenticated;
+GRANT SELECT, INSERT, UPDATE, DELETE ON public.departments TO authenticated;
 REVOKE ALL ON public.employees FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.employees TO authenticated;
 
@@ -78,6 +78,10 @@ CREATE POLICY "HR admins can update departments"
     ON public.departments FOR UPDATE TO authenticated
     USING ((SELECT public.is_hr_admin()))
     WITH CHECK ((SELECT public.is_hr_admin()));
+DROP POLICY IF EXISTS "HR admins can delete departments" ON public.departments;
+CREATE POLICY "HR admins can delete departments"
+    ON public.departments FOR DELETE TO authenticated
+    USING ((SELECT public.is_hr_admin()));
 
 DROP POLICY IF EXISTS "Employees can view own record, HR admins view all" ON public.employees;
 DROP POLICY IF EXISTS "Employees are manageable by HR admins" ON public.employees;
