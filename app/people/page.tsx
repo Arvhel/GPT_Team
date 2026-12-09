@@ -2,6 +2,7 @@
 
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import WorkspaceSidebar from "@/app/components/workspace-sidebar";
+import PeopleJobTimeline from "@/app/people/people-job-timeline";
 import "./people.css";
 import "../dashboard/dashboard-theme.css";
 
@@ -161,6 +162,7 @@ function EmployeeProfile({ employee, onClose, onEdit }: { employee: Employee; on
           <span><i><Icon name="people" /></i><small>TEAM</small><b>{employee.department}</b></span>
           <span><i><Icon name="spark" /></i><small>WORK STYLE</small><b>{employee.status}</b></span>
         </div>
+        <PeopleJobTimeline employeeId={employee.id} />
         <button className="people-button-primary profile-edit-button" type="button" onClick={onEdit}>Edit teammate<Icon name="arrow" /></button>
       </section>
     </div>

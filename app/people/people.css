@@ -239,7 +239,9 @@
 .people-form input:focus, .people-form select:focus { border-color: #a6a78f; box-shadow: 0 0 0 2px rgba(137,139,112,.12); }
 .people-form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 11px; }
 .people-form-actions { display: flex; justify-content: end; gap: 8px; margin-top: 4px; padding-top: 14px; border-top: 1px solid #eeede6; }
-.people-profile-modal { max-width: 440px; padding: 0 26px 25px; overflow: hidden; }
+.people-profile-modal { max-width: 440px; max-height: calc(100vh - 40px); padding: 0 26px 25px; overflow-x: hidden; overflow-y: auto; }
+.people-profile-modal { max-height: calc(100dvh - 40px); }
+.people-profile-modal .people-modal-close { position: sticky; z-index: 2; top: 16px; right: auto; margin: 16px -10px -45px auto; }
 .profile-cover { height: 110px; position: relative; display: flex; align-items: start; justify-content: space-between; margin: 0 -26px; padding: 19px 22px; background: #e9e6d9; color: #898775; font-size: 7px; font-weight: 700; letter-spacing: 1px; }
 .profile-cover::after { width: 160px; height: 160px; position: absolute; right: -54px; top: -82px; border: 1px solid rgba(94,103,84,.2); border-radius: 50%; box-shadow: 0 0 0 15px rgba(94,103,84,.05), 0 0 0 30px rgba(94,103,84,.035); content: ""; }
 .profile-cover i { z-index: 1; color: #9b987f; font-size: 17px; font-style: normal; }
@@ -257,6 +259,37 @@
 .profile-details-grid > span > i .people-icon { width: 14px; height: 14px; }
 .profile-details-grid small { color: #95958a; font-size: 6px; letter-spacing: .75px; }
 .profile-details-grid b { overflow: hidden; margin-top: 6px; color: #4d4f46; font-size: 8px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.people-job-timeline { margin-top: 19px; padding-top: 16px; border-top: 1px solid #eeede6; }
+.people-job-timeline-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.people-job-timeline-heading h3 { margin: 5px 0 0; color: #44463f; font-family: Georgia, serif; font-size: 17px; font-weight: 400; }
+.people-job-timeline-heading p { margin: 5px 0 0; color: #85867c; font-size: 8px; line-height: 1.5; }
+.people-job-timeline-sample { flex: 0 0 auto; padding: 5px 7px; border: 1px solid #e6e4d8; border-radius: 999px; background: #f5f4ed; color: #85867c; font-size: 6px; font-weight: 700; letter-spacing: .55px; }
+.people-job-timeline-list { position: relative; display: grid; gap: 8px; margin: 13px 0 0; padding: 0; list-style: none; }
+.people-job-timeline-list::before { position: absolute; top: 8px; bottom: 8px; left: 5px; width: 1px; background: #e6e5dc; content: ""; }
+.people-job-timeline-item { position: relative; display: grid; grid-template-columns: 12px minmax(0, 1fr); align-items: start; gap: 7px; }
+.people-job-timeline-marker { z-index: 1; width: 11px; height: 11px; display: grid; place-items: center; margin-top: 11px; border: 2px solid #fffefa; border-radius: 50%; background: #818b7d; box-shadow: 0 0 0 1px #d8ded4; color: #fff; font-size: 7px; font-weight: 700; line-height: 1; }
+.people-job-timeline-marker.marker-promotion { background: #607650; box-shadow: 0 0 0 1px #cbd9c4; }
+.people-job-timeline-marker.marker-transfer { background: #587d8d; box-shadow: 0 0 0 1px #cadce1; }
+.people-job-timeline-card { min-width: 0; padding: 9px 10px; border: 1px solid #e9e8df; border-radius: 4px; background: #fffefa; }
+.people-job-timeline-card-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.people-job-timeline-copy { min-width: 0; display: grid; gap: 4px; }
+.people-job-timeline-copy strong { color: #4d4f46; font-size: 8px; font-weight: 600; }
+.people-job-timeline-copy > span { color: #85867c; font-size: 7px; }
+.people-job-timeline-card time { flex: 0 0 auto; color: #85867c; font-size: 7px; white-space: nowrap; }
+.people-job-timeline-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 7px; }
+.people-job-timeline-tags > span { padding: 4px 6px; border: 1px solid; border-radius: 999px; font-size: 6px; font-weight: 700; }
+.people-job-timeline-tags .event-initial { border-color: #e4e3db; background: #f6f5ef; color: #77786e; }
+.people-job-timeline-tags .event-promotion { border-color: #d3dfcb; background: #edf1e9; color: #617452; }
+.people-job-timeline-tags .event-transfer { border-color: #d5e0e2; background: #edf3f3; color: #587d8d; }
+.people-job-timeline-tags .event-current { border-color: #e6e4d8; background: #f7f5eb; color: #7d765d; }
+.people-job-timeline-details { display: grid; grid-template-columns: 1fr 1fr; gap: 7px; margin: 8px 0 0; padding-top: 7px; border-top: 1px solid #efeee7; }
+.people-job-timeline-details dt { color: #95958a; font-size: 6px; letter-spacing: .5px; }
+.people-job-timeline-details dd { margin: 4px 0 0; color: #5c5e54; font-size: 7px; font-weight: 600; line-height: 1.45; overflow-wrap: anywhere; }
+.people-job-timeline-note { margin: 7px 0 0; color: #85867c; font-size: 7px; line-height: 1.5; }
+.people-job-timeline-empty { margin-top: 12px; padding: 13px; border: 1px dashed #e2e1d7; border-radius: 4px; background: #f7f6f0; }
+.people-job-timeline-empty strong { color: #5c5e54; font-size: 8px; font-weight: 600; }
+.people-job-timeline-empty p { margin: 5px 0 0; color: #85867c; font-size: 7px; line-height: 1.5; }
+.people-job-timeline-disclaimer { margin: 9px 0 0; color: #99998f; font-size: 7px; line-height: 1.5; }
 .profile-edit-button { width: 100%; }
 .people-toast { position: fixed; z-index: 30; right: 24px; bottom: 24px; display: flex; align-items: center; gap: 9px; padding: 12px 16px; border: 1px solid #e3e1d4; border-radius: 4px; background: #fbfaf6; box-shadow: 0 8px 26px rgba(31,35,28,.12); color: #5e694f; font-size: 9px; }
 .people-toast > span { width: 17px; height: 17px; display: grid; place-items: center; border-radius: 50%; background: #e9ece0; color: #647252; font-size: 10px; }
@@ -270,6 +303,10 @@
   .people-stats { grid-template-columns: repeat(2, 1fr); }
   .people-overview-grid { grid-template-columns: minmax(0, 1.25fr) minmax(220px, .85fr); }
   .people-department-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 760px) {
+  .people-job-timeline-heading { flex-direction: column; }
+  .people-job-timeline-details { grid-template-columns: 1fr; }
 }
 @media (max-width: 760px) {
   .people-app { grid-template-columns: 1fr; }
