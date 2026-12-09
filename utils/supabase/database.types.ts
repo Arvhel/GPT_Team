@@ -11,7 +11,7 @@ export type EmploymentStatus =
   | "terminated"
   | "suspended";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
-export type SaleStatus = "pending" | "completed" | "cancelled";
+export type SaleStatus = "pending" | "completed" | "cancelled" | "deleted";
 export type SalePaymentMethod =
   | "cash"
   | "bank_transfer"
@@ -173,9 +173,23 @@ export type SaleRow = {
   salesperson_employee_id: string | null;
   total_amount: number;
   status: SaleStatus;
+  deleted_at: string | null;
+  deleted_by: string | null;
+  status_before_delete: Exclude<SaleStatus, "deleted"> | null;
+  restored_at: string | null;
+  restored_by: string | null;
   user_id: string;
   created_at: string;
   updated_at: string;
+};
+
+export type SaleLifecycleEvent = {
+  action: "deleted" | "restored";
+  actor_id: string;
+  actor_email: string;
+  from_status: SaleStatus;
+  to_status: SaleStatus;
+  created_at: string;
 };
 
 export type SalePaymentRow = {
@@ -454,6 +468,11 @@ export type Database = {
           customer_id: string;
           total_amount?: number;
           status?: SaleStatus;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          status_before_delete?: Exclude<SaleStatus, "deleted"> | null;
+          restored_at?: string | null;
+          restored_by?: string | null;
           user_id: string;
           created_at?: string;
           updated_at?: string;
@@ -626,6 +645,18 @@ export type Database = {
           p_status: string;
         };
         Returns: string | null;
+      };
+      soft_delete_sale: {
+        Args: { p_sale_id: string };
+        Returns: string | null;
+      };
+      restore_sale: {
+        Args: { p_sale_id: string };
+        Returns: string | null;
+      };
+      get_sale_lifecycle_events: {
+        Args: { p_sale_id: string };
+        Returns: SaleLifecycleEvent[];
       };
       record_sale_payment: {
         Args: {

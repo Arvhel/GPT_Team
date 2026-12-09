@@ -3,8 +3,11 @@ import { notFound } from "next/navigation";
 import {
   getSaleDetails,
   recordSalePayment,
+  restoreSale,
+  softDeleteSale,
   updateSaleStatus,
 } from "@/app/actions/sales";
+import RecordActionConfirmation from "@/app/components/record-action-confirmation";
 import SaleLineItems from "./SaleLineItems";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
 import type {
@@ -38,12 +41,20 @@ const paymentStatusLabels = {
 } as const;
 const paymentMessages: Record<string, string> = {
   "payment-recorded": "Payment recorded successfully. The balance has been updated.",
+  "sale-deleted": "Sale deleted. Its transaction and payment history have been retained.",
+  "sale-restored": "Sale restored successfully.",
 };
 const paymentErrors: Record<string, string> = {
   "invalid-payment": "Enter a valid payment amount and method.",
   "payment-exceeds-balance":
     "The payment is greater than the outstanding balance. Refresh and try again.",
   "sale-cancelled": "Payments cannot be recorded for a cancelled sale.",
+  "sale-deleted": "Payments cannot be recorded for a deleted sale.",
+  "sale-already-deleted": "This sale has already been deleted.",
+  "sale-not-deleted": "This sale is not currently deleted.",
+  "restore-insufficient-stock":
+    "This sale could not be restored because there is not enough stock to reserve its items.",
+  "sale-action-failed": "The sale could not be updated. Please try again.",
   "payment-failed": "The payment could not be recorded. Please try again.",
   forbidden: "You do not have permission to record sale payments.",
   "not-found": "That sale could not be found.",
@@ -202,6 +213,7 @@ export default async function SaleDetailsPage({
 
         {access.canManageSales &&
           sale.status !== "cancelled" &&
+          sale.status !== "deleted" &&
           sale.outstanding_balance > 0 && (
             <form
               className="sales-form sale-payment-form"
@@ -243,6 +255,11 @@ export default async function SaleDetailsPage({
         {sale.status === "cancelled" && (
           <p className="sale-payment-note">
             Payments cannot be recorded for a cancelled sale.
+          </p>
+        )}
+        {sale.status === "deleted" && (
+          <p className="sale-payment-note">
+            Payments cannot be recorded while this sale is deleted.
           </p>
         )}
 
@@ -332,6 +349,57 @@ export default async function SaleDetailsPage({
             </form>
           ))}
         </div>
+      )}
+
+      {access.canManageSales && (
+        <div className="hrm-actions sales-lifecycle-actions">
+          {sale.status === "deleted" ? (
+            <RecordActionConfirmation
+              action={restoreSale.bind(null, sale.id)}
+              triggerLabel="Restore sale"
+              triggerClassName="sales-primary-button"
+              title="Restore this sale?"
+              description="The sale will return to its status before deletion. Restoring it may fail if its inventory reservation is no longer available."
+              confirmLabel="Restore sale"
+            />
+          ) : (
+            <RecordActionConfirmation
+              action={softDeleteSale.bind(null, sale.id)}
+              triggerLabel="Delete sale"
+              triggerClassName="hrm-danger-button"
+              title="Delete this sale?"
+              description="The transaction and payment history will be retained. Its inventory reservation will be released, and you can restore the sale later."
+              confirmLabel="Delete sale"
+            />
+          )}
+        </div>
+      )}
+
+      {sale.lifecycleEvents.length > 0 && (
+        <section
+          className="sale-lifecycle-history"
+          aria-labelledby="sale-lifecycle-heading"
+        >
+          <h2 id="sale-lifecycle-heading">Deletion and restoration history</h2>
+          <ol className="sale-lifecycle-events">
+            {sale.lifecycleEvents.map((event) => (
+              <li key={`${event.action}-${event.created_at}-${event.actor_id}`}>
+                <strong>
+                  {event.action === "deleted" ? "Deleted" : "Restored"}
+                </strong>
+                <span>
+                  {event.actor_email} ·{" "}
+                  <time dateTime={event.created_at}>
+                    {formatDate(event.created_at)}
+                  </time>
+                </span>
+                <span>
+                  {event.from_status} → {event.to_status}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </main>
   );

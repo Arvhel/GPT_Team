@@ -7,6 +7,7 @@ import type {
   Json,
   ProductRow,
   SaleItemRow,
+  SaleLifecycleEvent,
   SalePaymentMethod,
   SalePaymentRow,
   SaleRow,
@@ -40,6 +41,7 @@ export type SaleDetails = SaleRecord & {
     SalePaymentRow,
     "id" | "amount" | "payment_method" | "created_at"
   >[];
+  lifecycleEvents: SaleLifecycleEvent[];
   availableProducts: SaleLineItemProductOption[];
 };
 
@@ -77,7 +79,17 @@ export type SaleSalespersonOption = {
 
 type SalesSupabase = Awaited<ReturnType<typeof requireSalesManager>>["supabase"];
 
-const saleStatuses = ["pending", "completed", "cancelled"] as const;
+const saleStatuses = [
+  "pending",
+  "completed",
+  "cancelled",
+  "deleted",
+] as const satisfies readonly SaleStatus[];
+const mutableSaleStatuses = [
+  "pending",
+  "completed",
+  "cancelled",
+] as const satisfies readonly SaleStatus[];
 const paymentMethods = [
   "cash",
   "bank_transfer",
@@ -92,6 +104,12 @@ const decimalAmountPattern = /^(0|[1-9]\d*)(\.\d{1,2})?$/;
 
 function isSaleStatus(value: string): value is SaleStatus {
   return saleStatuses.some((status) => status === value);
+}
+
+function isMutableSaleStatus(
+  value: string,
+): value is Exclude<SaleStatus, "deleted"> {
+  return mutableSaleStatuses.some((status) => status === value);
 }
 
 function isSalePaymentMethod(value: string): value is SalePaymentMethod {
@@ -440,6 +458,9 @@ export async function recordSalePayment(
     if (message.includes("cancelled sales")) {
       redirect(`${paymentPath}?error=sale-cancelled`);
     }
+    if (message.includes("deleted sales")) {
+      redirect(`${paymentPath}?error=sale-deleted`);
+    }
     if (message.includes("sale not found")) {
       redirect("/sales?error=not-found");
     }
@@ -469,7 +490,7 @@ export async function updateSaleStatus(
 ) {
   const { supabase } = await requireSalesManager();
 
-  if (!uuidPattern.test(saleId) || !isSaleStatus(status)) {
+  if (!uuidPattern.test(saleId) || !isMutableSaleStatus(status)) {
     redirect("/sales?error=invalid-input");
   }
 
@@ -501,6 +522,80 @@ export async function updateSaleStatus(
   revalidatePath("/sales");
   revalidatePath(`/sales/${saleId}`);
   redirect(`/sales/${saleId}`);
+}
+
+function revalidateSaleLifecyclePaths(saleId: string) {
+  revalidatePath("/sales");
+  revalidatePath(`/sales/${saleId}`);
+  revalidatePath("/customers");
+  revalidatePath("/customers/[id]", "page");
+  revalidatePath("/reports");
+}
+
+export async function softDeleteSale(saleId: string) {
+  const { supabase } = await requireSalesManager();
+
+  if (!uuidPattern.test(saleId)) {
+    redirect("/sales?error=invalid-input");
+  }
+
+  const { data: deletedSaleId, error } = await supabase.rpc(
+    "soft_delete_sale",
+    { p_sale_id: saleId },
+  );
+
+  if (error) {
+    console.error("[sales.soft-delete] Supabase request failed.", error);
+    const message = error.message.toLowerCase();
+    if (message.includes("already deleted")) {
+      redirect(`/sales/${saleId}?error=sale-already-deleted`);
+    }
+    if (message.includes("not authorized")) {
+      redirect("/sales?error=forbidden");
+    }
+    redirect(`/sales/${saleId}?error=sale-action-failed`);
+  }
+
+  if (!deletedSaleId) {
+    redirect("/sales?error=not-found");
+  }
+
+  revalidateSaleLifecyclePaths(saleId);
+  redirect(`/sales/${saleId}?message=sale-deleted`);
+}
+
+export async function restoreSale(saleId: string) {
+  const { supabase } = await requireSalesManager();
+
+  if (!uuidPattern.test(saleId)) {
+    redirect("/sales?error=invalid-input");
+  }
+
+  const { data: restoredSaleId, error } = await supabase.rpc("restore_sale", {
+    p_sale_id: saleId,
+  });
+
+  if (error) {
+    console.error("[sales.restore] Supabase request failed.", error);
+    const message = error.message.toLowerCase();
+    if (message.includes("not enough stock")) {
+      redirect(`/sales/${saleId}?error=restore-insufficient-stock`);
+    }
+    if (message.includes("not deleted")) {
+      redirect(`/sales/${saleId}?error=sale-not-deleted`);
+    }
+    if (message.includes("not authorized")) {
+      redirect("/sales?error=forbidden");
+    }
+    redirect(`/sales/${saleId}?error=sale-action-failed`);
+  }
+
+  if (!restoredSaleId) {
+    redirect("/sales?error=not-found");
+  }
+
+  revalidateSaleLifecyclePaths(saleId);
+  redirect(`/sales/${saleId}?message=sale-restored`);
 }
 
 export async function getSalesRecords(
@@ -556,12 +651,14 @@ export async function getSalesRecords(
   let query = supabase
     .from("sales")
     .select(
-      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, deleted_at, deleted_by, status_before_delete, restored_at, restored_by, user_id, created_at, updated_at",
     )
     .order("created_at", { ascending: false });
 
   if (selectedStatus) {
     query = query.eq("status", selectedStatus);
+  } else {
+    query = query.neq("status", "deleted");
   }
 
   if (search) {
@@ -670,7 +767,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
   const { data: sale, error } = await supabase
     .from("sales")
     .select(
-      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, user_id, created_at, updated_at",
+      "id, transaction_number, customer_id, salesperson_employee_id, total_amount, status, deleted_at, deleted_by, status_before_delete, restored_at, restored_by, user_id, created_at, updated_at",
     )
     .eq("id", saleId)
     .maybeSingle();
@@ -687,7 +784,13 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
     return null;
   }
 
-  const [customerResult, itemsResult, paymentsResult, salespeople] =
+  const [
+    customerResult,
+    itemsResult,
+    paymentsResult,
+    salespeople,
+    lifecycleEventsResult,
+  ] =
     await Promise.all([
       supabase
         .from("customers")
@@ -707,6 +810,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
       sale.salesperson_employee_id
         ? getSalespeople(supabase, null, [sale.salesperson_employee_id])
         : Promise.resolve([]),
+      supabase.rpc("get_sale_lifecycle_events", { p_sale_id: sale.id }),
     ]);
 
   if (customerResult.error) {
@@ -728,6 +832,13 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
       "sales.details-payments",
       paymentsResult.error,
       "Sale payments could not be loaded. Please try again.",
+    );
+  }
+  if (lifecycleEventsResult.error) {
+    throwSupabaseError(
+      "sales.details-lifecycle-events",
+      lifecycleEventsResult.error,
+      "Sale audit history could not be loaded. Please try again.",
     );
   }
   if (!customerResult.data) {
@@ -774,6 +885,7 @@ export async function getSaleDetails(saleId: string): Promise<SaleDetails | null
     salesperson: salespeople[0] ?? null,
     items: lineItems,
     payments: paymentsResult.data,
+    lifecycleEvents: lifecycleEventsResult.data,
     availableProducts,
     ...getSaleBalance(
       sale.total_amount,
@@ -794,9 +906,10 @@ export async function getCustomerSalesBalances(
   const { data: sales, error } = await supabase
     .from("sales")
     .select(
-      "id, transaction_number, customer_id, total_amount, status, user_id, created_at, updated_at",
+      "id, transaction_number, customer_id, total_amount, status, deleted_at, deleted_by, status_before_delete, restored_at, restored_by, user_id, created_at, updated_at",
     )
     .eq("customer_id", customerId)
+    .neq("status", "deleted")
     .order("created_at", { ascending: false });
 
   if (error) {
