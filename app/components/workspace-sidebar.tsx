@@ -71,7 +71,7 @@ function NavigationIcon({ section }: { section: WorkspaceSection }) {
 
 export default function WorkspaceSidebar({
   active,
-  peopleCount = 7,
+  peopleCount,
 }: {
   active: WorkspaceSection;
   peopleCount?: number;
@@ -108,7 +108,7 @@ export default function WorkspaceSidebar({
             >
               <NavigationIcon section={item.key} />
               <span>{item.label}</span>
-              {item.key === "people" && (
+              {item.key === "people" && peopleCount !== undefined && (
                 <span className="workspace-sidebar-count">{peopleCount}</span>
               )}
             </Link>
