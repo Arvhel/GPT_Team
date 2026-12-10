@@ -59,24 +59,32 @@ The application is built using the Next.js App Router. Its modules share respons
 
 ## Installation and Setup
 
-### Prerequisites
-- Node.js and npm
-- Git
-- A Supabase project
+Follow the instructions below to set up and run the HOPE, Inc. ERP System on your local machine.
 
+### Prerequisites
+
+Before installing the application, make sure the following are available:
+
+Node.js and npm
+Git
+A Supabase account and project
+A code editor (e.g., Visual Studio Code)
 ### 1. Clone the Repository
+
+Open a terminal and clone the project:
 
 ```bash
 git clone https://github.com/Arvhel/GPT_Team.git
 ```
 
-### 2. Navigate to the Project Folder
-
+### 2. Navigate to the Project Directory
 ```bash
 cd GPT_Team
 ```
 
-### 3. Install Dependencies
+### 3. Install Project Dependencies
+
+Install the required packages:
 
 ```bash
 npm install
@@ -84,15 +92,52 @@ npm install
 
 ### 4. Configure Environment Variables
 
-Copy `.env.example` to `.env.local` and provide your Supabase project URL and anonymous key.
+Create a local environment configuration file by copying the example file:
 
-### 5. Run the Application
+```bash
+cp .env.example .env.local
+```
+
+Open .env.local and provide your Supabase credentials:
+
+env
+NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+
+
+To obtain these credentials:
+
+Log in to your Supabase account.
+Open your Supabase project.
+Navigate to Project Settings → API.
+Copy your Project URL and the appropriate API key.
+Replace the placeholder values in .env.local.
+
+Note: Never commit your .env.local file or expose secret service-role keys in client-side code.
+
+### 5. Set Up the Supabase Database
+
+Follow the instructions in the Database Setup section below to apply the required SQL schemas and migrations and configure the database security policies.
+
+### 6. Start the Development Server
+
+Run the following command:
 
 ```bash
 npm run dev
 ```
 
-Open the local URL provided by Next.js in your browser.
+### 7. Access the Application
+
+Once the development server starts successfully, open the local URL displayed in your terminal.
+
+By default:
+
+text
+http://localhost:3000
+
+
+The HOPE, Inc. ERP System should now be running locally.
 
 ## Database Setup
 
