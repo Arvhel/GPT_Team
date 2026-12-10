@@ -573,6 +573,10 @@ export type Database = {
     };
     Views: Record<string, never>;
     Functions: {
+      can_create_employee_account: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
       is_current_user_superadmin: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;

@@ -23,22 +23,55 @@ function getCredentials(formData: FormData) {
 export async function signup(formData: FormData) {
   const credentials = getCredentials(formData);
   if (!credentials || credentials.password.length < 6) {
-    redirect("/login?error=invalid-input");
+    redirect("/login?auth=signup&error=invalid-input");
   }
 
   const supabase = await createClient();
+  const { data: canCreateEmployeeAccount, error: limitError } = await supabase.rpc(
+    "can_create_employee_account",
+  );
+
+  if (limitError) {
+    console.error("[auth.signup] Employee account limit check failed.", limitError);
+    redirect("/login?auth=signup&error=signup-failed");
+  }
+
+  if (!canCreateEmployeeAccount) {
+    redirect("/login?auth=signup&error=employee-limit-reached");
+  }
+
   const { data, error } = await supabase.auth.signUp(credentials);
 
   if (error) {
     console.error("[auth.signup] Supabase Auth request failed.", error);
-    redirect("/login?error=signup-failed");
+    let errorCode = error.message
+      .toLowerCase()
+      .includes("employee_account_limit_reached")
+      ? "employee-limit-reached"
+      : "signup-failed";
+
+    if (errorCode === "signup-failed") {
+      const { data: canStillCreateEmployeeAccount, error: retryLimitError } =
+        await supabase.rpc("can_create_employee_account");
+
+      if (retryLimitError) {
+        console.error(
+          "[auth.signup] Employee account limit recheck failed.",
+          retryLimitError,
+        );
+      } else if (!canStillCreateEmployeeAccount) {
+        errorCode = "employee-limit-reached";
+      }
+    }
+
+    redirect(`/login?auth=signup&error=${errorCode}`);
   }
 
   if (data.session) {
     redirect("/dashboard");
   }
 
-  redirect("/login?message=check-email");
+  redirect("/login?auth=signup&message=check-email");
 }
 
 export async function login(formData: FormData) {
