@@ -11,7 +11,13 @@ export type EmploymentStatus =
   | "terminated"
   | "suspended";
 export type ProductStatus = "draft" | "active" | "archived" | "out_of_stock";
-export type SaleStatus = "pending" | "completed" | "cancelled";
+export type SaleStatus = "pending" | "completed" | "cancelled" | "deleted";
+export type SalePaymentMethod =
+  | "cash"
+  | "bank_transfer"
+  | "credit_card"
+  | "paypal"
+  | "stripe";
 export type UserRole =
   | "superadmin"
   | "admin"
@@ -167,9 +173,33 @@ export type SaleRow = {
   salesperson_employee_id: string | null;
   total_amount: number;
   status: SaleStatus;
+  deleted_at: string | null;
+  deleted_by: string | null;
+  status_before_delete: Exclude<SaleStatus, "deleted"> | null;
+  restored_at: string | null;
+  restored_by: string | null;
   user_id: string;
   created_at: string;
   updated_at: string;
+};
+
+export type SaleLifecycleEvent = {
+  action: "deleted" | "restored";
+  actor_id: string;
+  actor_email: string;
+  from_status: SaleStatus;
+  to_status: SaleStatus;
+  created_at: string;
+};
+
+export type SalePaymentRow = {
+  id: string;
+  sale_id: string;
+  amount: number;
+  payment_method: SalePaymentMethod;
+  payment_date: string;
+  recorded_by: string;
+  created_at: string;
 };
 
 export type SaleItemRow = {
@@ -181,9 +211,33 @@ export type SaleItemRow = {
   subtotal: number;
 };
 
+export type AuditLogRow = {
+  id: string;
+  user_id: string | null;
+  action_type: string;
+  module: string;
+  record_id: string | null;
+  details: Json | null;
+  created_at: string;
+};
+
 export type Database = {
   public: {
     Tables: {
+      audit_logs: {
+        Row: AuditLogRow;
+        Insert: {
+          id?: string;
+          user_id?: string | null;
+          action_type: string;
+          module: string;
+          record_id?: string | null;
+          details?: Json | null;
+          created_at?: string;
+        };
+        Update: Partial<AuditLogRow>;
+        Relationships: [];
+      };
       customers: {
         Row: CustomerRow;
         Insert: {
@@ -439,6 +493,11 @@ export type Database = {
           customer_id: string;
           total_amount?: number;
           status?: SaleStatus;
+          deleted_at?: string | null;
+          deleted_by?: string | null;
+          status_before_delete?: Exclude<SaleStatus, "deleted"> | null;
+          restored_at?: string | null;
+          restored_by?: string | null;
           user_id: string;
           created_at?: string;
           updated_at?: string;
@@ -457,6 +516,28 @@ export type Database = {
             columns: ["salesperson_employee_id"];
             isOneToOne: false;
             referencedRelation: "employees";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      sale_payments: {
+        Row: SalePaymentRow;
+        Insert: {
+          id?: string;
+          sale_id: string;
+          amount: number;
+          payment_method: SalePaymentMethod;
+          payment_date?: string;
+          recorded_by: string;
+          created_at?: string;
+        };
+        Update: Partial<SalePaymentRow>;
+        Relationships: [
+          {
+            foreignKeyName: "sale_payments_sale_id_fkey";
+            columns: ["sale_id"];
+            isOneToOne: false;
+            referencedRelation: "sales";
             referencedColumns: ["id"];
           },
         ];
@@ -495,6 +576,18 @@ export type Database = {
       can_create_employee_account: {
         Args: Record<PropertyKey, never>;
         Returns: boolean;
+      };
+      is_current_user_superadmin: {
+        Args: Record<PropertyKey, never>;
+        Returns: boolean;
+      };
+      get_audit_log_users: {
+        Args: Record<PropertyKey, never>;
+        Returns: {
+          id: string;
+          email: string;
+          full_name: string | null;
+        }[];
       };
       is_hr_admin: {
         Args: Record<PropertyKey, never>;
@@ -594,6 +687,27 @@ export type Database = {
           p_status: string;
         };
         Returns: string | null;
+      };
+      soft_delete_sale: {
+        Args: { p_sale_id: string };
+        Returns: string | null;
+      };
+      restore_sale: {
+        Args: { p_sale_id: string };
+        Returns: string | null;
+      };
+      get_sale_lifecycle_events: {
+        Args: { p_sale_id: string };
+        Returns: SaleLifecycleEvent[];
+      };
+      record_sale_payment: {
+        Args: {
+          p_sale_id: string;
+          p_amount: number;
+          p_payment_method: SalePaymentMethod;
+          p_payment_date: string;
+        };
+        Returns: string;
       };
       save_sale_line_item: {
         Args: {

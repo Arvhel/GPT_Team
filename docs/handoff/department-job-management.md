@@ -25,18 +25,15 @@ The current Department implementation supports a department name and optional de
 
 The illustrative list names and member counts in the preview are design-only examples, not seeded records.
 
-## Job catalog proposal
+## Job catalog
 
-The current Employee model stores a position/job title on the employee record; there is no separate job catalog table in the current implementation. The Job Management list and forms in this wireframe are therefore a proposed catalog flow, not a claim about existing persisted jobs.
+The current implementation includes a persisted `jobs` catalog. Job records have a required title and optional description; employees reference a job separately from their department. The job management preview in this wireframe predates that implementation and its department/status fields should not be treated as current job fields.
 
-Proposed fields shown:
-
-- Job title (required)
-- Department (required, selected from existing departments)
-- Description (optional)
-- Status (active or archived)
-
-Before implementation, confirm whether jobs should be a reusable catalog entity or remain employee-level `position` text. If a separate catalog is approved, agree on migration, assignment/rename/archive behavior, and whether current employee counts are included in queries. Avoid implying salary bands, reporting lines, or other fields that have not been specified.
+- Job title is required and limited to 150 characters.
+- Description is optional and limited to 2,000 characters.
+- A job with assigned employees cannot be deleted; explain the dependency and require reassignment first.
+- Keep department assignment on the employee record. Do not imply that a job itself has a department, active/archive status, salary band, or reporting line.
+- Before adding further job fields or lifecycle behavior, agree on the data model and migration with stakeholders.
 
 ## States and behavior
 

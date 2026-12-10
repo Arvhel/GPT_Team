@@ -1,0 +1,702 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description" content="Static high-fidelity Sprint 3 People and HR mockup with interactive states.">
+    <title>Sprint 3 People &amp; HR | Hope, Inc.</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #101512;
+        --ink-soft: #171d19;
+        --paper: #f0f2e9;
+        --canvas: #f4f5ef;
+        --card: #fffefa;
+        --text: #29312b;
+        --muted: #737d73;
+        --line: #e1e5dc;
+        --moss: #607650;
+        --moss-light: #edf2e8;
+        --serif: Georgia, "Times New Roman", serif;
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--text);
+        background: var(--ink);
+      }
+
+      * { box-sizing: border-box; }
+      body { margin: 0; min-width: 320px; background: var(--ink); }
+      button, input, select, textarea { font: inherit; }
+      button { color: inherit; }
+      button, a, input, select, textarea { -webkit-tap-highlight-color: transparent; }
+      button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible {
+        outline: 3px solid #91ad76;
+        outline-offset: 2px;
+      }
+      [hidden] { display: none !important; }
+
+      .preview-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 20px;
+        padding: 22px clamp(18px, 5vw, 72px);
+        border-bottom: 1px solid rgb(233 239 227 / 13%);
+        color: var(--paper);
+      }
+      .preview-brand { font: 22px var(--serif); letter-spacing: -.8px; }
+      .preview-brand span { color: #bedf9b; font-style: italic; }
+      .preview-label { color: #aab4a7; font-size: 10px; letter-spacing: 1.2px; text-align: right; text-transform: uppercase; }
+      .preview-heading { max-width: 1500px; margin: 0 auto; padding: 30px clamp(18px, 5vw, 72px) 25px; color: var(--paper); }
+      .preview-heading .eyebrow { margin: 0 0 8px; color: #bedf9b; font-size: 10px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; }
+      .preview-heading h1 { margin: 0; font: 32px var(--serif); font-weight: 400; }
+      .preview-heading p { max-width: 680px; margin: 9px 0 0; color: #aab4a7; font-size: 13px; line-height: 1.6; }
+
+      .preview-controls {
+        max-width: 1500px;
+        margin: 0 auto 18px;
+        padding: 0 clamp(18px, 5vw, 72px);
+        color: var(--paper);
+      }
+      .control-row { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 16px; }
+      .control-group { min-width: 0; }
+      .control-label { display: block; margin: 0 0 8px; color: #9da69e; font-size: 9px; font-weight: 700; letter-spacing: 1px; text-transform: uppercase; }
+      .screen-tabs, .state-tabs { display: flex; flex-wrap: wrap; gap: 6px; }
+      .screen-tab, .state-tab {
+        min-height: 34px;
+        padding: 0 12px;
+        border: 1px solid rgb(233 239 227 / 20%);
+        border-radius: 5px;
+        background: #171d19;
+        color: #c6cec3;
+        cursor: pointer;
+        font-size: 10px;
+      }
+      .screen-tab[aria-pressed="true"], .state-tab[aria-pressed="true"] { border-color: #bedf9b; background: #344135; color: #f0f2e9; }
+      .state-tab:disabled { cursor: not-allowed; opacity: .45; }
+
+      .app-frame { max-width: 1500px; min-height: 790px; margin: 0 auto; overflow: hidden; border: 1px solid #303a31; border-radius: 10px 10px 0 0; background: var(--canvas); box-shadow: 0 25px 90px rgb(0 0 0 / 28%); }
+      .app-topbar { min-height: 57px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding: 0 26px; border-bottom: 1px solid rgb(233 239 227 / 13%); background: #141a16; color: var(--paper); }
+      .app-top-brand { font: 20px var(--serif); }
+      .app-top-brand span { color: #bedf9b; font-style: italic; }
+      .app-account { display: flex; align-items: center; gap: 9px; color: #bdc6bc; font-size: 10px; }
+      .app-account-dot { width: 7px; height: 7px; border-radius: 50%; background: #a9d587; }
+      .app-context { min-height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 30px; border-bottom: 1px solid rgb(233 239 227 / 13%); background: #141a16; color: #aab4a7; font-size: 9px; }
+      .app-context strong { color: var(--paper); font-weight: 500; }
+      .app-context-profile { display: flex; align-items: center; gap: 9px; }
+      .avatar { width: 28px; height: 28px; display: inline-grid; flex: 0 0 auto; place-items: center; border-radius: 50%; background: #dce5d2; color: #45533e; font-size: 9px; font-weight: 700; }
+      .app-layout { min-height: 685px; display: grid; grid-template-columns: 220px minmax(0, 1fr); }
+      .sidebar { display: flex; flex-direction: column; padding: 23px 15px 16px; background: linear-gradient(165deg, #1d2921, #202a23 72%, #19231c); color: #e8eee4; }
+      .sidebar-brand { display: flex; align-items: center; gap: 10px; padding: 0 4px; }
+      .sidebar-mark { width: 34px; height: 34px; display: grid; place-items: center; border: 1px solid rgb(202 222 181 / 28%); border-radius: 9px; color: #c9dcb0; font: 17px var(--serif); }
+      .sidebar-brand-copy { display: grid; gap: 3px; }
+      .sidebar-brand-copy strong { color: #f0f3eb; font-size: 10px; letter-spacing: 1px; }
+      .sidebar-brand-copy small { color: #98a596; font-size: 8px; }
+      .sidebar-label { margin: 33px 0 10px; padding: 0 9px; color: #879486; font-size: 8px; font-weight: 700; letter-spacing: 1.3px; }
+      .nav-list { display: grid; gap: 4px; }
+      .nav-item { min-height: 37px; display: flex; align-items: center; gap: 9px; padding: 0 10px; border-radius: 6px; color: #aeb8a9; font-size: 9px; }
+      .nav-item.is-active { background: #344135; color: #edf2e7; }
+      .nav-item.is-active::before { width: 3px; height: 19px; margin-left: -10px; border-radius: 0 4px 4px 0; background: #c4d8a9; content: ""; }
+      .nav-icon { width: 14px; color: #b7c3b0; text-align: center; }
+      .sidebar-note { margin-top: auto; padding: 13px; border: 1px solid rgb(215 228 203 / 13%); border-radius: 7px; background: #29372a; }
+      .sidebar-note strong { color: #e6eddf; font: 14px var(--serif); font-weight: 400; }
+      .sidebar-note p { margin: 6px 0 0; color: #9eab99; font-size: 8px; line-height: 1.6; }
+      .workspace { min-width: 0; padding: 29px clamp(20px, 3.2vw, 48px) 54px; background: var(--canvas); }
+      .workspace-page { max-width: 1050px; margin: 0 auto; }
+      .breadcrumbs { margin: 0 0 13px; color: var(--muted); font-size: 9px; }
+      .breadcrumbs span { margin: 0 7px; color: #a6ada3; }
+      .page-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; margin-bottom: 21px; }
+      .page-header h2 { margin: 0; color: var(--text); font: 28px var(--serif); font-weight: 400; letter-spacing: -.3px; }
+      .page-header p { max-width: 620px; margin: 7px 0 0; color: var(--muted); font-size: 10px; line-height: 1.6; }
+      .eyebrow { margin: 0 0 6px; color: var(--moss); font-size: 8px; font-weight: 700; letter-spacing: 1.2px; text-transform: uppercase; }
+      .button { min-height: 36px; display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 0 13px; border: 1px solid #d5dccf; border-radius: 4px; background: var(--card); color: #53604e; cursor: pointer; font-size: 10px; text-decoration: none; white-space: nowrap; }
+      .button:hover { border-color: #aab99b; background: #f5f7f1; }
+      .button-primary { border-color: var(--moss); background: var(--moss); color: #fff; }
+      .button-primary:hover { border-color: #4c603e; background: #4c603e; }
+      .button-danger { border-color: #e5c7c2; color: #9a4036; }
+      .button-small { min-height: 29px; padding: 0 9px; font-size: 9px; }
+      .button-plain { border-color: transparent; background: transparent; color: #607650; }
+      .header-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+      .summary-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; margin: 0 0 17px; }
+      .summary-card { min-height: 70px; padding: 13px 15px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+      .summary-card span { display: block; color: var(--muted); font-size: 8px; }
+      .summary-card strong { display: block; margin-top: 7px; color: #29312b; font: 20px var(--serif); font-weight: 400; }
+      .panel { border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+      .panel-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 15px 17px; border-bottom: 1px solid var(--line); }
+      .panel-heading h3 { margin: 0; color: var(--text); font: 16px var(--serif); font-weight: 400; }
+      .panel-heading p { margin: 4px 0 0; color: var(--muted); font-size: 8px; }
+      .table-tools { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 15px; border-bottom: 1px solid var(--line); }
+      .field-control { min-height: 34px; padding: 0 10px; border: 1px solid #d8ded4; border-radius: 4px; background: #fff; color: var(--text); font-size: 9px; }
+      .search-control { width: min(250px, 100%); }
+      .table-scroll { overflow-x: auto; }
+      table { width: 100%; border-collapse: collapse; text-align: left; }
+      th { padding: 10px 13px; background: #f7f8f3; color: #7a8379; font-size: 8px; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; white-space: nowrap; }
+      td { padding: 12px 13px; border-top: 1px solid #edf0e9; color: #49534a; font-size: 9px; vertical-align: middle; }
+      td strong { display: block; color: #29312b; font-size: 9px; font-weight: 600; }
+      td small { display: block; margin-top: 4px; color: var(--muted); font-size: 8px; line-height: 1.4; }
+      .record-name { display: flex; align-items: center; gap: 9px; min-width: 170px; }
+      .record-name .avatar { width: 30px; height: 30px; }
+      .status { display: inline-flex; align-items: center; gap: 5px; padding: 4px 7px; border-radius: 10px; background: #edf3e8; color: #537046; font-size: 8px; white-space: nowrap; }
+      .status::before { width: 5px; height: 5px; border-radius: 50%; background: #799967; content: ""; }
+      .status-neutral { background: #f0f1ed; color: #667064; }
+      .status-neutral::before { background: #929b8f; }
+      .status-warn { background: #fbf0df; color: #8a652c; }
+      .status-warn::before { background: #c18b3b; }
+      .row-actions { display: flex; align-items: center; gap: 4px; }
+      .row-actions .button { min-height: 27px; padding: 0 7px; }
+      .list-state { min-height: 320px; display: grid; place-items: center; padding: 26px; text-align: center; }
+      .state-message { max-width: 360px; }
+      .state-icon { width: 42px; height: 42px; display: grid; place-items: center; margin: 0 auto 13px; border: 1px solid #e1e5dc; border-radius: 50%; background: #f7f8f3; color: #607650; font: 19px var(--serif); }
+      .state-message h3 { margin: 0; color: var(--text); font: 18px var(--serif); font-weight: 400; }
+      .state-message p { margin: 7px 0 14px; color: var(--muted); font-size: 9px; line-height: 1.6; }
+      .error-copy { color: #923d34 !important; }
+      .skeleton { height: 13px; margin: 10px auto; border-radius: 4px; background: linear-gradient(90deg, #ecefe8 25%, #f7f8f3 50%, #ecefe8 75%); background-size: 200% 100%; animation: shimmer 1.3s infinite linear; }
+      .skeleton-row { display: grid; grid-template-columns: 1.5fr 1fr .8fr .8fr; align-items: center; gap: 18px; min-height: 52px; padding: 0 18px; border-top: 1px solid #edf0e9; }
+      .skeleton-row .skeleton { width: 100%; margin: 0; }
+      @keyframes shimmer { to { background-position: -200% 0; } }
+      .helper-note { margin: 12px 0 0; color: var(--muted); font-size: 8px; line-height: 1.6; }
+      .badge-note { display: inline-flex; align-items: center; padding: 5px 8px; border: 1px solid #e1e5dc; border-radius: 4px; background: #f8f9f5; color: #65705f; font-size: 8px; }
+
+      .profile-hero { display: flex; align-items: center; justify-content: space-between; gap: 18px; padding: 19px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+      .profile-identity { display: flex; align-items: center; gap: 14px; min-width: 0; }
+      .profile-identity .avatar { width: 54px; height: 54px; font-size: 14px; }
+      .profile-identity h3 { margin: 0; color: var(--text); font: 22px var(--serif); font-weight: 400; }
+      .profile-identity p { margin: 5px 0 0; color: var(--muted); font-size: 9px; }
+      .profile-grid { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: 13px; margin-top: 14px; }
+      .detail-card { padding: 17px; border: 1px solid var(--line); border-radius: 6px; background: var(--card); }
+      .detail-card h3 { margin: 0 0 14px; color: var(--text); font: 16px var(--serif); font-weight: 400; }
+      .detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; }
+      .detail-item span { display: block; color: var(--muted); font-size: 8px; }
+      .detail-item strong { display: block; margin-top: 5px; color: #374138; font-size: 9px; font-weight: 500; overflow-wrap: anywhere; }
+      .timeline { margin: 6px 0 0; padding: 0; list-style: none; }
+      .timeline-item { position: relative; display: grid; grid-template-columns: 86px 15px minmax(0, 1fr); gap: 11px; padding: 0 0 20px; }
+      .timeline-item:not(:last-child)::after { position: absolute; top: 8px; bottom: -1px; left: 103px; width: 1px; background: #dce3d6; content: ""; }
+      .timeline-date { padding-top: 2px; color: var(--muted); font-size: 8px; line-height: 1.5; text-align: right; }
+      .timeline-marker { z-index: 1; width: 10px; height: 10px; margin: 2px auto 0; border: 2px solid #80966b; border-radius: 50%; background: #fff; }
+      .timeline-card { padding: 12px 13px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+      .timeline-card h4 { margin: 0; color: #354136; font-size: 9px; font-weight: 600; }
+      .timeline-card p { margin: 5px 0 0; color: var(--muted); font-size: 8px; line-height: 1.6; }
+      .timeline-tag { display: inline-flex; margin-top: 8px; padding: 4px 6px; border-radius: 3px; background: #edf2e8; color: #607650; font-size: 7px; }
+      .timeline-tag-neutral { background: #f0f1ed; color: #687165; }
+      .timeline-controls { display: flex; align-items: center; gap: 8px; color: var(--muted); font-size: 8px; }
+      .timeline-controls select { min-height: 30px; padding: 0 7px; border: 1px solid #d8ded4; border-radius: 4px; background: #fff; color: var(--text); font-size: 8px; }
+      .timeline-empty, .timeline-error, .timeline-restricted { padding: 20px; border: 1px dashed #dce2d7; border-radius: 5px; color: var(--muted); font-size: 9px; line-height: 1.6; }
+      .timeline-error { border-color: #e5c7c2; background: #fff8f6; color: #923d34; }
+      .timeline-restricted { background: #f7f8f3; }
+
+      .dialog {
+        width: min(560px, calc(100% - 28px));
+        max-height: min(88vh, 760px);
+        padding: 0;
+        overflow: auto;
+        border: 1px solid #e1e5dc;
+        border-radius: 8px;
+        background: #fffefa;
+        color: var(--text);
+        box-shadow: 0 24px 80px rgb(0 0 0 / 30%);
+      }
+      .dialog::backdrop { background: rgb(16 21 18 / 62%); }
+      .dialog-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 20px 22px 15px; border-bottom: 1px solid var(--line); }
+      .dialog-header h2 { margin: 0; font: 22px var(--serif); font-weight: 400; }
+      .dialog-header p { margin: 5px 0 0; color: var(--muted); font-size: 9px; line-height: 1.5; }
+      .dialog-close { width: 30px; height: 30px; border: 1px solid var(--line); border-radius: 4px; background: #fff; cursor: pointer; }
+      .dialog-body { display: grid; gap: 13px; padding: 18px 22px; }
+      .form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+      .form-field { display: grid; gap: 6px; color: #465146; font-size: 9px; font-weight: 600; }
+      .form-field-full { grid-column: 1 / -1; }
+      .form-field input, .form-field select, .form-field textarea { width: 100%; min-height: 37px; padding: 8px 10px; border: 1px solid #cfd7cb; border-radius: 4px; background: #fff; color: var(--text); font-size: 10px; }
+      .form-field textarea { min-height: 76px; resize: vertical; }
+      .form-field small { color: var(--muted); font-size: 8px; font-weight: 400; }
+      .dialog-footer { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 13px 22px 18px; border-top: 1px solid var(--line); }
+      .confirm-icon { width: 38px; height: 38px; display: grid; place-items: center; border-radius: 50%; background: #fbefed; color: #9a4036; font-size: 15px; }
+      .confirm-copy { display: grid; gap: 6px; }
+      .confirm-copy strong { font: 18px var(--serif); font-weight: 400; }
+      .confirm-copy p { margin: 0; color: var(--muted); font-size: 9px; line-height: 1.6; }
+      .confirm-layout { display: flex; align-items: flex-start; gap: 12px; padding: 22px; }
+      .toast { position: fixed; right: 20px; bottom: 20px; z-index: 10; max-width: min(360px, calc(100% - 40px)); padding: 12px 15px; border: 1px solid #d4dfcb; border-radius: 5px; background: #28372a; color: #eff4e8; box-shadow: 0 10px 35px rgb(0 0 0 / 22%); font-size: 10px; }
+      .preview-footer { max-width: 1500px; margin: 0 auto; padding: 14px 22px 22px; color: #96a095; font-size: 8px; text-align: center; }
+
+      @media (max-width: 900px) {
+        .app-layout { grid-template-columns: 1fr; }
+        .sidebar { min-height: 0; flex-direction: row; align-items: center; gap: 15px; padding: 11px 16px; }
+        .sidebar-label, .sidebar-note { display: none; }
+        .nav-list { display: flex; margin-left: auto; overflow-x: auto; }
+        .nav-item { min-height: 32px; flex: 0 0 auto; }
+        .nav-item.is-active::before { display: none; }
+        .profile-grid { grid-template-columns: 1fr; }
+      }
+      @media (max-width: 620px) {
+        .preview-top { padding-block: 16px; }
+        .preview-heading { padding-top: 23px; }
+        .preview-heading h1 { font-size: 26px; }
+        .preview-label { max-width: 145px; line-height: 1.5; }
+        .control-row { align-items: flex-start; }
+        .screen-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .screen-tab { text-align: left; }
+        .app-frame { border-radius: 7px 7px 0 0; }
+        .app-topbar { padding: 0 15px; }
+        .app-context { padding: 0 15px; }
+        .workspace { padding: 23px 14px 35px; }
+        .sidebar { align-items: flex-start; flex-direction: column; gap: 9px; padding: 11px 13px 9px; }
+        .sidebar-brand-copy small { display: none; }
+        .nav-list { width: 100%; margin: 0; }
+        .nav-item { padding-inline: 8px; font-size: 8px; }
+        .page-header { flex-direction: column; }
+        .page-header h2 { font-size: 25px; }
+        .summary-row { gap: 6px; }
+        .summary-card { padding: 10px; }
+        .summary-card strong { font-size: 17px; }
+        .panel-heading { align-items: flex-start; flex-direction: column; }
+        .table-tools > * { flex: 1 1 130px; }
+        .search-control { width: auto; }
+        .profile-hero { align-items: flex-start; flex-direction: column; }
+        .profile-identity h3 { font-size: 19px; }
+        .detail-grid { gap: 12px; }
+        .timeline-item { grid-template-columns: 58px 12px minmax(0, 1fr); gap: 7px; }
+        .timeline-item:not(:last-child)::after { left: 71px; }
+        .timeline-card { padding: 10px; }
+        .form-grid { grid-template-columns: 1fr; }
+        .form-field-full { grid-column: auto; }
+        .dialog-header, .dialog-body { padding-inline: 16px; }
+        .dialog-footer { padding-inline: 16px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <header class="preview-top">
+      <div class="preview-brand">Hope<span>, Inc.</span></div>
+      <div class="preview-label">Sprint 3 · HR high-fidelity mockup</div>
+    </header>
+    <section class="preview-heading" aria-labelledby="preview-title">
+      <p class="eyebrow">Design handoff · S3-UIX-04</p>
+      <h1 id="preview-title">People &amp; HR workspace</h1>
+      <p>Interactive static preview of department and job management, the employee directory, and an employee profile with job history. All records are illustrative; this file does not connect to the application or save data.</p>
+    </section>
+
+    <section class="preview-controls" aria-label="Mockup controls">
+      <div class="control-row">
+        <div class="control-group">
+          <span class="control-label">Screen</span>
+          <div class="screen-tabs" role="group" aria-label="Choose a screen">
+            <button class="screen-tab" type="button" data-screen-target="departments" aria-pressed="true">Departments</button>
+            <button class="screen-tab" type="button" data-screen-target="jobs" aria-pressed="false">Jobs</button>
+            <button class="screen-tab" type="button" data-screen-target="employees" aria-pressed="false">Employee list</button>
+            <button class="screen-tab" type="button" data-screen-target="profile" aria-pressed="false">Employee profile</button>
+          </div>
+        </div>
+        <fieldset class="control-group" id="list-state-controls" style="border:0;margin:0;padding:0">
+          <legend class="control-label">List state</legend>
+          <div class="state-tabs" role="group" aria-label="Choose a list state">
+            <button class="state-tab" type="button" data-state-target="loaded" aria-pressed="true">Loaded</button>
+            <button class="state-tab" type="button" data-state-target="loading" aria-pressed="false">Loading</button>
+            <button class="state-tab" type="button" data-state-target="empty" aria-pressed="false">Empty</button>
+            <button class="state-tab" type="button" data-state-target="error" aria-pressed="false">Error</button>
+          </div>
+        </fieldset>
+      </div>
+    </section>
+
+    <main class="app-frame">
+      <header class="app-topbar">
+        <div class="app-top-brand">Hope<span>, Inc.</span></div>
+        <div class="app-account"><span class="app-account-dot" aria-hidden="true"></span><span>Preview account</span></div>
+      </header>
+      <div class="app-context">
+        <div>Hope Workspace <span aria-hidden="true">/</span> <strong>People &amp; HR</strong></div>
+        <div class="app-context-profile"><span>Design preview</span><span class="avatar" aria-hidden="true">HP</span></div>
+      </div>
+      <div class="app-layout">
+        <aside class="sidebar" aria-label="Workspace navigation">
+          <div class="sidebar-brand">
+            <span class="sidebar-mark" aria-hidden="true">H</span>
+            <span class="sidebar-brand-copy"><strong>HOPE WORKSPACE</strong><small>People operations</small></span>
+          </div>
+          <p class="sidebar-label">WORKSPACE</p>
+          <nav class="nav-list" aria-label="Main navigation">
+            <span class="nav-item"><span class="nav-icon" aria-hidden="true">⌂</span>Overview</span>
+            <span class="nav-item"><span class="nav-icon" aria-hidden="true">▦</span>Products</span>
+            <span class="nav-item"><span class="nav-icon" aria-hidden="true">◉</span>Customers</span>
+            <span class="nav-item is-active" aria-current="page"><span class="nav-icon" aria-hidden="true">♧</span>People</span>
+          </nav>
+          <div class="sidebar-note">
+            <strong>People first.</strong>
+            <p>A considered home for the records, roles, and history that help your team grow.</p>
+          </div>
+        </aside>
+
+        <div class="workspace">
+          <section class="workspace-page" data-screen-panel="departments">
+            <p class="breadcrumbs">Workspace <span>/</span> People &amp; HR <span>/</span> Departments</p>
+            <header class="page-header">
+              <div><p class="eyebrow">Organization</p><h2>Departments</h2><p>Keep teams organized and make department ownership easy to understand.</p></div>
+              <div class="header-actions"><button class="button button-primary" type="button" data-open-dialog="department-form">＋ Add department</button></div>
+            </header>
+            <div class="summary-row" aria-label="Illustrative department summary">
+              <div class="summary-card"><span>Departments</span><strong>05</strong></div>
+              <div class="summary-card"><span>People assigned</span><strong>28</strong></div>
+              <div class="summary-card"><span>Unassigned records</span><strong>02</strong></div>
+            </div>
+            <section class="panel" aria-labelledby="department-list-title">
+              <div class="panel-heading"><div><h3 id="department-list-title">Department directory</h3><p>Department names and descriptions with employee counts derived from assignments.</p></div><span class="badge-note">Illustrative records</span></div>
+              <div class="list-view" data-list-view>
+                <div class="list-state-content" data-list-state="loaded">
+                  <div class="table-tools"><input class="field-control search-control" type="search" aria-label="Search departments" placeholder="Search departments"><button class="button button-small" type="button">Filter</button></div>
+                  <div class="table-scroll"><table><thead><tr><th>Department</th><th>People</th><th>Created</th><th>Actions</th></tr></thead><tbody>
+                    <tr><td><strong>Customer Experience</strong><small>Helping every customer feel supported.</small></td><td>08 people</td><td>Jan 12, 2024</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="department-form" data-record-name="Customer Experience">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="department" data-confirm-name="Customer Experience" data-confirm-count="8">Delete</button></div></td></tr>
+                    <tr><td><strong>Operations</strong><small>Building reliable, thoughtful processes.</small></td><td>07 people</td><td>Feb 02, 2024</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="department-form" data-record-name="Operations">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="department" data-confirm-name="Operations" data-confirm-count="7">Delete</button></div></td></tr>
+                    <tr><td><strong>People &amp; Culture</strong><small>Supporting the people behind our work.</small></td><td>05 people</td><td>Feb 19, 2024</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="department-form" data-record-name="People &amp; Culture">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="department" data-confirm-name="People &amp; Culture" data-confirm-count="5">Delete</button></div></td></tr>
+                    <tr><td><strong>Product</strong><small>Making useful, human-centered products.</small></td><td>08 people</td><td>Mar 04, 2024</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="department-form" data-record-name="Product">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="department" data-confirm-name="Product" data-confirm-count="8">Delete</button></div></td></tr>
+                    <tr><td><strong>Research</strong><small>A new team with no employee assignments yet.</small></td><td>00 people</td><td>May 01, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="department-form" data-record-name="Research">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="department" data-confirm-name="Research" data-confirm-count="0">Delete</button></div></td></tr>
+                  </tbody></table></div>
+                  <p class="helper-note" style="padding:0 15px 12px">Counts are display examples and should be computed from employee department assignments, not manually maintained.</p>
+                </div>
+                <div class="list-state-content list-state" data-list-state="loading" hidden aria-live="polite">
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">…</div><h3>Loading departments</h3><p>Department records are being retrieved.</p></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="empty" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">＋</div><h3>No departments yet</h3><p>Create a department to organize people and make assignments easier to manage.</p><button class="button button-primary" type="button" data-open-dialog="department-form">Add department</button></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="error" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">!</div><h3>Departments could not be loaded</h3><p class="error-copy">Your records are safe. Check your connection and try again.</p><button class="button" type="button" data-retry>Retry preview</button></div>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="workspace-page" data-screen-panel="jobs" hidden>
+            <p class="breadcrumbs">Workspace <span>/</span> People &amp; HR <span>/</span> Jobs</p>
+            <header class="page-header">
+              <div><p class="eyebrow">Organization</p><h2>Jobs</h2><p>Manage the job catalog used for employee assignments.</p></div>
+              <div class="header-actions"><button class="button button-primary" type="button" data-open-dialog="job-form">＋ Add job</button></div>
+            </header>
+            <div class="summary-row" aria-label="Illustrative job summary">
+              <div class="summary-card"><span>Job titles</span><strong>13</strong></div>
+              <div class="summary-card"><span>People assigned</span><strong>26</strong></div>
+              <div class="summary-card"><span>Unassigned records</span><strong>02</strong></div>
+            </div>
+            <section class="panel" aria-labelledby="job-list-title">
+              <div class="panel-heading"><div><h3 id="job-list-title">Job catalog</h3><p>Job titles and descriptions; assignments are managed on employee records.</p></div><span class="badge-note">Illustrative records</span></div>
+              <div class="list-view" data-list-view>
+                <div class="list-state-content" data-list-state="loaded">
+                  <div class="table-tools"><input class="field-control search-control" type="search" aria-label="Search jobs" placeholder="Search job titles"><button class="button button-small" type="button">Filter</button></div>
+                  <div class="table-scroll"><table><thead><tr><th>Job title</th><th>Description</th><th>Last updated</th><th>Actions</th></tr></thead><tbody>
+                    <tr><td><strong>Customer Success Manager</strong><small>Created Jan 15, 2024</small></td><td>Guide customers through their journey.</td><td>Jun 12, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="job-form" data-record-name="Customer Success Manager">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="job" data-confirm-name="Customer Success Manager" data-confirm-count="6">Delete</button></div></td></tr>
+                    <tr><td><strong>Operations Analyst</strong><small>Created Feb 08, 2024</small></td><td>Improve processes with careful analysis.</td><td>Jun 06, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="job-form" data-record-name="Operations Analyst">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="job" data-confirm-name="Operations Analyst" data-confirm-count="4">Delete</button></div></td></tr>
+                    <tr><td><strong>Product Designer</strong><small>Created Mar 05, 2024</small></td><td>Shape clear, accessible product experiences.</td><td>May 28, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="job-form" data-record-name="Product Designer">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="job" data-confirm-name="Product Designer" data-confirm-count="5">Delete</button></div></td></tr>
+                    <tr><td><strong>People Coordinator</strong><small>Created Mar 18, 2024</small></td><td>Help keep people programs running smoothly.</td><td>May 14, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="job-form" data-record-name="People Coordinator">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="job" data-confirm-name="People Coordinator" data-confirm-count="3">Delete</button></div></td></tr>
+                    <tr><td><strong>Research Assistant</strong><small>Created May 01, 2025</small></td><td>Support research work across the organization.</td><td>May 01, 2025</td><td><div class="row-actions"><button class="button button-small" type="button" data-open-dialog="job-form" data-record-name="Research Assistant">Edit</button><button class="button button-small button-danger" type="button" data-confirm-kind="job" data-confirm-name="Research Assistant" data-confirm-count="0">Delete</button></div></td></tr>
+                  </tbody></table></div>
+                  <p class="helper-note" style="padding:0 15px 12px">Job assignments are linked to employees; a job with assigned employees cannot be deleted.</p>
+                </div>
+                <div class="list-state-content list-state" data-list-state="loading" hidden aria-live="polite">
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">…</div><h3>Loading jobs</h3><p>Job records are being retrieved.</p></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="empty" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">＋</div><h3>No jobs yet</h3><p>Add a job title to make it available for employee assignments.</p><button class="button button-primary" type="button" data-open-dialog="job-form">Add job</button></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="error" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">!</div><h3>Jobs could not be loaded</h3><p class="error-copy">Your records are safe. Check your connection and try again.</p><button class="button" type="button" data-retry>Retry preview</button></div>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="workspace-page" data-screen-panel="employees" hidden>
+            <p class="breadcrumbs">Workspace <span>/</span> People &amp; HR <span>/</span> Employees</p>
+            <header class="page-header">
+              <div><p class="eyebrow">People directory</p><h2>Employees</h2><p>Find a person and review their current role, team, and employment status.</p></div>
+              <div class="header-actions"><button class="button button-primary" type="button" data-open-dialog="employee-form">＋ Add employee</button></div>
+            </header>
+            <div class="summary-row" aria-label="Illustrative employee summary">
+              <div class="summary-card"><span>Active records</span><strong>28</strong></div>
+              <div class="summary-card"><span>On leave</span><strong>02</strong></div>
+              <div class="summary-card"><span>Departments</span><strong>04</strong></div>
+            </div>
+            <section class="panel" aria-labelledby="employee-list-title">
+              <div class="panel-heading"><div><h3 id="employee-list-title">Employee directory</h3><p>Search by employee number, name, or email. Filter by department, job, and record status.</p></div><span class="badge-note">Illustrative records</span></div>
+              <div class="list-view" data-list-view>
+                <div class="list-state-content" data-list-state="loaded">
+                  <div class="table-tools"><input class="field-control search-control" type="search" aria-label="Search employees" placeholder="Search name, number, or email"><select class="field-control" aria-label="Filter by department"><option>All departments</option><option>Customer Experience</option><option>Operations</option><option>People &amp; Culture</option></select><select class="field-control" aria-label="Filter by employment status"><option>All employment statuses</option><option>Active</option><option>On leave</option><option>Terminated</option></select></div>
+                  <div class="table-scroll"><table><thead><tr><th>Employee</th><th>Job</th><th>Department</th><th>Employment</th><th>Record</th><th>Actions</th></tr></thead><tbody>
+                    <tr><td><div class="record-name"><span class="avatar" aria-hidden="true">MC</span><span><strong>Maya Chen</strong><small>EMP-0018 · maya.chen@example.test</small></span></div></td><td>Product Designer</td><td>Product</td><td><span class="status">Active</span></td><td><span class="status">Active</span></td><td><div class="row-actions"><button class="button button-small" type="button" data-screen-target="profile">View</button><button class="button button-small" type="button" data-open-dialog="employee-form" data-record-name="Maya Chen">Edit</button></div></td></tr>
+                    <tr><td><div class="record-name"><span class="avatar" aria-hidden="true">JL</span><span><strong>Jordan Lee</strong><small>EMP-0019 · jordan.lee@example.test</small></span></div></td><td>Operations Analyst</td><td>Operations</td><td><span class="status">Active</span></td><td><span class="status">Active</span></td><td><div class="row-actions"><button class="button button-small" type="button" data-screen-target="profile">View</button><button class="button button-small" type="button" data-open-dialog="employee-form">Edit</button></div></td></tr>
+                    <tr><td><div class="record-name"><span class="avatar" aria-hidden="true">AR</span><span><strong>Amara Reyes</strong><small>EMP-0020 · amara.reyes@example.test</small></span></div></td><td>People Coordinator</td><td>People &amp; Culture</td><td><span class="status status-warn">On leave</span></td><td><span class="status">Active</span></td><td><div class="row-actions"><button class="button button-small" type="button" data-screen-target="profile">View</button><button class="button button-small" type="button" data-open-dialog="employee-form">Edit</button></div></td></tr>
+                    <tr><td><div class="record-name"><span class="avatar" aria-hidden="true">SK</span><span><strong>Sam Kim</strong><small>EMP-0021 · sam.kim@example.test</small></span></div></td><td>Customer Success Manager</td><td>Customer Experience</td><td><span class="status">Active</span></td><td><span class="status">Active</span></td><td><div class="row-actions"><button class="button button-small" type="button" data-screen-target="profile">View</button><button class="button button-small" type="button" data-open-dialog="employee-form">Edit</button></div></td></tr>
+                  </tbody></table></div>
+                  <p class="helper-note" style="padding:0 15px 12px">Employment status and employee-record status are separate values and must remain separately labeled.</p>
+                </div>
+                <div class="list-state-content list-state" data-list-state="loading" hidden aria-live="polite">
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">…</div><h3>Loading employees</h3><p>Employee records are being retrieved.</p></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="empty" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">＋</div><h3>No employees yet</h3><p>Add an employee record to begin building your people directory.</p><button class="button button-primary" type="button" data-open-dialog="employee-form">Add employee</button></div>
+                </div>
+                <div class="list-state-content list-state" data-list-state="error" hidden>
+                  <div class="state-message"><div class="state-icon" aria-hidden="true">!</div><h3>Employees could not be loaded</h3><p class="error-copy">Your records are safe. Check your connection and try again.</p><button class="button" type="button" data-retry>Retry preview</button></div>
+                </div>
+              </div>
+            </section>
+          </section>
+
+          <section class="workspace-page" data-screen-panel="profile" hidden>
+            <p class="breadcrumbs">Workspace <span>/</span> People &amp; HR <span>/</span> Employees <span>/</span> Profile</p>
+            <header class="page-header">
+              <div><p class="eyebrow">Employee profile</p><h2>People details</h2><p>Current assignment, contact information, and a chronological view of recorded job history.</p></div>
+              <div class="header-actions"><button class="button" type="button" data-screen-target="employees">← Back to employees</button></div>
+            </header>
+            <div class="profile-hero">
+              <div class="profile-identity"><span class="avatar" aria-hidden="true">MC</span><div><h3>Maya Chen</h3><p>EMP-0018 <span aria-hidden="true">·</span> Product Designer <span aria-hidden="true">·</span> Product</p></div></div>
+              <div class="header-actions"><span class="status">Active record</span><button class="button" type="button" data-open-dialog="employee-form" data-record-name="Maya Chen">Edit profile</button></div>
+            </div>
+            <div class="profile-grid">
+              <section class="detail-card" aria-labelledby="contact-title">
+                <h3 id="contact-title">Contact details</h3>
+                <div class="detail-grid">
+                  <div class="detail-item"><span>Email</span><strong>maya.chen@example.test</strong></div>
+                  <div class="detail-item"><span>Phone</span><strong>+1 (555) 010-0180</strong></div>
+                  <div class="detail-item"><span>First name</span><strong>Maya</strong></div>
+                  <div class="detail-item"><span>Last name</span><strong>Chen</strong></div>
+                </div>
+              </section>
+              <section class="detail-card" aria-labelledby="employment-title">
+                <h3 id="employment-title">Employment details</h3>
+                <div class="detail-grid">
+                  <div class="detail-item"><span>Current job</span><strong>Product Designer</strong></div>
+                  <div class="detail-item"><span>Department</span><strong>Product</strong></div>
+                  <div class="detail-item"><span>Hire date</span><strong>March 04, 2023</strong></div>
+                  <div class="detail-item"><span>Employment type</span><strong>Full-time</strong></div>
+                  <div class="detail-item"><span>Employment status</span><strong><span class="status">Active</span></strong></div>
+                  <div class="detail-item"><span>Employee record</span><strong><span class="status">Active</span></strong></div>
+                </div>
+              </section>
+            </div>
+            <section class="detail-card" style="margin-top:14px" aria-labelledby="timeline-title">
+              <div class="panel-heading" style="margin:-17px -17px 15px">
+                <div><h3 id="timeline-title">Job history</h3><p>Oldest to newest · historical assignments are separate from the current summary above.</p></div>
+                <label class="timeline-controls" for="timeline-state">Preview state
+                  <select id="timeline-state" data-timeline-state>
+                    <option value="history">History available</option>
+                    <option value="empty">No history</option>
+                    <option value="error">Load error</option>
+                    <option value="restricted">Restricted</option>
+                  </select>
+                </label>
+              </div>
+              <ol class="timeline" data-timeline-view="history">
+                <li class="timeline-item"><time class="timeline-date" datetime="2023-03-04">Mar 04, 2023</time><span class="timeline-marker" aria-hidden="true"></span><div class="timeline-card"><h4>Initial assignment · Associate Designer</h4><p>Product department · Initial recorded role.</p><span class="timeline-tag timeline-tag-neutral">Initial assignment</span></div></li>
+                <li class="timeline-item"><time class="timeline-date" datetime="2024-02-01">Feb 01, 2024</time><span class="timeline-marker" aria-hidden="true"></span><div class="timeline-card"><h4>Department change · Product</h4><p>Previous department: Brand Studio · New department: Product.</p><span class="timeline-tag">Department transfer · illustrative label</span></div></li>
+                <li class="timeline-item"><time class="timeline-date" datetime="2025-01-15">Jan 15, 2025</time><span class="timeline-marker" aria-hidden="true"></span><div class="timeline-card"><h4>Job change · Product Designer</h4><p>Previous job: Associate Designer · New job: Product Designer.</p><span class="timeline-tag timeline-tag-neutral">Job change · not classified as promotion</span></div></li>
+              </ol>
+              <div class="timeline-empty" data-timeline-view="empty" hidden>No job history has been recorded for this employee. This is different from a failed history request.</div>
+              <div class="timeline-error" data-timeline-view="error" hidden>Job history could not be loaded. Please try again; the history is not being treated as empty.</div>
+              <div class="timeline-restricted" data-timeline-view="restricted" hidden>Your access does not allow this job-history record to be viewed.</div>
+              <p class="helper-note">History labels are illustrative; classification must not be inferred from a title or department change. Compensation is separate and is not shown in this mockup.</p>
+            </section>
+          </section>
+        </div>
+      </div>
+    </main>
+    <footer class="preview-footer">Static design artifact · Illustrative data only · No network requests or application data changes</footer>
+
+    <dialog class="dialog" id="department-form" data-add-title="Add department" data-edit-title="Edit department" aria-labelledby="department-form-title">
+      <form data-preview-form>
+        <div class="dialog-header"><div><h2 id="department-form-title" data-dialog-title>Add department</h2><p>Define a clear name and optional description for this team.</p></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+        <div class="dialog-body"><div class="form-grid">
+          <label class="form-field form-field-full">Department name <input name="name" maxlength="120" required placeholder="e.g. Product"></label>
+          <label class="form-field form-field-full">Description <textarea name="description" maxlength="2000" placeholder="What does this department do?"></textarea><small>Optional · 2,000 characters maximum</small></label>
+        </div></div>
+        <div class="dialog-footer"><button class="button" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save department</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="job-form" data-add-title="Add job" data-edit-title="Edit job" aria-labelledby="job-form-title">
+      <form data-preview-form>
+        <div class="dialog-header"><div><h2 id="job-form-title" data-dialog-title>Add job</h2><p>Create a reusable job title for employee assignments.</p></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+        <div class="dialog-body"><div class="form-grid">
+          <label class="form-field form-field-full">Job title <input name="title" maxlength="150" required placeholder="e.g. Product Designer"></label>
+          <label class="form-field form-field-full">Description <textarea name="description" maxlength="2000" placeholder="Describe the job"></textarea><small>Optional · 2,000 characters maximum</small></label>
+        </div></div>
+        <div class="dialog-footer"><button class="button" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save job</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="employee-form" data-add-title="Add employee" data-edit-title="Edit employee" aria-labelledby="employee-form-title">
+      <form data-preview-form>
+        <div class="dialog-header"><div><h2 id="employee-form-title" data-dialog-title>Add employee</h2><p>Employee details and assignment information.</p></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+        <div class="dialog-body"><div class="form-grid">
+          <label class="form-field">Employee number <input name="employee_code" required placeholder="EMP-0022"></label>
+          <label class="form-field">Email <input name="email" type="email" required placeholder="name@example.test"></label>
+          <label class="form-field">First name <input name="first_name" required></label>
+          <label class="form-field">Last name <input name="last_name" required></label>
+          <label class="form-field">Phone <input name="phone" type="tel" placeholder="Optional"></label>
+          <label class="form-field">Hire date <input name="hire_date" type="date" required></label>
+          <label class="form-field">Department <select name="department_id" required><option value="">Choose department</option><option>Customer Experience</option><option>Operations</option><option>People &amp; Culture</option><option>Product</option></select></label>
+          <label class="form-field">Job <select name="job_id" required><option value="">Choose job</option><option>Customer Success Manager</option><option>Operations Analyst</option><option>People Coordinator</option><option>Product Designer</option></select></label>
+          <label class="form-field">Employment type <select name="employment_type" required><option value="">Choose type</option><option>Full-time</option><option>Part-time</option><option>Contract</option></select></label>
+          <label class="form-field">Employment status <select name="employment_status" required><option>Active</option><option>On leave</option><option>Suspended</option><option>Terminated</option></select></label>
+        </div><p class="helper-note">Separation date becomes required for terminated employment. Record status (active or archived) is managed separately.</p></div>
+        <div class="dialog-footer"><button class="button" type="button" data-close-dialog>Cancel</button><button class="button button-primary" type="submit">Save employee</button></div>
+      </form>
+    </dialog>
+
+    <dialog class="dialog" id="confirm-dialog" aria-labelledby="confirm-title">
+      <div class="dialog-header"><div><p class="eyebrow">Confirmation</p></div><button class="dialog-close" type="button" data-close-dialog aria-label="Close dialog">×</button></div>
+      <div class="confirm-layout"><span class="confirm-icon" aria-hidden="true">!</span><div class="confirm-copy"><strong id="confirm-title">Delete record?</strong><p id="confirm-description"></p></div></div>
+      <div class="dialog-footer"><button class="button" type="button" data-close-dialog>Cancel</button><button class="button button-danger" type="button" id="confirm-submit">Delete</button></div>
+    </dialog>
+    <div class="toast" id="preview-toast" role="status" aria-live="polite" hidden></div>
+
+    <script>
+      (() => {
+        const screenButtons = [...document.querySelectorAll("[data-screen-target]")];
+        const screenPanels = [...document.querySelectorAll("[data-screen-panel]")];
+        const stateButtons = [...document.querySelectorAll("[data-state-target]")];
+        const listStateControls = document.querySelector("#list-state-controls");
+        const toast = document.querySelector("#preview-toast");
+        const confirmDialog = document.querySelector("#confirm-dialog");
+        let currentScreen = "departments";
+        let pendingConfirm = null;
+        let toastTimer;
+
+        function showToast(message) {
+          toast.textContent = message;
+          toast.hidden = false;
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(() => { toast.hidden = true; }, 3200);
+        }
+
+        function setScreen(screen) {
+          currentScreen = screen;
+          screenPanels.forEach((panel) => { panel.hidden = panel.dataset.screenPanel !== screen; });
+          screenButtons.forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.screenTarget === screen));
+          });
+          const isList = screen !== "profile";
+          listStateControls.disabled = !isList;
+          listStateControls.setAttribute("aria-disabled", String(!isList));
+        }
+
+        function setListState(state) {
+          const panel = document.querySelector(`[data-screen-panel="${currentScreen}"]`);
+          if (!panel) return;
+          const list = panel.querySelector("[data-list-view]");
+          if (!list) return;
+          list.querySelectorAll("[data-list-state]").forEach((view) => {
+            view.hidden = view.dataset.listState !== state;
+          });
+          stateButtons.forEach((button) => {
+            button.setAttribute("aria-pressed", String(button.dataset.stateTarget === state));
+          });
+        }
+
+        function openDialog(id, trigger) {
+          const dialog = document.getElementById(id);
+          if (!dialog || typeof dialog.showModal !== "function") return;
+          const form = dialog.querySelector("form");
+          form?.reset();
+          const recordName = trigger?.dataset.recordName;
+          const title = dialog.querySelector("[data-dialog-title]");
+          if (title) title.textContent = recordName ? dialog.dataset.editTitle : dialog.dataset.addTitle;
+          if (recordName && form) {
+            if (id === "employee-form") {
+              const [firstName, ...lastName] = recordName.split(" ");
+              form.elements.namedItem("first_name").value = firstName;
+              form.elements.namedItem("last_name").value = lastName.join(" ");
+              form.elements.namedItem("employee_code").value = "EMP-0018";
+              form.elements.namedItem("email").value = "maya.chen@example.test";
+              form.elements.namedItem("phone").value = "+1 (555) 010-0180";
+              form.elements.namedItem("hire_date").value = "2023-03-04";
+              form.elements.namedItem("department_id").value = "Product";
+              form.elements.namedItem("job_id").value = "Product Designer";
+              form.elements.namedItem("employment_type").value = "Full-time";
+              form.elements.namedItem("employment_status").value = "Active";
+            } else {
+              const fieldName = id === "department-form" ? "name" : "title";
+              form.elements.namedItem(fieldName).value = recordName;
+            }
+          }
+          dialog.showModal();
+        }
+
+        screenButtons.forEach((button) => {
+          button.addEventListener("click", () => {
+            setScreen(button.dataset.screenTarget);
+            if (button.dataset.screenTarget !== "profile") setListState("loaded");
+          });
+        });
+
+        stateButtons.forEach((button) => {
+          button.addEventListener("click", () => setListState(button.dataset.stateTarget));
+        });
+
+        document.querySelectorAll("[data-open-dialog]").forEach((button) => {
+          button.addEventListener("click", () => openDialog(button.dataset.openDialog, button));
+        });
+
+        document.querySelectorAll("[data-close-dialog]").forEach((button) => {
+          button.addEventListener("click", () => button.closest("dialog")?.close());
+        });
+
+        document.querySelectorAll("[data-preview-form]").forEach((form) => {
+          form.addEventListener("submit", (event) => {
+            event.preventDefault();
+            form.closest("dialog")?.close();
+            form.reset();
+            showToast("Preview only — no data was saved.");
+          });
+        });
+
+        document.querySelectorAll("[data-retry]").forEach((button) => {
+          button.addEventListener("click", () => {
+            setListState("loaded");
+            showToast("Preview state reset. No request was made.");
+          });
+        });
+
+        document.querySelectorAll("[data-confirm-kind]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const kind = button.dataset.confirmKind;
+            const name = button.dataset.confirmName;
+            const count = Number(button.dataset.confirmCount);
+            const title = kind === "department" ? "Delete department?" : "Delete job?";
+            const dependency = kind === "department" ? "employee" : "employee";
+            document.querySelector("#confirm-title").textContent = title;
+            document.querySelector("#confirm-description").textContent = count > 0
+              ? `${name} has ${count} assigned ${dependency}${count === 1 ? "" : "s"}. Reassign them before deleting this record. This preview will not delete anything.`
+              : `Delete ${name}? This action cannot be undone. This preview will not delete anything.`;
+            pendingConfirm = { blocked: count > 0 };
+            const submit = document.querySelector("#confirm-submit");
+            submit.disabled = count > 0;
+            submit.textContent = count > 0 ? "Reassign people first" : "Delete";
+            confirmDialog.showModal();
+          });
+        });
+
+        document.querySelector("#confirm-submit").addEventListener("click", () => {
+          if (!pendingConfirm || pendingConfirm.blocked) return;
+          confirmDialog.close();
+          showToast("Preview only — no record was deleted.");
+          pendingConfirm = null;
+        });
+
+        document.querySelector("[data-timeline-state]").addEventListener("change", (event) => {
+          document.querySelectorAll("[data-timeline-view]").forEach((view) => {
+            view.hidden = view.dataset.timelineView !== event.target.value;
+          });
+        });
+
+        document.querySelectorAll(".search-control").forEach((input) => {
+          input.addEventListener("input", () => {
+            showToast("Search controls are visual examples; filtering is not connected in this preview.");
+          }, { once: true });
+        });
+
+        setScreen("departments");
+        setListState("loaded");
+      })();
+    </script>
+  </body>
+</html>

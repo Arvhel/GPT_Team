@@ -9,7 +9,13 @@ const navigation = [
   { key: "reports", href: "/reports", label: "Reports" },
 ] as const;
 
-type WorkspaceSection = (typeof navigation)[number]["key"];
+const auditNavigation = {
+  key: "audit-logs",
+  href: "/audit-logs",
+  label: "Audit Logs",
+} as const;
+
+type WorkspaceSection = (typeof navigation)[number]["key"] | "audit-logs";
 
 function NavigationIcon({ section }: { section: WorkspaceSection }) {
   const paths = {
@@ -51,6 +57,13 @@ function NavigationIcon({ section }: { section: WorkspaceSection }) {
         <path d="M14 3.5V8h4M9 12h6M9 15.5h6" />
       </>
     ),
+    "audit-logs": (
+      <>
+        <path d="M5 4.5h14v15H5z" />
+        <path d="M8 8h8M8 11.5h8M8 15h5" />
+        <path d="m15.5 16.5 1.5 1.5 3-3" />
+      </>
+    ),
   };
 
   return (
@@ -71,11 +84,17 @@ function NavigationIcon({ section }: { section: WorkspaceSection }) {
 
 export default function WorkspaceSidebar({
   active,
-  peopleCount = 7,
+  peopleCount,
+  isSuperadmin = false,
 }: {
   active: WorkspaceSection;
   peopleCount?: number;
+  isSuperadmin?: boolean;
 }) {
+  const navigationItems = isSuperadmin
+    ? [...navigation, auditNavigation]
+    : navigation;
+
   return (
     <aside className="workspace-sidebar" aria-label="Workspace navigation">
       <Link
@@ -92,7 +111,7 @@ export default function WorkspaceSidebar({
 
       <p className="workspace-sidebar-label">WORKSPACE</p>
       <nav className="workspace-sidebar-nav">
-        {navigation.map((item) => {
+        {navigationItems.map((item) => {
           const isActive = item.key === active;
 
           return (
@@ -108,7 +127,7 @@ export default function WorkspaceSidebar({
             >
               <NavigationIcon section={item.key} />
               <span>{item.label}</span>
-              {item.key === "people" && (
+              {item.key === "people" && peopleCount !== undefined && (
                 <span className="workspace-sidebar-count">{peopleCount}</span>
               )}
             </Link>

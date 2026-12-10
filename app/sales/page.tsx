@@ -1,5 +1,10 @@
 import Link from "next/link";
-import { getSalesRecords } from "@/app/actions/sales";
+import {
+  getSalesRecords,
+  restoreSale,
+  softDeleteSale,
+} from "@/app/actions/sales";
+import RecordActionConfirmation from "@/app/components/record-action-confirmation";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
 import type { SaleStatus } from "@/utils/supabase/database.types";
 
@@ -12,11 +17,21 @@ type SalesPageProps = {
   }>;
 };
 
-const statuses = ["pending", "completed", "cancelled"] as const satisfies readonly SaleStatus[];
+const statuses = [
+  "pending",
+  "completed",
+  "cancelled",
+  "deleted",
+] as const satisfies readonly SaleStatus[];
 const currency = new Intl.NumberFormat("en-US", {
   style: "currency",
   currency: "USD",
 });
+const paymentStatusLabels = {
+  paid: "Paid",
+  partially_paid: "Partially paid",
+  unpaid: "Unpaid",
+} as const;
 
 function firstParam(value?: string | string[]) {
   return Array.isArray(value) ? value[0] : value;
@@ -58,6 +73,16 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           Sale created successfully.
         </p>
       )}
+      {message === "sale-deleted" && (
+        <p className="form-message form-notice" role="status">
+          Sale deleted. Its payments and audit history have been retained.
+        </p>
+      )}
+      {message === "sale-restored" && (
+        <p className="form-message form-notice" role="status">
+          Sale restored successfully.
+        </p>
+      )}
       {error === "forbidden" && (
         <p className="form-message form-error" role="alert">
           You don’t have permission to manage sales.
@@ -94,11 +119,13 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
           Status
           <select name="status" defaultValue={validStatus}>
             <option value="all">All statuses</option>
-            {statuses.map((status) => (
-              <option key={status} value={status}>
-                {status}
-              </option>
-            ))}
+            {statuses
+              .filter((status) => status !== "deleted" || access.canManageSales)
+              .map((status) => (
+                <option key={status} value={status}>
+                  {status}
+                </option>
+              ))}
           </select>
         </label>
         <button type="submit">Apply filters</button>
@@ -112,8 +139,11 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
               <th scope="col">Customer</th>
               <th scope="col">Salesperson</th>
               <th scope="col">Transaction date</th>
-              <th scope="col">Total</th>
-              <th scope="col">Status</th>
+              <th scope="col">Total billed</th>
+              <th scope="col">Amount paid</th>
+              <th scope="col">Balance due</th>
+              <th scope="col">Payment status</th>
+              <th scope="col">Sale status</th>
               <th scope="col">
                 <span className="visually-hidden">Actions</span>
               </th>
@@ -152,7 +182,22 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
                     {new Date(sale.created_at).toLocaleDateString()}
                   </time>
                 </td>
-                <td data-label="Total">{currency.format(sale.total_amount)}</td>
+                <td data-label="Total billed">
+                  {currency.format(sale.total_amount)}
+                </td>
+                <td data-label="Amount paid">
+                  {currency.format(sale.amount_paid)}
+                </td>
+                <td data-label="Balance due">
+                  {currency.format(sale.outstanding_balance)}
+                </td>
+                <td data-label="Payment status">
+                  <span
+                    className={`sales-payment-status sales-payment-${sale.payment_status}`}
+                  >
+                    {paymentStatusLabels[sale.payment_status]}
+                  </span>
+                </td>
                 <td data-label="Status">
                   <span className={`hrm-status sales-status-${sale.status}`}>
                     {sale.status}
@@ -160,12 +205,32 @@ export default async function SalesPage({ searchParams }: SalesPageProps) {
                 </td>
                 <td data-label="Actions">
                   <Link href={`/sales/${sale.id}`}>View details</Link>
+                  {access.canManageSales &&
+                    (sale.status === "deleted" ? (
+                      <RecordActionConfirmation
+                        action={restoreSale.bind(null, sale.id)}
+                        triggerLabel="Restore"
+                        triggerClassName="sales-row-action"
+                        title="Restore this sale?"
+                        description="The sale will return to its status before deletion. Restoring it may fail if its inventory reservation is no longer available."
+                        confirmLabel="Restore sale"
+                      />
+                    ) : (
+                      <RecordActionConfirmation
+                        action={softDeleteSale.bind(null, sale.id)}
+                        triggerLabel="Delete"
+                        triggerClassName="sales-row-action hrm-danger-button"
+                        title="Delete this sale?"
+                        description="The transaction and payment history will be retained. Its inventory reservation will be released, and you can restore the sale later."
+                        confirmLabel="Delete sale"
+                      />
+                    ))}
                 </td>
               </tr>
             ))}
             {sales.length === 0 && (
               <tr>
-                <td className="hrm-empty" colSpan={7}>
+                <td className="hrm-empty" colSpan={10}>
                   {search || validStatus !== "all" ? (
                     "No sales match these filters."
                   ) : (

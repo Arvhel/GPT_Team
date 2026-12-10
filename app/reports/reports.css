@@ -127,6 +127,12 @@
   font-size: 0.85rem;
 }
 
+.reports-run-summary {
+  margin: 0.35rem 0 0;
+  color: #657166;
+  font-size: 0.78rem;
+}
+
 .reports-print-controls {
   display: flex;
   flex-wrap: wrap;
@@ -164,6 +170,21 @@
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
   gap: 0.9rem;
   margin: 1rem 0 1.1rem;
+}
+
+.reports-sales-filters {
+  align-items: end;
+}
+
+.reports-filter-note {
+  grid-column: 1 / -1;
+  margin: 0;
+  color: #68756c;
+  font-size: 0.78rem;
+}
+
+.reports-sales-filters > button {
+  justify-self: start;
 }
 
 .reports-filters label {

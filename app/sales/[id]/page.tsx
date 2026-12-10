@@ -2,28 +2,86 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
   getSaleDetails,
+  recordSalePayment,
+  restoreSale,
+  softDeleteSale,
   updateSaleStatus,
 } from "@/app/actions/sales";
+import RecordActionConfirmation from "@/app/components/record-action-confirmation";
+import RecordSalePaymentForm from "./RecordSalePaymentForm";
 import SaleLineItems from "./SaleLineItems";
 import { getSalesAccess } from "@/utils/supabase/sales-access";
-import type { SaleStatus } from "@/utils/supabase/database.types";
+import type {
+  SalePaymentMethod,
+  SaleStatus,
+} from "@/utils/supabase/database.types";
 
 type SaleDetailsPageProps = {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{
+    error?: string | string[];
+    message?: string | string[];
+  }>;
+};
+
+const currency = new Intl.NumberFormat("en-US", {
+  style: "currency",
+  currency: "USD",
+});
+const paymentMethodLabels: Record<SalePaymentMethod, string> = {
+  cash: "Cash",
+  bank_transfer: "Bank transfer",
+  credit_card: "Credit card",
+  paypal: "PayPal",
+  stripe: "Stripe",
+};
+const paymentStatusLabels = {
+  paid: "Paid",
+  partially_paid: "Partially paid",
+  unpaid: "Unpaid",
+} as const;
+const paymentMessages: Record<string, string> = {
+  "payment-recorded": "Payment recorded successfully. The balance has been updated.",
+  "sale-deleted": "Sale deleted. Its transaction and payment history have been retained.",
+  "sale-restored": "Sale restored successfully.",
+};
+const paymentErrors: Record<string, string> = {
+  "invalid-payment": "Enter a valid payment amount, date, and method.",
+  "payment-exceeds-balance":
+    "The payment is greater than the outstanding balance. Refresh and try again.",
+  "sale-cancelled": "Payments cannot be recorded for a cancelled sale.",
+  "sale-deleted": "Payments cannot be recorded for a deleted sale.",
+  "sale-already-deleted": "This sale has already been deleted.",
+  "sale-not-deleted": "This sale is not currently deleted.",
+  "restore-insufficient-stock":
+    "This sale could not be restored because there is not enough stock to reserve its items.",
+  "sale-action-failed": "The sale could not be updated. Please try again.",
+  "payment-failed": "The payment could not be recorded. Please try again.",
+  forbidden: "You do not have permission to record sale payments.",
+  "not-found": "That sale could not be found.",
 };
 
 function formatDate(value: string) {
   return new Date(value).toLocaleString();
 }
 
+function formatPaymentDate(value: string) {
+  return new Date(`${value}T00:00:00`).toLocaleDateString();
+}
+
 export default async function SaleDetailsPage({
   params,
+  searchParams,
 }: SaleDetailsPageProps) {
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const [sale, access] = await Promise.all([
     getSaleDetails(id),
     getSalesAccess(),
   ]);
+  const message = Array.isArray(query.message)
+    ? query.message[0]
+    : query.message;
+  const error = Array.isArray(query.error) ? query.error[0] : query.error;
 
   if (!sale) {
     notFound();
@@ -46,16 +104,24 @@ export default async function SaleDetailsPage({
 
   return (
     <main className="hrm-page sales-page">
+      {message && paymentMessages[message] && (
+        <p className="sales-notice" role="status">
+          {paymentMessages[message]}
+        </p>
+      )}
+      {error && paymentErrors[error] && (
+        <p className="form-message form-error sales-payment-error" role="alert">
+          {paymentErrors[error]}
+        </p>
+      )}
       <Link className="hrm-back-link back-link" href="/sales">
         ← All sales
       </Link>
       <header className="hrm-header">
         <div>
           <p className="eyebrow">Sales transaction</p>
-          <h1>Sale details</h1>
-          <p className="intro">
-            Review transaction details and line items.
-          </p>
+          <h1>{sale.transaction_number}</h1>
+          <p className="intro">Created {formatDate(sale.created_at)}</p>
         </div>
       </header>
 
@@ -123,6 +189,97 @@ export default async function SaleDetailsPage({
         </dl>
       </section>
 
+      <section className="sale-balance" aria-labelledby="sale-balance-heading">
+        <div className="sale-section-heading">
+          <div>
+            <p className="eyebrow">Payment summary</p>
+            <h2 id="sale-balance-heading">Transaction balance</h2>
+          </div>
+          <span
+            className={`sales-payment-status sales-payment-${sale.payment_status}`}
+          >
+            {paymentStatusLabels[sale.payment_status]}
+          </span>
+        </div>
+        <dl className="sale-balance-summary">
+          <div>
+            <dt>Total transaction amount</dt>
+            <dd>{currency.format(sale.total_amount)}</dd>
+          </div>
+          <div>
+            <dt>Total recorded payments</dt>
+            <dd>{currency.format(sale.amount_paid)}</dd>
+          </div>
+          <div className="sale-balance-due">
+            <dt>Outstanding balance</dt>
+            <dd>{currency.format(sale.outstanding_balance)}</dd>
+          </div>
+        </dl>
+
+        {access.canManageSales &&
+          sale.status !== "cancelled" &&
+          sale.status !== "deleted" &&
+          sale.outstanding_balance > 0 && (
+            <RecordSalePaymentForm
+              action={recordSalePayment.bind(null, sale.id)}
+              outstandingBalance={sale.outstanding_balance}
+              defaultPaymentDate={new Date().toISOString().slice(0, 10)}
+              transactionNumber={sale.transaction_number}
+            />
+          )}
+        {sale.status === "cancelled" && (
+          <p className="sale-payment-note">
+            Payments cannot be recorded for a cancelled sale.
+          </p>
+        )}
+        {sale.status === "deleted" && (
+          <p className="sale-payment-note">
+            Payments cannot be recorded while this sale is deleted.
+          </p>
+        )}
+
+        <h3 className="sale-payment-history-heading">Payment history</h3>
+        <div className="hrm-table-wrap">
+          <table className="hrm-table">
+            <thead>
+              <tr>
+                <th scope="col">Payment date</th>
+                <th scope="col">Recorded at</th>
+                <th scope="col">Method</th>
+                <th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody>
+              {sale.payments.map((payment) => (
+                <tr key={payment.id}>
+                  <td data-label="Payment date">
+                    <time dateTime={payment.payment_date}>
+                      {formatPaymentDate(payment.payment_date)}
+                    </time>
+                  </td>
+                  <td data-label="Recorded at">
+                    <time dateTime={payment.created_at}>
+                      {formatDate(payment.created_at)}
+                    </time>
+                  </td>
+                  <td data-label="Method">
+                    {paymentMethodLabels[payment.payment_method]}
+                  </td>
+                  <td data-label="Amount">{currency.format(payment.amount)}</td>
+                </tr>
+              ))}
+              {sale.payments.length === 0 && (
+                <tr>
+                  <td className="hrm-empty" colSpan={4}>
+                    No payments have been recorded for this transaction.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
       <SaleLineItems
         saleId={sale.id}
         items={sale.items}
@@ -173,6 +330,57 @@ export default async function SaleDetailsPage({
             </form>
           ))}
         </div>
+      )}
+
+      {access.canManageSales && (
+        <div className="hrm-actions sales-lifecycle-actions">
+          {sale.status === "deleted" ? (
+            <RecordActionConfirmation
+              action={restoreSale.bind(null, sale.id)}
+              triggerLabel="Restore sale"
+              triggerClassName="sales-primary-button"
+              title="Restore this sale?"
+              description="The sale will return to its status before deletion. Restoring it may fail if its inventory reservation is no longer available."
+              confirmLabel="Restore sale"
+            />
+          ) : (
+            <RecordActionConfirmation
+              action={softDeleteSale.bind(null, sale.id)}
+              triggerLabel="Delete sale"
+              triggerClassName="hrm-danger-button"
+              title="Delete this sale?"
+              description="The transaction and payment history will be retained. Its inventory reservation will be released, and you can restore the sale later."
+              confirmLabel="Delete sale"
+            />
+          )}
+        </div>
+      )}
+
+      {sale.lifecycleEvents.length > 0 && (
+        <section
+          className="sale-lifecycle-history"
+          aria-labelledby="sale-lifecycle-heading"
+        >
+          <h2 id="sale-lifecycle-heading">Deletion and restoration history</h2>
+          <ol className="sale-lifecycle-events">
+            {sale.lifecycleEvents.map((event) => (
+              <li key={`${event.action}-${event.created_at}-${event.actor_id}`}>
+                <strong>
+                  {event.action === "deleted" ? "Deleted" : "Restored"}
+                </strong>
+                <span>
+                  {event.actor_email} ·{" "}
+                  <time dateTime={event.created_at}>
+                    {formatDate(event.created_at)}
+                  </time>
+                </span>
+                <span>
+                  {event.from_status} → {event.to_status}
+                </span>
+              </li>
+            ))}
+          </ol>
+        </section>
       )}
     </main>
   );

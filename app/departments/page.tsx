@@ -50,121 +50,123 @@ export default async function DepartmentsPage({
     : params.message;
 
   return (
-    <main className="hrm-page">
-      <div className="hrm-module-links">
-        <Link className="hrm-back-link back-link" href="/employees">
-          ← All employees
-        </Link>
-        <Link className="hrm-back-link back-link" href="/jobs">
-          Jobs
-        </Link>
-      </div>
-      <header className="hrm-header">
-        <div>
-          <p className="eyebrow">Employee directory</p>
-          <h1>Departments</h1>
-          <p className="intro">Manage the departments in your organization.</p>
+    <div className="department-management-page">
+      <main className="hrm-page">
+        <div className="hrm-module-links">
+          <Link className="hrm-back-link back-link" href="/employees">
+            ← All employees
+          </Link>
+          <Link className="hrm-back-link back-link" href="/jobs">
+            Jobs
+          </Link>
         </div>
-      </header>
+        <header className="hrm-header">
+          <div>
+            <p className="eyebrow">Employee directory</p>
+            <h1>Departments</h1>
+            <p className="intro">Manage the departments in your organization.</p>
+          </div>
+        </header>
 
-      {error && errors[error] && (
-        <p className="form-message form-error" role="alert">
-          {errors[error]}
-        </p>
-      )}
-      {message && messages[message] && (
-        <p className="form-message form-notice" role="status">
-          {messages[message]}
-        </p>
-      )}
-
-      {access.canManageEmployees && (
-        <section className="hrm-department-create">
-          <h2>Add a department</h2>
-          <DepartmentRecordForm action={createDepartment} />
-        </section>
-      )}
-
-      <div className="hrm-department-list-heading">
-        <div>
-          <h2>Department list</h2>
-          <p>
-            {departments.length}{" "}
-            {departments.length === 1 ? "department" : "departments"}
+        {error && errors[error] && (
+          <p className="form-message form-error" role="alert">
+            {errors[error]}
           </p>
+        )}
+        {message && messages[message] && (
+          <p className="form-message form-notice" role="status">
+            {messages[message]}
+          </p>
+        )}
+
+        {access.canManageEmployees && (
+          <section className="hrm-department-create">
+            <h2>Add a department</h2>
+            <DepartmentRecordForm action={createDepartment} />
+          </section>
+        )}
+
+        <div className="hrm-department-list-heading">
+          <div>
+            <h2>Department list</h2>
+            <p>
+              {departments.length}{" "}
+              {departments.length === 1 ? "department" : "departments"}
+            </p>
+          </div>
         </div>
-      </div>
-      <div className="hrm-table-wrap">
-        <table className="hrm-table">
-          <thead>
-            <tr>
-              <th scope="col">Department</th>
-              <th scope="col">Description</th>
-              {access.canManageEmployees && (
-                <th scope="col" className="hrm-actions-column">
-                  <span className="visually-hidden">Actions</span>
-                </th>
-              )}
-            </tr>
-          </thead>
-          <tbody>
-            {departments.map((department) => (
-              <tr key={department.id}>
-                {access.canManageEmployees ? (
-                  <td colSpan={2} data-label="Department">
-                    <strong>{department.name}</strong>
-                    <span className="hrm-description">
-                      {department.description ?? "No description"}
+        <div className="hrm-table-wrap">
+          <table className="hrm-table">
+            <thead>
+              <tr>
+                <th scope="col">Department</th>
+                <th scope="col">Description</th>
+                {access.canManageEmployees && (
+                  <th scope="col" className="hrm-actions-column">
+                    <span className="visually-hidden">Actions</span>
+                  </th>
+                )}
+              </tr>
+            </thead>
+            <tbody>
+              {departments.map((department) => (
+                <tr key={department.id}>
+                  {access.canManageEmployees ? (
+                    <td colSpan={2} data-label="Department">
+                      <strong>{department.name}</strong>
+                      <span className="hrm-description">
+                        {department.description ?? "No description"}
+                      </span>
+                    </td>
+                  ) : (
+                    <>
+                      <td data-label="Department">{department.name}</td>
+                      <td data-label="Description">
+                        {department.description ?? "—"}
+                      </td>
+                    </>
+                  )}
+                  {access.canManageEmployees && (
+                    <td className="hrm-department-actions" data-label="Actions">
+                      <details className="hrm-department-edit">
+                        <summary>Edit</summary>
+                        <DepartmentRecordForm
+                          action={updateDepartment.bind(null, department.id)}
+                          compact
+                          department={department}
+                        />
+                      </details>
+                      <RecordActionConfirmation
+                        action={deleteDepartment.bind(null, department.id)}
+                        triggerClassName="link-button hrm-danger-button"
+                        triggerLabel="Delete"
+                        title={`Delete ${department.name}?`}
+                        description="This department will be permanently removed. Deletion is blocked while employee or job-history records depend on it."
+                        confirmLabel="Delete department"
+                      />
+                    </td>
+                  )}
+                </tr>
+              ))}
+              {departments.length === 0 && (
+                <tr>
+                  <td
+                    className="hrm-empty"
+                    colSpan={access.canManageEmployees ? 3 : 2}
+                  >
+                    <strong>No departments yet.</strong>
+                    <span>
+                      {access.canManageEmployees
+                        ? "Add a department to organize your employee directory."
+                        : "Departments will appear here once they are added."}
                     </span>
                   </td>
-                ) : (
-                  <>
-                    <td data-label="Department">{department.name}</td>
-                    <td data-label="Description">
-                      {department.description ?? "—"}
-                    </td>
-                  </>
-                )}
-                {access.canManageEmployees && (
-                  <td className="hrm-department-actions" data-label="Actions">
-                    <details className="hrm-department-edit">
-                      <summary>Edit</summary>
-                      <DepartmentRecordForm
-                        action={updateDepartment.bind(null, department.id)}
-                        compact
-                        department={department}
-                      />
-                    </details>
-                    <RecordActionConfirmation
-                      action={deleteDepartment.bind(null, department.id)}
-                      triggerClassName="link-button hrm-danger-button"
-                      triggerLabel="Delete"
-                      title={`Delete ${department.name}?`}
-                      description="This department will be permanently removed. Deletion is blocked while employee or job-history records depend on it."
-                      confirmLabel="Delete department"
-                    />
-                  </td>
-                )}
-              </tr>
-            ))}
-            {departments.length === 0 && (
-              <tr>
-                <td
-                  className="hrm-empty"
-                  colSpan={access.canManageEmployees ? 3 : 2}
-                >
-                  <strong>No departments yet.</strong>
-                  <span>
-                    {access.canManageEmployees
-                      ? "Add a department to organize your employee directory."
-                      : "Departments will appear here once they are added."}
-                  </span>
-                </td>
-              </tr>
-            )}
-          </tbody>
-        </table>
-      </div>
-    </main>
+                </tr>
+              )}
+            </tbody>
+          </table>
+        </div>
+      </main>
+    </div>
   );
 }

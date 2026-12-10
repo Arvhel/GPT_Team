@@ -10,6 +10,17 @@ export type ReportsPermissions = {
   canViewActiveEmployees: boolean;
   canViewAllEmployees: boolean;
   canViewEmployeeJobHistory: boolean;
+  canViewTopCustomers: boolean;
+  canViewTopProducts: boolean;
+  canViewTopSales: boolean;
+};
+
+export const salesReportTopNOptions = [5, 10, 25, 50] as const;
+
+export type SalesReportFilters = {
+  startDate: string;
+  endDate: string;
+  topN: number;
 };
 
 export type ProductMasterReportRow = {
@@ -47,14 +58,43 @@ export type EmployeeJobHistoryReportRow = {
   end_date: string | null;
 };
 
+export type TopCustomerReportRow = {
+  customer_id: string;
+  customer_name: string;
+  completed_sales: number;
+  revenue: number;
+};
+
+export type TopProductReportRow = {
+  product_id: string;
+  sku: string;
+  product_name: string;
+  quantity_sold: number;
+  revenue: number;
+};
+
+export type TopSaleReportRow = {
+  sale_id: string;
+  transaction_number: string;
+  customer_name: string;
+  created_at: string;
+  total_amount: number;
+};
+
 export type ReportActionResult<T> =
   | { success: true; data: T }
-  | { success: false; error: "forbidden" | "load-failed" };
+  | {
+      success: false;
+      error: "forbidden" | "invalid-input" | "load-failed";
+    };
 
 export type ReportData =
   | { kind: "products"; rows: ProductMasterReportRow[] }
   | { kind: "activeEmployees"; rows: EmployeeReportRow[] }
   | { kind: "allEmployees"; rows: EmployeeReportRow[] }
-  | { kind: "jobHistory"; rows: EmployeeJobHistoryReportRow[] };
+  | { kind: "jobHistory"; rows: EmployeeJobHistoryReportRow[] }
+  | { kind: "topCustomers"; rows: TopCustomerReportRow[] }
+  | { kind: "topProducts"; rows: TopProductReportRow[] }
+  | { kind: "topSales"; rows: TopSaleReportRow[] };
 
 export type ReportKey = ReportData["kind"];
