@@ -16,6 +16,10 @@ type AuthView = "login" | "signup" | "forgot" | "reset";
 const errorMessages: Record<string, string> = {
   "invalid-input": "Please check the information you entered and try again.",
   "signup-failed": "We couldn't create your account. Please try again.",
+  "employee-limit-reached":
+    "The workspace has reached its limit of 25 employee accounts. Contact a superadmin for help.",
+  "role-change-forbidden":
+    "Only a superadmin can change or promote a user's role.",
   "login-failed": "Email or password is incorrect.",
   "logout-failed": "We couldn't sign you out. Please try again.",
   "reset-session-missing": "Open the password reset link from your email first.",
