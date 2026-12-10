@@ -132,3 +132,23 @@ The team follows a structured workflow involving:
 ---
 
 *HOPE, Inc. — Bringing business operations together in one platform.*
+
+
+Credits
+Development Team
+
+The HOPE, Inc. Enterprise Resource Planning (ERP) System was developed through the collaborative efforts of the following team members:
+
+Team Member	Role
+[Rolle, Arvhel P.]	Scrum Master
+[Plasencia, Christian Jude A.]  Developer
+[Martin, Jericho M.]	UI/UX Designer
+[Jumawan, Justine Kurt S.]	Database Administrator
+[Tofanelli, John Anthony L.]	Tester
+Acknowledgments
+
+We would like to express our sincere gratitude to our instructor and adviser for their guidance, valuable feedback, and support throughout the development of this project.
+
+We also acknowledge the developers and communities behind the technologies and tools used in this project, including Next.js, React, TypeScript, Tailwind CSS, Supabase, PostgreSQL, and GitHub.
+
+Developed with dedication, collaboration, and teamwork by the HOPE, Inc. Development Team.
